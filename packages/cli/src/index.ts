@@ -1,9 +1,11 @@
 #!/usr/bin/env node
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { normalizeRepositoryInput, ChangeTraceInputError } from "@changetrace/github-client";
+import { normalizeRepositoryInput } from "@changetrace/github-client";
 import { analyzePublicPullRequest } from "@changetrace/runtime-node";
+import { validateChangeTraceConfig } from "@changetrace/analysis-core";
 import { renderMarkdown, serializeReport } from "@changetrace/reporting";
+import { parseArgs, parseFormats, parseIntegerOption } from "./options.js";
 
 const VERSION = "0.1.0";
 type Severity = "critical" | "high" | "never";
@@ -12,13 +14,14 @@ async function main(argv: string[]): Promise<number> {
   const [command, ...args] = argv;
   if (command === "--version" || command === "-v") { process.stdout.write(`${VERSION}\n`); return 0; }
   if (command === "capabilities") { showCapabilities(); return 0; }
-  if (command === "config" && args[0] === "validate") { process.stderr.write("Declarative config validation is not implemented in this build.\n"); return 4; }
+  if (command === "config" && args[0] === "validate") return validateConfig(args.slice(1));
   if (command !== "analyze") { showUsage(); return 2; }
   let options: Map<string, string>;
   try { options = parseArgs(args); }
   catch (error) { process.stderr.write(`${safeError(error)}\n`); return 2; }
-  const formats = (options.get("format") ?? "json,md").split(",").map((item) => item.trim()).filter(Boolean);
-  if (!formats.length || formats.some((format) => format !== "json" && format !== "md")) { process.stderr.write("--format accepts json, md, or json,md.\n"); return 2; }
+  let formats: ("json" | "md")[];
+  try { formats = parseFormats(options.get("format")); }
+  catch (error) { process.stderr.write(`${safeError(error)}\n`); return 2; }
   const repoInput = options.get("repo"), prInput = options.get("pr");
   if (!repoInput || !prInput) { process.stderr.write("Public analysis requires both --repo <https://github.com/owner/repo> and --pr <number>.\n"); return 2; }
   let normalized: ReturnType<typeof normalizeRepositoryInput>;
@@ -51,27 +54,21 @@ async function main(argv: string[]): Promise<number> {
   }
 }
 
-function parseArgs(args: string[]): Map<string, string> {
-  const result = new Map<string, string>();
-  for (let index = 0; index < args.length; index++) {
-    const arg = args[index]!;
-    if (arg === "--no-cache" || arg === "--quiet" || arg === "--verbose") { result.set(arg.slice(2), "true"); continue; }
-    if (!arg.startsWith("--")) continue;
-    const value = args[index + 1];
-    if (!value || value.startsWith("--")) throw new ChangeTraceInputError("INVALID_INPUT", `Missing value for ${arg}.`);
-    result.set(arg.slice(2), value); index++;
-  }
-  return result;
-}
-function parseIntegerOption(value: string | undefined, fallback: number, min: number, max: number): number {
-  if (value === undefined) return fallback;
-  if (!/^\d+$/.test(value)) throw new ChangeTraceInputError("INVALID_INPUT", "Numeric limit flags must be whole numbers.");
-  const parsed = Number(value);
-  if (!Number.isSafeInteger(parsed) || parsed < min || parsed > max) throw new ChangeTraceInputError("INVALID_INPUT", `Numeric limit must be between ${min} and ${max}.`);
-  return parsed;
-}
 function safeError(error: unknown): string { return error instanceof Error ? error.message.replace(/[\r\n\t]/g, " ").slice(0, 400) : "Unexpected error."; }
 function showUsage(): void { process.stdout.write("ChangeTrace\n\n  changetrace analyze --repo https://github.com/owner/repo --pr 142 [--format json,md] [--out ./report]\n  changetrace capabilities\n\nTests are discovered only; ChangeTrace never executes repository code or tests.\n"); }
-function showCapabilities(): void { process.stdout.write("ChangeTrace CLI 0.1.0\nPublic github.com pull requests: supported within configured archive/file limits.\nReports: versioned JSON and Markdown.\nOpenAPI 3.0/3.1: bounded local document comparison.\nJava/TypeScript syntax graph: not available in this build; changed source is reported as UNKNOWN.\nTests: candidate discovery only; never executed.\n"); }
+async function validateConfig(args: string[]): Promise<number> {
+  let options: Map<string, string>;
+  try { options = parseArgs(args); }
+  catch (error) { process.stderr.write(`${safeError(error)}\n`); return 2; }
+  const file = resolve(options.get("file") ?? ".changetrace.yml");
+  try {
+    const result = validateChangeTraceConfig(await readFile(file, "utf8"));
+    for (const warning of result.warnings) process.stderr.write(`Warning: ${warning}\n`);
+    if (result.errors.length) { for (const error of result.errors) process.stderr.write(`Error: ${error}\n`); return 2; }
+    process.stdout.write(`Valid ChangeTrace configuration: ${file}\n`);
+    return 0;
+  } catch { process.stderr.write(`Could not read ChangeTrace configuration: ${file}\n`); return 2; }
+}
+function showCapabilities(): void { process.stdout.write("ChangeTrace CLI 0.1.0\nPublic github.com pull requests: supported within configured archive/file limits.\nJava, TypeScript, TSX, and JavaScript syntax: parsed with bounded Tree-sitter WASM grammars.\nGraph: unique local imports and explicit inheritance/implementation links; runtime/framework resolution is unsupported.\nOpenAPI 3.0/3.1: bounded same-document comparison; external references and several compatibility rules remain partial.\nPython, AsyncAPI, migrations and repository test execution: unsupported. Candidate tests are discovered only.\nLocal Git checkout mode: not yet available.\n"); }
 
 main(process.argv.slice(2)).then((code) => { process.exitCode = code; }).catch((error: unknown) => { process.stderr.write(`${safeError(error)}\n`); process.exitCode = 5; });

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://changetrace.dev/schemas/changetrace-v1.json",
+  "title": "ChangeTrace configuration",
+  "type": "object",
+  "required": ["version"],
+  "properties": {
+    "version": { "const": 1 },
+    "services": { "type": "object", "additionalProperties": { "$ref": "#/$defs/service" } },
+    "modules": { "type": "object", "additionalProperties": { "type": "object", "properties": { "roots": { "$ref": "#/$defs/paths" } } } },
+    "ignore": { "type": "object", "properties": { "paths": { "$ref": "#/$defs/paths" } } },
+    "analysis": {
+      "type": "object",
+      "properties": {
+        "maxImpactDepth": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "includePossibleEdges": { "type": "boolean" },
+        "maxFiles": { "type": "integer", "minimum": 1, "maximum": 10000 },
+        "maxSourceBytes": { "type": "integer", "minimum": 1, "maximum": 524288000 }
+      }
+    },
+    "languageOverrides": { "type": "object", "additionalProperties": { "enum": ["java", "typescript", "javascript", "tsx"] } },
+    "apiSpecs": { "$ref": "#/$defs/paths" },
+    "provider": { "type": "object" },
+    "consumes": { "type": "array", "items": { "type": "object" } },
+    "tests": { "type": "array", "items": { "type": "object" } }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "paths": { "type": "array", "items": { "type": "string", "minLength": 1, "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\]+$" } },
+    "service": {
+      "type": "object",
+      "properties": {
+        "roots": { "$ref": "#/$defs/paths" },
+        "language": { "type": "array", "items": { "enum": ["java", "typescript", "javascript", "tsx"] } },
+        "apiSpecs": { "$ref": "#/$defs/paths" },
+        "consumes": { "type": "array", "items": { "type": "object", "required": ["service"], "properties": { "service": { "type": "string", "minLength": 1 }, "operation": { "type": "string" } }, "additionalProperties": false } }
+      }
+    }
+  }
+}

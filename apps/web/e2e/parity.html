@@ -1,0 +1,13 @@
+<!doctype html>
+<html><head><meta charset="UTF-8"><title>ChangeTrace runtime parity</title></head>
+<body><output id="status">running</output><script type="module">
+  import { runBrowserParityReport } from "/src/parser-smoke.ts";
+  try {
+    const report = await runBrowserParityReport();
+    window.__parityReport = report;
+    document.querySelector("#status").textContent = "complete";
+  } catch (error) {
+    window.__parityError = String(error);
+    document.querySelector("#status").textContent = "failed";
+  }
+</script></body></html>

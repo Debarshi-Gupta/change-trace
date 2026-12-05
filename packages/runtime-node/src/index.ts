@@ -2,6 +2,7 @@ import type { AnalysisReport, PullRequestMeta, RepositoryRef } from "@changetrac
 import { analyzeSnapshots } from "@changetrace/analysis-core";
 import { GitHubPublicClient } from "@changetrace/github-client";
 import { BROWSER_ARCHIVE_LIMITS, parseZipSnapshot, type ArchiveLimits, type Snapshot } from "@changetrace/runtime-browser";
+import { parseSourcesInNode } from "@changetrace/parser-adapters/node";
 
 const REDIRECT_HOSTS = new Set(["api.github.com", "github.com", "codeload.github.com", "objects.githubusercontent.com"]);
 export const NODE_ARCHIVE_LIMITS: ArchiveLimits = { ...BROWSER_ARCHIVE_LIMITS, maxCompressedBytes: 100 * 1024 * 1024, maxEntries: 50_000, maxSelectedFiles: 10_000, maxSelectedTextBytes: 250 * 1024 * 1024, maxFileBytes: 4 * 1024 * 1024, maxExpandedBytes: 500 * 1024 * 1024 };
@@ -28,8 +29,12 @@ export async function analyzePublicPullRequest(repository: RepositoryRef, number
   const base = await parseZipSnapshot(baseBytes, pullRequest.baseSha, nodeLimits);
   options.onProgress?.("extract_head");
   const head = await parseZipSnapshot(headBytes, pullRequest.headSha, nodeLimits);
+  options.onProgress?.("parse_base");
+  const parsedBase = await parseSourcesInNode(base.files, base.sha, 1_500);
+  options.onProgress?.("parse_head");
+  const parsedHead = await parseSourcesInNode(head.files, head.sha, 1_500);
   options.onProgress?.("analyze");
-  const report = analyzeSnapshots({ repository, pullRequest, changedFiles: changed.files, base, head });
+  const report = analyzeSnapshots({ repository, pullRequest, changedFiles: changed.files, base, head, parsedBase, parsedHead });
   return { report, base, head, pullRequest };
 }
 

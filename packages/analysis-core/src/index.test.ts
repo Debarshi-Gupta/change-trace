@@ -1,8 +1,23 @@
 import { describe, expect, it } from "vitest";
 import type { GraphEdge } from "@changetrace/contracts";
+import { parseSourcesInNode } from "@changetrace/parser-adapters/node";
 import { analyzeSnapshots, calculateRisk, compareOpenApi, traceReverseImpact } from "./index";
+import { buildSourceGraph } from "./source-graph";
+import { validateChangeTraceConfig } from "./config";
 
 const edge = (id: string, from: string, to: string, confidence: GraphEdge["confidence"] = "CONFIRMED"): GraphEdge => ({ id, from, to, type: "DEPENDS_ON", confidence, detector: "test", ruleVersion: "1", evidence: [] });
+describe("declarative configuration", () => {
+  it("accepts a versioned service map without evaluating repository content", () => {
+    const result = validateChangeTraceConfig("version: 1\nservices:\n  orders:\n    roots: [services/orders]\n    language: [java]\nanalysis:\n  maxImpactDepth: 5\n");
+    expect(result.errors).toEqual([]);
+    expect(result.config?.services?.orders?.roots).toEqual(["services/orders"]);
+  });
+  it("rejects unsupported versions and traversal paths, and warns on extra keys", () => {
+    expect(validateChangeTraceConfig("version: 2").errors).not.toEqual([]);
+    expect(validateChangeTraceConfig("version: 1\nignore:\n  paths: [../secret]").errors).not.toEqual([]);
+    expect(validateChangeTraceConfig("version: 1\nfuture: true").warnings).toContain("Unknown config key: future");
+  });
+});
 describe("reverse impact", () => {
   it("follows consumer-to-provider edges backwards from a changed provider", () => {
     const paths = traceReverseImpact(["orders"], [edge("a", "billing", "orders"), edge("b", "web", "billing")]);
@@ -11,6 +26,11 @@ describe("reverse impact", () => {
   it("terminates on cycles and filters possible edges by default", () => {
     const paths = traceReverseImpact(["a"], [edge("ab", "b", "a"), edge("ba", "a", "b"), edge("ca", "c", "a", "POSSIBLE")]);
     expect(paths.map((path) => path.impactedNodeId)).toEqual(["b"]);
+  });
+  it("caps traversal depth and paths per seed deterministically", () => {
+    const edges = [edge("a", "b", "a"), edge("b", "c", "b"), edge("c", "d", "c")];
+    expect(traceReverseImpact(["a"], edges, { maxDepth: 2 }).map((path) => path.impactedNodeId)).toEqual(["b", "c"]);
+    expect(traceReverseImpact(["a"], edges, { maxPathsPerSeed: 1 })).toHaveLength(1);
   });
 });
 describe("risk heuristic", () => {
@@ -106,5 +126,52 @@ describe("snapshot report generation", () => {
     expect(result.completeness.status).toBe("INSUFFICIENT");
     expect(result.graph.edges).toHaveLength(0);
     expect(result.findings[0]?.confidence).toBe("UNKNOWN");
+  });
+
+  it("resolves actual TS local imports and traces direct and transitive impact with evidence", async () => {
+    const baseSha = "a".repeat(40), headSha = "b".repeat(40);
+    const text = (value: string) => new TextEncoder().encode(value);
+    const baseFiles = [
+      { path: "src/model.ts", bytes: text("export function getUser(id: string): string { return id; }"), sha256: "1" },
+      { path: "src/service.ts", bytes: text("import { getUser } from './model'; export function read(id: string) { return getUser(id); }"), sha256: "2" },
+      { path: "src/controller.ts", bytes: text("import { read } from './service'; export function show(id: string) { return read(id); }"), sha256: "3" }
+    ];
+    const headFiles = [...baseFiles];
+    headFiles[0] = { ...baseFiles[0]!, bytes: text("export function getUser(id: string, locale: string): string { return id + locale; }"), sha256: "4" };
+    const parsedBase = await parseSourcesInNode(baseFiles, baseSha);
+    const parsedHead = await parseSourcesInNode(headFiles, headSha);
+    const snapshot = (sha: string, files: typeof baseFiles) => ({ sha, files, skipped: [], stats: { compressedBytes: 1, entries: files.length, expandedBytes: 1, selectedBytes: 1, selectedFiles: files.length } });
+    const pr = { number: 1, title: "Update user model", state: "open" as const, draft: false, merged: false, htmlUrl: "https://github.com/acme/app/pull/1", baseSha, headSha, baseRef: "main", headRef: "feature", baseRepository: "acme/app", headRepository: "acme/app", isFork: false, updatedAt: "2026-12-05T00:00:00Z" };
+    const report = analyzeSnapshots({ repository: { host: "github.com", owner: "acme", name: "app", canonicalUrl: "https://github.com/acme/app" }, pullRequest: pr, changedFiles: [{ filename: "src/model.ts", status: "modified", additions: 1, deletions: 1, changes: 2 }], base: snapshot(baseSha, baseFiles), head: snapshot(headSha, headFiles), parsedBase, parsedHead, generatedAt: "2026-12-05T00:00:00.000Z" });
+    expect(report.changes[0]?.symbolChanges).toContainEqual(expect.objectContaining({ kind: "SIGNATURE_MODIFIED", confidence: "CONFIRMED" }));
+    expect(report.graph.edges.filter((item) => item.type === "IMPORTS")).toHaveLength(2);
+    expect(report.graph.edges.every((item) => item.evidence.length > 0)).toBe(true);
+    expect(report.graph.impactPaths.map((item) => [item.impactedNodeId, item.depth])).toEqual([["FILE:src/service.ts", 1], ["FILE:src/controller.ts", 2]]);
+    expect(report.summary.impactedNodes).toBe(2);
+    expect(report.engine.parserVersions["web-tree-sitter"]).toBe("0.27.2");
+  });
+
+  it("keeps ambiguous module resolution unresolved instead of fabricating an edge", async () => {
+    const sha = "c".repeat(40), text = (value: string) => new TextEncoder().encode(value);
+    const files = [
+      { path: "src/app.ts", bytes: text("import { Widget } from './widget'; export const value = Widget;"), sha256: "1" },
+      { path: "src/widget.ts", bytes: text("export const Widget = 1;"), sha256: "2" },
+      { path: "src/widget.tsx", bytes: text("export const Widget = () => <div/>;"), sha256: "3" }
+    ];
+    const parsed = await parseSourcesInNode(files, sha);
+    const graph = buildSourceGraph([], parsed, new Set(["src/widget.ts"]));
+    expect(graph.edges.filter((item) => item.type === "IMPORTS")).toHaveLength(0);
+    expect(graph.unresolvedLocalImports).toBe(1);
+  });
+
+  it("resolves explicit Java package imports to a unique declaration file", async () => {
+    const sha = "d".repeat(40), text = (value: string) => new TextEncoder().encode(value);
+    const files = [
+      { path: "src/main/java/sample/model/Order.java", bytes: text("package sample.model; public class Order {}"), sha256: "1" },
+      { path: "src/main/java/sample/service/Reader.java", bytes: text("package sample.service; import sample.model.Order; public class Reader { Order get() { return null; } }"), sha256: "2" }
+    ];
+    const parsed = await parseSourcesInNode(files, sha);
+    const graph = buildSourceGraph([], parsed, new Set());
+    expect(graph.edges.filter((item) => item.type === "IMPORTS")).toMatchObject([{ from: "FILE:src/main/java/sample/service/Reader.java", to: "FILE:src/main/java/sample/model/Order.java", confidence: "CONFIRMED" }]);
   });
 });

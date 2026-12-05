@@ -12,7 +12,7 @@
     "build": "pnpm -r --if-present build",
     "build:web": "pnpm --filter @changetrace/web build",
     "build:worker": "pnpm --filter @changetrace/archive-worker build",
-    "capabilities": "pnpm --filter @changetrace/cli exec node dist/changetrace.mjs capabilities"
+    "capabilities": "pnpm --filter @changetrace/cli exec node dist/changetrace.cjs capabilities"
   },
   "devDependencies": {
     "@types/node": "24.0.10",

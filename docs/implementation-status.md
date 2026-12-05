@@ -1,17 +1,51 @@
 # Implementation status
 
-This map tracks the current ChangeTrace implementation against the LLD. “Implemented” means present in this repository; validation is listed separately. It does not imply full LLD acceptance.
+This status reflects the code and validation run in the current working tree. A passing build or unit test does not imply that an LLD acceptance case is complete. The individually mapped CT-001–CT-065 statuses and evidence are in [`implementation-audit.md`](implementation-audit.md).
 
-| Scope | Current implementation | Validation | Status |
-|---|---|---|---|
-| Repository and PR input normalization | `packages/github-client` accepts canonical public `github.com` repository URLs and positive PR numbers; rejects ambiguous or unsafe inputs | Unit tests cover URL edge cases, conflicts, and PR number handling | Implemented |
-| Public PR metadata and changed files | `packages/github-client` fetches PR metadata and paginated file metadata, preserving exact base/head SHAs and reporting truncation | Unit tests cover pagination caps and immutable SHA metadata | Implemented |
-| Exact source snapshots | `packages/runtime-node` and `packages/runtime-browser` fetch/extract base and head archives independently; archives are bounded, redirects allowlisted, paths and entry types checked, text hashed | Unit tests cover archive extraction, traversal, corruption, and caps | Implemented; real network PRs not exercised |
-| Shared analysis/report schema | `packages/analysis-core`, `packages/contracts`, `packages/reporting` provide deterministic graph traversal, risk findings, bounded OpenAPI comparison, versioned validated reports, Markdown and JSON output | Unit tests cover traversal, risk determinism, OpenAPI cases, report validation and rendering | Partial: no Java/TypeScript AST adapters; source changes remain UNKNOWN and graph evidence is empty |
-| Browser UI and live PR flow | `apps/web` provides a static UI, clearly marked offline synthetic sample, and a separate live public PR flow when `VITE_ARCHIVE_PROXY_URL` is configured | Component tests and production build | Partial: live browser flow is not exercised against a real PR; no source syntax graph or interactive diff viewer |
-| Archive proxy | `apps/archive-worker` is a narrow GET/OPTIONS proxy with exact-origin CORS, fixed GitHub archive URL construction, bounded redirects, and streaming byte limits | Worker unit tests and dry-run bundle build | Implemented; not deployed |
-| CLI | `packages/cli` supports public PR analysis, capabilities, JSON/Markdown reports, limits, and fail-on thresholds | Typecheck/build passed; dedicated CLI behavior tests not added | Partial: local-directory mode, config validation, cache, and some requested flags are not implemented |
-| GitHub Action | `action` supports pull-request and manual-dispatch inputs, writes report artifacts and job summary, and never runs analyzed code | Typecheck/build passed; action integration tests not added | Partial |
-| E2E and acceptance traceability | Two Playwright smoke cases cover sample separation and invalid-host handling; LLD CT-001–CT-065 traceability remains outstanding | Playwright runner stalled before the Vite server opened its port; not validated | Partial |
+## Implemented paths
 
-No deployment, publishing, real external PR analysis, or full LLD acceptance is claimed. See the root `AGENTS.md` for the safety boundary that forbids executing or building analyzed repositories.
+- Public GitHub repository/PR normalization, metadata resolution, exact immutable base/head SHAs, paginated changed-file metadata, fork head repository selection, and bounded archive retrieval/extraction.
+- Shared Java, TypeScript, TSX, and JavaScript Tree-sitter WASM parsing in browser and Node runtimes. Syntax declarations, imports, selected references, source ranges, parser diagnostics, and parser versions are included in report generation.
+- Deterministic file/declaration graph, unique local TypeScript imports, explicit Java package imports, limited inheritance/implementation links, reverse impact traversal, evidence provenance, and cautious test convention discovery.
+- Bounded OpenAPI same-document comparison for removed response properties, required request properties, response property type/enum changes, and explicit limitations for unresolved external references.
+- Versioned Zod report contracts, deterministic JSON/Markdown serialization, risk heuristic, actual snapshot-derived browser worker analysis, labelled offline sample, browser/Node parity fixture, and live report impact/changes/contracts/tests/risk sections.
+- Declarative `.changetrace.yml` Zod validation and JSON Schema, CLI public-PR mode/capabilities/config validation, Node 24 GitHub Action input checks, read-only archive Worker, and CI E2E step.
+
+## LLD requirement status
+
+| Requirements | Status | Notes |
+|---|---|---|
+| FR-001–005 (P0 input, PR metadata, file list, snapshots, classification) | Partial | Core flows exist; rename/move confidence, some boundaries, and real GitHub PR integration cases are not complete. |
+| FR-006–007 (P0 indexing/language inventory) | Partial | Bounded syntax inventory exists; manifest/service/module precedence, generated-file handling, and full inventory metadata are incomplete. |
+| FR-008–009 (P0 Java/TS/JS syntax) | Partial | Grammar parsing, ranges, imports, declarations and dynamic-import uncertainty are tested; extraction and symbol semantics are not full LLD coverage. |
+| FR-010–012 (P0 graph/resolution/impact) | Partial | Provenance-bearing unique import and selected inheritance links plus bounded reverse BFS exist; broad framework/call resolution is deliberately unresolved and more graph boundary cases remain untested. |
+| FR-013 (P0 service/module discovery) | Deferred | Explicit configuration validation exists, but service/module nodes are not yet built from manifests, Compose, or config precedence. |
+| FR-014–016 (P1 OpenAPI and consumer mapping) | Partial | Same-document OpenAPI subset is compared; external/multi-file refs, several compatibility rules, consumer-to-contract mapping, and full security/auth cases remain incomplete. |
+| FR-017–018 (P1 test/verification mapping) | Partial | Convention-based candidate discovery and conservative gaps exist; import-linked JUnit/Vitest and coverage SHA association are incomplete. |
+| FR-019–020 (P1 risk/reports) | Partial | Deterministic heuristic and schema-valid reports exist; full LLD factor table and report golden coverage are incomplete. |
+| FR-021–023 (P0 graph/diff/findings UX) | Partial | Live graph/path data is visible in its own report section; no source diff viewer, complete evidence drawer, or full accessibility/mobile audit. |
+| FR-024 (P0 offline sample) | Implemented | Synthetic precomputed sample is labelled and tested with browser offline after the app loads. |
+| FR-025 (P0 live analysis) | Partial | Actual GitHub metadata and base/head snapshots feed the browser worker when configured; no real unknown public PR has been exercised in this task. |
+| FR-026 (P1 IndexedDB cache) | Deferred | No report/index cache has been implemented. |
+| FR-027 (P1 CLI) | Partial | Public PR CLI, config validation, capabilities and output exist; local Git base/head mode, full flag parity and cancellation are missing. |
+| FR-028 (P1 Action) | Partial | Node 24 Action input contract, report output/summary path, PR number resolution, and bundled parser assets exist; no end-to-end Action or three-runtime integration test. |
+| FR-029 (P0 report downloads) | Implemented | JSON and Markdown paths are present and validated by shared reporting tests. |
+| FR-030 (P0 capability disclosure) | Partial | CLI and live UI disclose supported syntax and unsupported Python/AsyncAPI; no dedicated complete capability matrix or version-bound reasons. |
+| FR-031 (P0 cancellation) | Partial | Browser abort terminates the worker and archive requests; cancellation at every phase and Node CLI AbortSignal behavior are not acceptance-tested. |
+| FR-032 (P1 diagnostics) | Partial | Phase progress, duration/counters/warnings, and sanitized UI/CLI/Action errors exist; correlation IDs and redaction/rate-limit acceptance coverage are incomplete. |
+| FR-033 (P2 private GitHub) | Deferred by LLD | Not in public MVP. |
+| FR-034 (P3 runtime evidence) | Deferred by LLD | Not in initial scope. |
+
+## Validation snapshot
+
+- Node `v24.22.1`; pnpm `10.34.9`; no engine override.
+- `pnpm typecheck`: passed.
+- `pnpm test`: passed, 50 unit tests across workspace packages.
+- `pnpm test:e2e`: passed, 3 Chromium tests including a browser WASM versus Node report-parity comparison.
+- `pnpm lint`: passed with zero warnings in the final run.
+- `pnpm build`: passed; Wrangler ran only its local `--dry-run` bundling path. Vite reports two upstream `eval` warnings from `web-tree-sitter`.
+- CLI config-validation and capabilities smoke checks: passed. Live GitHub ingestion, Action execution, security fuzzing, benchmark measurements, and production smoke checks were not run.
+
+## Release and Git state
+
+No deployment, publication, release, branch creation, staging, commit, push, or PR operation was performed. The outstanding P0/P1 work means this implementation is not LLD release-ready. See `implementation-audit.md` for individually mapped acceptance cases and remaining verification.

@@ -1,5 +1,8 @@
 import { AnalysisReportSchema, type AnalysisReport, type Confidence, type EvidenceRef, type FileChange, type GraphEdge, type ImpactPath, type PullRequestMeta, type RepositoryRef } from "@changetrace/contracts";
+import { TREE_SITTER_GRAMMAR_VERSIONS, TREE_SITTER_RUNTIME_VERSION, type ParsedDeclaration, type ParsedSourceFile } from "@changetrace/parser-adapters";
+import { buildSourceGraph } from "./source-graph.js";
 import { parseDocument } from "yaml";
+export { ChangeTraceConfigSchema, validateChangeTraceConfig, type ChangeTraceConfig, type ConfigValidation } from "./config.js";
 
 const rank: Record<Confidence, number> = { CONFIRMED: 0, PROBABLE: 1, POSSIBLE: 2, UNKNOWN: 3 };
 export interface TraverseOptions { maxDepth?: number; maxPathsPerSeed?: number; includePossible?: boolean; }
@@ -181,10 +184,15 @@ function makeOpenApiFinding(ruleId: string, severity: OpenApiFinding["severity"]
 export interface SnapshotFileInput { path: string; bytes: Uint8Array; sha256: string; }
 export interface SnapshotInput { sha: string; files: readonly SnapshotFileInput[]; skipped: readonly { path: string; reason: string }[]; stats: { compressedBytes: number; entries: number; expandedBytes: number; selectedBytes: number; selectedFiles: number }; }
 export interface ChangedFileInput { filename: string; status: string; additions: number; deletions: number; changes: number; patch?: string; previous_filename?: string; }
-export interface SnapshotAnalysisInput { repository: RepositoryRef; pullRequest: PullRequestMeta; changedFiles: readonly ChangedFileInput[]; base: SnapshotInput; head: SnapshotInput; generatedAt?: string; engineVersion?: string; }
+export interface SnapshotAnalysisInput { repository: RepositoryRef; pullRequest: PullRequestMeta; changedFiles: readonly ChangedFileInput[]; base: SnapshotInput; head: SnapshotInput; parsedBase?: readonly ParsedSourceFile[]; parsedHead?: readonly ParsedSourceFile[]; generatedAt?: string; engineVersion?: string; maxImpactDepth?: number; }
 
-/** Produces a report only from the provided immutable snapshots; syntax coverage stays explicitly unsupported until an AST adapter is present. */
+/** Produces a report only from immutable snapshots and explicitly records parser and graph coverage. */
 export function analyzeSnapshots(input: SnapshotAnalysisInput): AnalysisReport {
+  const startedAt = performance.now();
+  const parsedBase = input.parsedBase ?? [], parsedHead = input.parsedHead ?? [];
+  const parsedBaseByPath = new Map(parsedBase.map((file) => [file.path, file]));
+  const parsedHeadByPath = new Map(parsedHead.map((file) => [file.path, file]));
+  const parsedAnyByPath = new Map([...parsedBaseByPath, ...parsedHeadByPath]);
   const baseFiles = new Map(input.base.files.map((file) => [file.path, file]));
   const headFiles = new Map(input.head.files.map((file) => [file.path, file]));
   const metadataByPath = new Map(input.changedFiles.map((file) => [file.filename, file]));
@@ -200,9 +208,17 @@ export function analyzeSnapshots(input: SnapshotAnalysisInput): AnalysisReport {
     const status = metadata?.status.toLowerCase();
     const kind: FileChange["status"] = status === "added" || (!before && after) ? "ADDED" : status === "removed" || (!after && before) ? "DELETED" : status === "renamed" ? "RENAMED" : metadata || before?.sha256 !== after?.sha256 ? "MODIFIED" : "UNSUPPORTED";
     const category = classifyChangePath(path);
-    const limitations = category === "SOURCE" ? ["Java/TypeScript syntax parsing is unavailable in this build; file is classified but not indexed."] : category === "CONTRACT" ? [] : category === "MIGRATION" ? ["Database migration semantics are deferred; manual compatibility review is required."] : [];
+    const parsed = parsedHeadByPath.get(path) ?? parsedBaseByPath.get(path);
+    const limitations = category === "SOURCE" && (!parsed || parsed.diagnostics.length > 0) ? ["Syntax parsing was unavailable or incomplete for this changed source file."] : category === "CONTRACT" ? [] : category === "MIGRATION" ? ["Database migration semantics are deferred; manual compatibility review is required."] : [];
     changes.push({ id: `change:${path}`, status: kind, ...(kind === "DELETED" ? { oldPath: path } : { newPath: path }), ...(kind === "RENAMED" && metadata?.previous_filename ? { oldPath: metadata.previous_filename, newPath: path } : {}), additions: metadata?.additions ?? 0, deletions: metadata?.deletions ?? 0, patchAvailable: typeof metadata?.patch === "string", isGenerated: false, category, symbolChanges: [], limitations });
     changedPaths.add(path);
+  }
+  for (const change of changes) {
+    const path = change.newPath ?? change.oldPath;
+    if (!path || classifyChangePath(path) !== "SOURCE") continue;
+    const previous = change.oldPath ? parsedBaseByPath.get(change.oldPath)?.declarations ?? [] : parsedBaseByPath.get(path)?.declarations ?? [];
+    const current = change.newPath ? parsedHeadByPath.get(change.newPath)?.declarations ?? [] : parsedHeadByPath.get(path)?.declarations ?? [];
+    change.symbolChanges = compareParsedDeclarations(previous, current);
   }
   const evidence: EvidenceRef[] = [];
   const contracts: AnalysisReport["contracts"] = [];
@@ -221,7 +237,29 @@ export function analyzeSnapshots(input: SnapshotAnalysisInput): AnalysisReport {
   }
   const changedSourcePaths = [...changedPaths].filter((path) => classifyChangePath(path) === "SOURCE");
   const candidateTests = discoverConventionTests(changedSourcePaths, input.head.files, input.head.sha, evidence);
-  const changedFileNodes = changes.map((change) => ({ id: `FILE:${change.newPath ?? change.oldPath}`, type: "FILE", label: change.newPath ?? change.oldPath ?? "Changed file", ...(change.newPath ? { path: change.newPath } : {}), changed: true }));
+  const sourceGraph = buildSourceGraph(parsedBase, parsedHead, changedPaths);
+  evidence.push(...sourceGraph.evidence);
+  const graphNodeById = new Map(sourceGraph.nodes.map((node) => [node.id, node]));
+  const testEdges: GraphEdge[] = [];
+  for (const candidate of candidateTests) {
+    const testNodeId = `TEST:${candidate.path}`;
+    graphNodeById.set(testNodeId, { id: testNodeId, type: "TEST", label: candidate.path.split("/").at(-1) ?? candidate.path, path: candidate.path, confidence: candidate.confidence });
+    for (const sourcePath of changedSourcePaths) {
+      if (!isTestCandidateFor(sourcePath, candidate.path)) continue;
+      testEdges.push({ id: `tests:${testNodeId}->FILE:${sourcePath}`, from: testNodeId, to: `FILE:${sourcePath}`, type: "TESTS", confidence: candidate.confidence, detector: "test-path-and-name-convention", ruleVersion: "1.0", evidence: evidence.filter((item) => candidate.evidenceIds.includes(item.evidenceId)) });
+    }
+  }
+  for (const change of changes) {
+    const path = change.newPath ?? change.oldPath;
+    if (!path) continue;
+    const nodeId = `FILE:${path}`;
+    graphNodeById.set(nodeId, { id: nodeId, type: "FILE", label: path.split("/").at(-1) ?? path, path, changed: true });
+  }
+  const graphNodes = [...graphNodeById.values()].sort((a, b) => a.id.localeCompare(b.id));
+  const impactPaths = traceReverseImpact(changes.map((change) => `FILE:${change.newPath ?? change.oldPath}`), sourceGraph.edges, { maxDepth: input.maxImpactDepth ?? 5, includePossible: true });
+  const graphEdges = [...sourceGraph.edges, ...testEdges].sort((a, b) => a.id.localeCompare(b.id));
+  const dependencyPaths = impactPaths.filter((path) => !path.edgeIds.some((edgeId) => graphEdges.find((edge) => edge.id === edgeId)?.type === "TESTS"));
+  const impactedNodeIds = [...new Set(impactPaths.map((path) => path.impactedNodeId))].sort();
   const findings: AnalysisReport["findings"] = contractFindings.map((finding) => ({
     id: finding.id, ruleId: finding.ruleId, severity: finding.severity, confidence: finding.confidence,
     title: finding.ruleId.replaceAll("-", " ").toLowerCase(), explanation: `${finding.operation}: ${finding.schema} changed between the actual base and head snapshots.`,
@@ -231,25 +269,53 @@ export function analyzeSnapshots(input: SnapshotAnalysisInput): AnalysisReport {
   for (const change of changes.filter((item) => item.category === "MIGRATION" || item.category === "CONFIG")) findings.push({
     id: `finding:${change.id}`, ruleId: change.category === "MIGRATION" ? "DATABASE_MIGRATION_CHANGED" : "CONFIGURATION_CHANGED", severity: "MEDIUM", confidence: "CONFIRMED", title: change.category === "MIGRATION" ? "Database migration changed" : "Configuration changed", explanation: `The pull request changes ${change.newPath ?? change.oldPath}. Review compatibility and deployment effects manually.`, impactedNodeIds: [], changedNodeIds: [`FILE:${change.newPath ?? change.oldPath}`], evidenceIds: [], impactPathIds: [], relatedContractIds: [], candidateTestIds: [], recommendedActions: ["Review the change and run the repository's normal verification in your own CI."], scoreContribution: 5, limitations: change.limitations
   });
-  for (const path of changedSourcePaths) findings.push({ id: `finding:unsupported:${path}`, ruleId: "SYNTAX_ANALYSIS_UNAVAILABLE", severity: "UNKNOWN", confidence: "UNKNOWN", title: "Changed source was not syntax-analyzed", explanation: `${path} is present in the immutable snapshots, but no Tree-sitter adapter is available in this build. No dependency or impact edge is inferred from it.`, impactedNodeIds: [], changedNodeIds: [`FILE:${path}`], evidenceIds: [], impactPathIds: [], relatedContractIds: [], candidateTestIds: [], recommendedActions: ["Use the CLI/Action when syntax adapters are available, or inspect this file and its dependents manually."], scoreContribution: 0, limitations: ["No Java/TypeScript AST analysis was performed."] });
+  const unparsedChangedSources = changedSourcePaths.filter((path) => { const parsed = parsedHeadByPath.get(path) ?? parsedBaseByPath.get(path); return !parsed || parsed.diagnostics.length > 0; });
+  for (const path of unparsedChangedSources) findings.push({ id: `finding:parser:${path}`, ruleId: "SOURCE_PARSER_INCOMPLETE", severity: "UNKNOWN", confidence: "UNKNOWN", title: "Changed source parsing is incomplete", explanation: `${path} is present in the immutable snapshots, but the syntax parser did not produce a clean syntax tree for this changed file.`, impactedNodeIds: [], changedNodeIds: [`FILE:${path}`], evidenceIds: [], impactPathIds: [], relatedContractIds: [], candidateTestIds: [], recommendedActions: ["Review this file and its dependents manually; no unparsed syntax has been used to claim impact."], scoreContribution: 0, limitations: ["Parser diagnostics or unsupported source decoding limit coverage."] });
+  if (changedSourcePaths.length && dependencyPaths.length === 0) findings.push({ id: "finding:source-impact-unknown", ruleId: "SOURCE_IMPACT_NOT_RESOLVED", severity: "UNKNOWN", confidence: "UNKNOWN", title: "No source dependents were resolved", explanation: "The indexed syntax contains no supported incoming local import path to the changed source files. This does not establish that the files have no consumers.", impactedNodeIds: [], changedNodeIds: changedSourcePaths.map((path) => `FILE:${path}`), evidenceIds: [], impactPathIds: [], relatedContractIds: [], candidateTestIds: [], recommendedActions: ["Review framework wiring, dynamic imports, generated code, and external consumers outside the supported static index."], scoreContribution: 0, limitations: ["Only unique in-repository static imports are linked in this analysis."] });
   const gaps = changedSourcePaths.filter((path) => !candidateTests.some((test) => test.path.toLowerCase().includes(fileStem(path).toLowerCase()))).map((path) => ({ id: `gap:${path}`, nodeId: `FILE:${path}`, message: `No test candidate matched ${path} by supported naming/path conventions in the indexed snapshot. This is not proof that no test exists.`, evidenceIds: [] }));
-  const risk = calculateRisk({ highBreakingContracts: contractFindings.filter((item) => item.severity === "HIGH" && item.confidence === "CONFIRMED").length, servicesWithoutTests: gaps.length, servicesWithCandidates: candidateTests.length, configChanges: changes.filter((item) => item.category === "CONFIG" || item.category === "MIGRATION").length, insufficientEvidence: changedSourcePaths.length > 0 || input.base.files.length === 0 || input.head.files.length === 0 });
-  const unsupportedFiles = changedSourcePaths.length + changes.filter((item) => item.category === "OTHER").length;
-  const limitations = ["The report was derived from the actual downloaded base/head snapshots.", "Java and TypeScript/JavaScript source files are not syntax-parsed in this build; no source dependency graph is claimed.", "Candidate tests are path/name conventions only and were not executed.", "AsyncAPI and database migration semantics are not analyzed."];
+  const parserErrorCount = [...parsedBase, ...parsedHead].reduce((count, file) => count + file.diagnostics.length, 0);
+  const risk = calculateRisk({ highBreakingContracts: contractFindings.filter((item) => item.severity === "HIGH" && item.confidence === "CONFIRMED").length, confirmedConsumers: dependencyPaths.filter((path) => path.confidence === "CONFIRMED").length, probableConsumers: dependencyPaths.filter((path) => path.confidence === "PROBABLE").length, servicesWithoutTests: gaps.length, servicesWithCandidates: candidateTests.length, configChanges: changes.filter((item) => item.category === "CONFIG" || item.category === "MIGRATION").length, parserErrorsOnChanges: unparsedChangedSources.length, insufficientEvidence: unparsedChangedSources.length > 0 || (changedSourcePaths.length > 0 && dependencyPaths.length === 0) || input.base.files.length === 0 || input.head.files.length === 0 });
+  const unsupportedFiles = unparsedChangedSources.length + changes.filter((item) => item.category === "OTHER").length;
+  const supportedLanguages = [...new Set([...parsedBase, ...parsedHead].filter((file) => file.diagnostics.length === 0).map((file) => file.language === "tsx" ? "typescript" : file.language === "javascript" ? "javascript" : file.language))].sort();
+  const limitations = ["The report was derived from the actual downloaded base/head snapshots.", "Tree-sitter extracts syntax and unique local import links; it does not resolve compiler, framework, runtime, reflection, DI, or external-package behavior.", "Candidate tests use path/name conventions only and were not executed.", "AsyncAPI and database migration semantics are not analyzed."];
   const generatedAt = input.generatedAt ?? new Date().toISOString();
   const report: AnalysisReport = {
     schemaVersion: "1.0", reportId: `ct-${input.repository.owner}-${input.repository.name}-pr${input.pullRequest.number}-${input.pullRequest.headSha.slice(0, 10)}`, generatedAt,
-    engine: { version: input.engineVersion ?? "0.1.0", parserVersions: { java: "not-available", typescript: "not-available" }, ruleSetVersion: "1.0" },
+    engine: { version: input.engineVersion ?? "0.1.0", parserVersions: { "web-tree-sitter": TREE_SITTER_RUNTIME_VERSION, ...TREE_SITTER_GRAMMAR_VERSIONS }, ruleSetVersion: "1.0" },
     repository: { host: "github.com", owner: input.repository.owner, name: input.repository.name, url: input.repository.canonicalUrl, visibility: "public" },
     pullRequest: { number: input.pullRequest.number, title: input.pullRequest.title, url: input.pullRequest.htmlUrl, state: input.pullRequest.state, draft: input.pullRequest.draft, merged: input.pullRequest.merged, baseSha: input.base.sha, headSha: input.head.sha, baseRef: input.pullRequest.baseRef, headRef: input.pullRequest.headRef },
-    completeness: { status: risk.recommendation === "INSUFFICIENT_EVIDENCE" ? "INSUFFICIENT" : "PARTIAL", supportedLanguages: [], unsupportedFiles, ignoredFiles: input.base.skipped.length + input.head.skipped.length, parserErrors: 0, truncations: [], limitations: [...limitations, ...input.base.skipped.slice(0, 20).map((item) => `${item.path}: ${item.reason}`), ...input.head.skipped.slice(0, 20).map((item) => `${item.path}: ${item.reason}`)] },
-    summary: { changedFiles: changes.length, changedSymbols: 0, impactedServices: 0, impactedNodes: 0, contractsChanged: contracts.length, candidateTests: candidateTests.length, findingsBySeverity: tallySeverities(findings) },
+    completeness: { status: risk.recommendation === "INSUFFICIENT_EVIDENCE" ? "INSUFFICIENT" : "PARTIAL", supportedLanguages, unsupportedFiles, ignoredFiles: input.base.skipped.length + input.head.skipped.length, parserErrors: parserErrorCount, truncations: [], limitations: [...limitations, ...input.base.skipped.slice(0, 20).map((item) => `${item.path}: ${item.reason}`), ...input.head.skipped.slice(0, 20).map((item) => `${item.path}: ${item.reason}`)] },
+    summary: { changedFiles: changes.length, changedSymbols: changes.reduce((sum, change) => sum + change.symbolChanges.length, 0), impactedServices: 0, impactedNodes: impactedNodeIds.length, contractsChanged: contracts.length, candidateTests: candidateTests.length, findingsBySeverity: tallySeverities(findings) },
     changes: changes.sort((a, b) => (a.newPath ?? a.oldPath ?? "").localeCompare(b.newPath ?? b.oldPath ?? "")), evidence: uniqueEvidence(evidence),
-    graph: { nodes: changedFileNodes, edges: [], impactPaths: [] }, contracts, candidateTests, verificationGaps: gaps, findings: findings.sort((a, b) => a.severity.localeCompare(b.severity) || a.id.localeCompare(b.id)), risk,
-    diagnostics: { durationsMs: {}, counters: { baseFiles: input.base.files.length, headFiles: input.head.files.length, changedFiles: changes.length, downloadedBytes: input.base.stats.compressedBytes + input.head.stats.compressedBytes }, warnings: [] }
+    graph: { nodes: graphNodes, edges: graphEdges, impactPaths }, contracts, candidateTests, verificationGaps: gaps, findings: findings.sort((a, b) => a.severity.localeCompare(b.severity) || a.id.localeCompare(b.id)), risk,
+    diagnostics: { durationsMs: { analysis: Math.max(0, performance.now() - startedAt) }, counters: { baseFiles: input.base.files.length, headFiles: input.head.files.length, changedFiles: changes.length, changedSymbols: changes.reduce((sum, change) => sum + change.symbolChanges.length, 0), parsedFiles: parsedAnyByPath.size, parserErrors: parserErrorCount, graphNodes: graphNodes.length, graphEdges: graphEdges.length, impactPaths: impactPaths.length, unresolvedLocalImports: sourceGraph.unresolvedLocalImports, downloadedBytes: input.base.stats.compressedBytes + input.head.stats.compressedBytes }, warnings: sourceGraph.unresolvedLocalImports ? [`${sourceGraph.unresolvedLocalImports} local imports were unresolved within the indexed files.`] : [] }
   };
   return AnalysisReportSchema.parse(report);
 }
+
+function compareParsedDeclarations(before: readonly ParsedDeclaration[], after: readonly ParsedDeclaration[]): FileChange["symbolChanges"] {
+  const logicalKey = (item: ParsedDeclaration) => `${item.kind}:${item.qualifiedName}`;
+  const beforeGroups = groupBy(before, logicalKey), afterGroups = groupBy(after, logicalKey);
+  const changes: FileChange["symbolChanges"] = [];
+  for (const key of [...new Set([...beforeGroups.keys(), ...afterGroups.keys()])].sort()) {
+    const oldItems = beforeGroups.get(key) ?? [], newItems = afterGroups.get(key) ?? [];
+    const unmatchedNew = new Map(newItems.map((item) => [item.signature, item]));
+    const unmatchedOld: ParsedDeclaration[] = [];
+    for (const oldItem of oldItems) {
+      if (!unmatchedNew.delete(oldItem.signature)) unmatchedOld.push(oldItem);
+    }
+    const remainingNew = [...unmatchedNew.values()];
+    if (unmatchedOld.length === 1 && remainingNew.length === 1) {
+      const item = remainingNew[0]!;
+      changes.push({ id: `symbol:${key}:signature`, kind: "SIGNATURE_MODIFIED", name: item.qualifiedName, confidence: "CONFIRMED" });
+      continue;
+    }
+    for (const item of unmatchedOld) changes.push({ id: `symbol:${key}:removed:${item.signature}`, kind: "REMOVED", name: item.qualifiedName, confidence: "CONFIRMED" });
+    for (const item of remainingNew) changes.push({ id: `symbol:${key}:added:${item.signature}`, kind: "ADDED", name: item.qualifiedName, confidence: "CONFIRMED" });
+  }
+  return changes.sort((a, b) => a.id.localeCompare(b.id));
+}
+function groupBy<T>(items: readonly T[], key: (item: T) => string): Map<string, T[]> { const groups = new Map<string, T[]>(); for (const item of items) { const k = key(item), group = groups.get(k) ?? []; group.push(item); groups.set(k, group); } return groups; }
 
 function classifyChangePath(path: string): FileChange["category"] {
   if (/\.(?:ya?ml|json)$/i.test(path) && (/(?:openapi|swagger|api[-.]?spec)/i.test(path) || /(?:openapi|swagger)/i.test(path))) return "CONTRACT";
@@ -261,12 +327,14 @@ function classifyChangePath(path: string): FileChange["category"] {
   return "OTHER";
 }
 function fileStem(path: string): string { return path.split("/").at(-1)?.replace(/\.(?:test|spec)\.[^.]+$|\.[^.]+$/i, "") ?? path; }
+function isTestCandidateFor(sourcePath: string, testPath: string): boolean { return fileStem(sourcePath).toLowerCase() === fileStem(testPath).toLowerCase() || serviceRoot(sourcePath) === serviceRoot(testPath); }
+function serviceRoot(path: string): string { const parts = path.split("/"); return ["services", "apps", "packages"].includes(parts[0] ?? "") ? parts.slice(0, 2).join("/") : parts.slice(0, -1).join("/"); }
 function discoverConventionTests(changedPaths: readonly string[], headFiles: readonly SnapshotFileInput[], sha: string, evidence: EvidenceRef[]): AnalysisReport["candidateTests"] {
   const testFiles = headFiles.filter((file) => /(?:Test|Tests|IT)\.[jt]sx?$|\.(?:test|spec)\.[cm]?[jt]sx?$|(?:^|\/)__tests__\//i.test(file.path));
   const candidates = new Map<string, AnalysisReport["candidateTests"][number]>();
   for (const source of changedPaths) for (const test of testFiles) {
     const sameStem = fileStem(source).toLowerCase() === fileStem(test.path).toLowerCase();
-    const sameService = source.split("/")[0] === test.path.split("/")[0];
+    const sameService = serviceRoot(source) === serviceRoot(test.path);
     if (!sameStem && !sameService) continue;
     const evidenceId = `evidence:test-convention:${sha}:${test.path}`;
     evidence.push({ evidenceId, snapshotSha: sha, path: test.path, evidenceKind: "TEST_CONVENTION" });

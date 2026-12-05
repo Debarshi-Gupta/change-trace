@@ -2,9 +2,9 @@ import { useMemo, useRef, useState } from "react";
 import { ArrowDownLeft, ArrowRight, BarChart3, Braces, Check, ChevronRight, CircleHelp, Download, FileCode2, GitPullRequest, Github, Search, ShieldCheck, Sparkles, TriangleAlert } from "lucide-react";
 import { normalizeRepositoryInput, GitHubPublicClient, ChangeTraceInputError } from "@changetrace/github-client";
 import { renderMarkdown, serializeReport } from "@changetrace/reporting";
-import type { AnalysisReport, RepositoryRef } from "@changetrace/contracts";
-import { analyzeSnapshots } from "@changetrace/analysis-core";
-import { BROWSER_ARCHIVE_LIMITS, type Snapshot } from "@changetrace/runtime-browser";
+import { AnalysisReportSchema, type AnalysisReport, type PullRequestMeta, type RepositoryRef } from "@changetrace/contracts";
+import type { ChangedFileInput } from "@changetrace/analysis-core";
+import { BROWSER_ARCHIVE_LIMITS } from "@changetrace/runtime-browser";
 
 const demoShaBase = "8f0d74c9f37a22eecdb54801d22b7b403110cb82";
 const demoShaHead = "c1d92a3cbe90fa317d22bdc1c2d7181fda34ca81";
@@ -62,27 +62,25 @@ export function App() {
   const [error, setError] = useState("");
   const [selectedNode, setSelectedNode] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const [tab, setTab] = useState<"impact" | "tests" | "contracts">("impact");
   const abortRef = useRef<AbortController | null>(null);
   const workerRef = useRef<Worker | null>(null);
   const visibleNodes = useMemo(() => report?.graph.nodes.filter((node) => `${node.label} ${node.path ?? ""}`.toLowerCase().includes(search.toLowerCase())) ?? [], [report, search]);
   const leadingFinding = report?.findings[0];
-  const changedNode = report?.graph.nodes.find((node) => node.changed);
-  const impactTargets = report?.graph.impactPaths.map((path) => report.graph.nodes.find((node) => node.id === path.impactedNodeId)).filter((node): node is NonNullable<typeof node> => Boolean(node)) ?? [];
-  const selectedEvidence = report?.evidence.find((item) => leadingFinding?.evidenceIds.includes(item.evidenceId));
 
   const startSample = () => { setMode("sample"); setReport(demo); setScreen("overview"); setError(""); setSelectedNode(null); };
   async function analyze() {
     setError("");
+    let timeoutId: number | undefined;
     try {
       const input = normalizeRepositoryInput(repo, pr.trim() || undefined);
       const proxyUrl = import.meta.env.VITE_ARCHIVE_PROXY_URL;
       if (!proxyUrl) throw new ChangeTraceInputError("ARCHIVE_PROXY_UNCONFIGURED", "Live source analysis is unavailable because this build has no archive Worker configured. The sample remains separate and will not be used as a substitute.");
       setBusy(true); setMode("live"); setReport(null);
       const controller = new AbortController(); abortRef.current = controller;
+      timeoutId = window.setTimeout(() => controller.abort(), 150_000);
       const client = new GitHubPublicClient();
       setProgress("Resolving the pull request and immutable commit SHAs…");
-      const metadata = await client.getPullRequest(input.repository, input.number);
+      const metadata = await client.getPullRequest(input.repository, input.number, controller.signal);
       setProgress("Loading changed-file metadata…");
       const files = await client.listPullRequestFiles(input.repository, input.number, controller.signal, 100);
       if (files.truncated) throw new ChangeTraceInputError("REPOSITORY_LIMIT_EXCEEDED", "This pull request exceeds the browser limit of 100 changed files. No partial report was created; use the CLI or repository Action.");
@@ -92,17 +90,13 @@ export function App() {
       const baseArchive = await fetchArchive(proxyUrl, baseRepository, metadata.baseSha, controller.signal);
       setProgress("Downloading the exact head snapshot…");
       const headArchive = await fetchArchive(proxyUrl, headRepository, metadata.headSha, controller.signal);
-      setProgress("Validating and extracting the base snapshot in a Web Worker…");
-      const baseSnapshot = await extractInWorker(baseArchive, metadata.baseSha, controller.signal, (worker) => { workerRef.current = worker; });
-      setProgress("Validating and extracting the head snapshot in a Web Worker…");
-      const headSnapshot = await extractInWorker(headArchive, metadata.headSha, controller.signal, (worker) => { workerRef.current = worker; });
-      setProgress("Comparing actual snapshots and generating an evidence report…");
-      const result = analyzeSnapshots({ repository: input.repository, pullRequest: metadata, changedFiles: files.files, base: baseSnapshot, head: headSnapshot });
+      setProgress("Extracting snapshots, parsing source, and building the graph in a Web Worker…");
+      const result = await analyzeArchivesInWorker(baseArchive, headArchive, metadata.baseSha, metadata.headSha, input.repository, metadata, files.files, controller.signal, (worker) => { workerRef.current = worker; }, (phase) => setProgress(progressForPhase(phase)));
       setReport(result); setMode("live"); setScreen("overview"); setSelectedNode(null); setError("");
     } catch (caught) {
       const message = abortRef.current?.signal.aborted ? "Analysis cancelled. No partial report was created." : caught instanceof ChangeTraceInputError ? caught.message : caught instanceof Error ? caught.message : "The request could not be completed.";
       setError(message);
-    } finally { abortRef.current = null; workerRef.current = null; setBusy(false); setProgress(""); }
+    } finally { if (timeoutId !== undefined) window.clearTimeout(timeoutId); abortRef.current = null; workerRef.current = null; setBusy(false); setProgress(""); }
   }
   function cancelAnalysis() { abortRef.current?.abort(); workerRef.current?.terminate(); workerRef.current = null; }
   function download(format: "json" | "md") {
@@ -143,19 +137,20 @@ export function App() {
 function PanelTitle({ kicker, title }: { kicker: string; title: string }) { return <div className="panel-heading simple"><div><div className="panel-kicker">{kicker}</div><h2>{title}</h2></div></div>; }
 
 function LiveResults({ report, onHome, onDownload }: { report: AnalysisReport; onHome: () => void; onDownload: (format: "json" | "md") => void }) {
-  const [section, setSection] = useState<"overview" | "changes" | "contracts" | "tests" | "risk">("overview");
+  const [section, setSection] = useState<"overview" | "impact" | "changes" | "contracts" | "tests" | "risk">("overview");
   const top = report.findings[0];
   return <main className="results-shell">
     <header className="topbar"><a className="brand" href="#home" onClick={(event) => { event.preventDefault(); onHome(); }}><span className="brand-mark"><GitPullRequest size={19}/></span>ChangeTrace</a><div className="result-context"><span className="mode-pill live">LIVE ANALYSIS</span><span className="repo-label"><Github size={14}/>{report.repository.owner}/{report.repository.name}</span><span className="pr-label">PR #{report.pullRequest.number}</span></div><div className="top-actions"><button className="download-button" onClick={() => onDownload("json")}><Download size={15}/> JSON</button><button className="download-button" onClick={() => onDownload("md")}><Download size={15}/> Markdown</button><button className="outline-button sm" onClick={onHome}>New analysis</button></div></header>
     <section className="report-heading"><div><div className="eyebrow">ACTUAL PUBLIC PULL REQUEST · {report.pullRequest.state.toUpperCase()}</div><h1>{report.pullRequest.title}</h1><div className="sha-row"><span>BASE <code>{report.pullRequest.baseSha}</code></span><ArrowRight size={14}/><span>HEAD <code>{report.pullRequest.headSha}</code></span><span className="partial-pill">{report.completeness.status} ANALYSIS</span></div></div></section>
-    <section className="score-card"><div className="score-main"><div className="score-label">RELEASE REVIEW HEURISTIC</div><div className="score-row"><span className="risk-chip"><TriangleAlert size={16}/>{report.risk.recommendation.replaceAll("_", " ")}</span><strong>{report.risk.index}<small>/100</small></strong></div><p className="section-note">{report.risk.caveat}</p></div><div className="stat-grid"><div><strong>{report.summary.changedFiles}</strong><span>changed files</span></div><div><strong>{report.summary.contractsChanged}</strong><span>contract findings</span></div><div><strong>{report.summary.candidateTests}</strong><span>candidate tests</span></div></div><div className="top-finding"><div><span className="mini-label">{top ? "TOP FINDING" : "SCOPE LIMIT"}</span><strong>{top?.title ?? "No supported findings"}</strong><span>{top?.explanation ?? "No source syntax edges were produced by this build."}</span></div></div></section>
-    <nav className="report-tabs" aria-label="Live report sections">{(["overview", "changes", "contracts", "tests", "risk"] as const).map((item) => <button key={item} className={section === item ? "active" : ""} onClick={() => setSection(item)}>{item === "overview" ? "Overview" : item === "changes" ? "Changes" : item === "contracts" ? "Contracts" : item === "tests" ? "Tests" : "Risk & evidence"}</button>)}</nav>
-    {section === "overview" && <section className="content-grid"><div className="panel table-panel"><PanelTitle kicker="ACTUAL SNAPSHOT DIFFERENCE" title="Changed files"/><div className="data-row header"><span>FILE</span><span>STATUS</span><span>CATEGORY</span><span>LIMITATION</span></div>{report.changes.map((change) => <div className="data-row" key={change.id}><span className="mono">{change.newPath ?? change.oldPath}</span><span>{change.status}</span><span>{change.category}</span><span>{change.limitations[0] ?? "—"}</span></div>)}{!report.changes.length && <p className="section-note">No content differences were found in the selected files.</p>}</div><aside className="side-stack"><div className="panel evidence-panel"><div className="panel-kicker">ANALYSIS COVERAGE</div><h3>{report.completeness.status}</h3><p>Changed files: {report.summary.changedFiles}. Unsupported changed files: {report.completeness.unsupportedFiles}. Ignored files: {report.completeness.ignoredFiles}.</p><ul>{report.completeness.limitations.map((item) => <li key={item}>{item}</li>)}</ul></div><div className="panel direction-panel"><CircleHelp size={17}/><div><strong>No dependency graph claimed</strong><p>Source syntax adapters are unavailable in this build. Empty graph edges mean unresolved analysis, not zero dependencies.</p></div></div></aside></section>}
+    <section className="score-card"><div className="score-main"><div className="score-label">RELEASE REVIEW HEURISTIC</div><div className="score-row"><span className="risk-chip"><TriangleAlert size={16}/>{report.risk.recommendation.replaceAll("_", " ")}</span><strong>{report.risk.index}<small>/100</small></strong></div><p className="section-note">{report.risk.caveat}</p></div><div className="stat-grid"><div><strong>{report.summary.changedFiles}</strong><span>changed files</span></div><div><strong>{report.summary.contractsChanged}</strong><span>contract findings</span></div><div><strong>{report.summary.candidateTests}</strong><span>candidate tests</span></div></div><div className="top-finding"><div><span className="mini-label">{top ? "TOP FINDING" : "SCOPE LIMIT"}</span><strong>{top?.title ?? "No supported findings"}</strong><span>{top?.explanation ?? report.completeness.limitations[0] ?? "No finding was produced from the supported evidence."}</span></div></div></section>
+    <nav className="report-tabs" aria-label="Live report sections">{(["overview", "impact", "changes", "contracts", "tests", "risk"] as const).map((item) => <button key={item} className={section === item ? "active" : ""} onClick={() => setSection(item)}>{item === "overview" ? "Overview" : item === "impact" ? "Impact graph" : item === "changes" ? "Changes" : item === "contracts" ? "Contracts" : item === "tests" ? "Tests" : "Risk & evidence"}</button>)}</nav>
+    {section === "overview" && <section className="content-grid"><div className="panel table-panel"><PanelTitle kicker="ACTUAL SNAPSHOT DIFFERENCE" title="Changed files"/><div className="data-row header"><span>FILE</span><span>STATUS</span><span>CATEGORY</span><span>LIMITATION</span></div>{report.changes.map((change) => <div className="data-row" key={change.id}><span className="mono">{change.newPath ?? change.oldPath}</span><span>{change.status}</span><span>{change.category}</span><span>{change.limitations[0] ?? "—"}</span></div>)}{!report.changes.length && <p className="section-note">No content differences were found in the selected files.</p>}</div><aside className="side-stack"><div className="panel evidence-panel"><div className="panel-kicker">ANALYSIS COVERAGE</div><h3>{report.completeness.status}</h3><p>Changed files: {report.summary.changedFiles}. Unsupported changed files: {report.completeness.unsupportedFiles}. Ignored files: {report.completeness.ignoredFiles}. Graph edges: {report.graph.edges.length}. Resolved impact paths: {report.graph.impactPaths.length}.</p><ul>{report.completeness.limitations.map((item) => <li key={item}>{item}</li>)}</ul></div><div className="panel direction-panel"><CircleHelp size={17}/><div><strong>{report.graph.impactPaths.length ? "Evidence-backed impact paths" : "No dependents resolved"}</strong><p>{report.graph.impactPaths.length ? "Open the impact graph to inspect the indexed paths and their provenance." : "An empty graph means this analysis did not resolve a supported dependency path. It does not prove that no consumers exist."}</p></div></div></aside></section>}
+    {section === "impact" && <section className="panel table-panel"><PanelTitle kicker="SOURCE DERIVED GRAPH" title="Changed nodes and downstream paths"/><p className="section-note">Every listed edge includes its detector, rule version, confidence, and snapshot evidence. Unresolved runtime and framework relationships remain outside this static graph.</p><h3>Dependency edges</h3>{report.graph.edges.map((edge) => <article className="contract-card" key={edge.id}><div className="contract-title"><span className={`confidence ${edge.confidence.toLowerCase()}`}>{edge.confidence}</span><div><strong>{report.graph.nodes.find((node) => node.id === edge.from)?.label ?? edge.from} → {report.graph.nodes.find((node) => node.id === edge.to)?.label ?? edge.to}</strong><span>{edge.type} · {edge.detector} · rule {edge.ruleVersion}</span></div></div><div className="evidence-pair">{edge.evidence.map((item) => <span key={item.evidenceId}><code>{item.path}{item.startLine ? `:${item.startLine}` : ""} · {item.snapshotSha.slice(0, 12)}</code></span>)}</div></article>)}{!report.graph.edges.length && <p className="section-note">No supported source dependency edges were resolved for these snapshots.</p>}<h3>Impact paths</h3>{report.graph.impactPaths.map((path) => <div className="test-row" key={path.id}><div className="test-icon"><ArrowDownLeft size={16}/></div><div><strong>{report.graph.nodes.find((node) => node.id === path.impactedNodeId)?.label ?? path.impactedNodeId}</strong><span>From {report.graph.nodes.find((node) => node.id === path.seedNodeId)?.label ?? path.seedNodeId} · depth {path.depth} · {path.confidence}</span></div></div>)}{!report.graph.impactPaths.length && <p className="section-note">No downstream path was resolved.</p>}</section>}
     {section === "changes" && <section className="panel table-panel"><PanelTitle kicker="CHANGE SET" title="Files changed in this pull request"/>{report.changes.map((change) => <div className="test-row" key={change.id}><div className="test-icon"><FileCode2 size={16}/></div><div><strong>{change.newPath ?? change.oldPath}</strong><span>{change.status} · {change.category}</span></div><span className="diff-stat">+{change.additions ?? 0} −{change.deletions ?? 0}</span></div>)}</section>}
     {section === "contracts" && <section className="panel table-panel"><PanelTitle kicker="OPENAPI COMPATIBILITY" title="Contract findings"/>{report.contracts.map((contract) => <article className="contract-card" key={contract.id}><div className="contract-title"><span className={`severity-pill ${contract.severity.toLowerCase()}`}>{contract.severity}</span><div><strong>{contract.ruleId.replaceAll("-", " ").toLowerCase()}</strong><span>{contract.confidence} · {contract.operation ?? "operation not identified"}</span></div></div><p>{contract.schema ?? "Schema detail not available."}</p><div className="evidence-pair">{report.evidence.filter((evidence) => contract.evidenceIds.includes(evidence.evidenceId)).map((evidence) => <span key={evidence.evidenceId}><code>{evidence.path} · {evidence.snapshotSha.slice(0, 12)}</code></span>)}</div></article>)}{!report.contracts.length && <p className="section-note">No supported OpenAPI change was identified in the changed contract files.</p>}</section>}
     {section === "tests" && <section className="panel table-panel"><PanelTitle kicker="STATIC TEST DISCOVERY" title="Candidate tests to inspect"/><div className="disclaimer-note"><CircleHelp size={16}/> These are candidate tests only. ChangeTrace did not execute them.</div>{report.candidateTests.map((test) => <div className="test-row" key={test.id}><div className="test-icon"><FileCode2 size={16}/></div><div><strong>{test.path}</strong><span>{test.association}</span></div><span className={`confidence ${test.confidence.toLowerCase()}`}>{test.confidence}</span></div>)}{report.verificationGaps.map((gap) => <div className="verification-gap" key={gap.id}><CircleHelp size={17}/><span><strong>Verification gap</strong>{gap.message}</span></div>)}</section>}
     {section === "risk" && <section className="panel table-panel"><PanelTitle kicker="RISK CONTRIBUTIONS" title="Review heuristic factors"/><p className="section-note">{report.risk.caveat}</p>{report.risk.factors.map((factor) => <div className="factor-row" key={factor.ruleId}><span>{factor.ruleId.replaceAll("_", " ").toLowerCase()}</span><div className="factor-bar"><i style={{ width: `${Math.min(100, Math.abs(factor.points) * 4)}%` }}/></div><strong>{factor.points > 0 ? "+" : ""}{factor.points}</strong></div>)}<div className="limitations-box"><TriangleAlert size={16}/><div><strong>Evidence references</strong>{report.evidence.map((item) => <p key={item.evidenceId}>{item.path} · {item.snapshotSha.slice(0, 12)} · {item.evidenceKind}</p>)}</div></div></section>}
-    <footer className="results-footer"><span><ShieldCheck size={14}/> Actual snapshots · code was not executed</span><span>Engine {report.engine.version} · Schema {report.schemaVersion}</span></footer>
+    <footer className="results-footer"><span><ShieldCheck size={14}/> Actual snapshots · code was not executed</span><span>Syntax: {report.completeness.supportedLanguages.join(", ") || "none detected"} · Python and AsyncAPI are not analyzed</span><span>Engine {report.engine.version} · Schema {report.schemaVersion}</span></footer>
   </main>;
 }
 
@@ -200,21 +195,30 @@ async function fetchArchive(proxyBase: string, repository: { owner: string; name
   return bytes.buffer;
 }
 
-function extractInWorker(archive: ArrayBuffer, sha: string, signal: AbortSignal, onWorker: (worker: Worker) => void): Promise<Snapshot> {
+function analyzeArchivesInWorker(baseArchive: ArrayBuffer, headArchive: ArrayBuffer, baseSha: string, headSha: string, repository: RepositoryRef, pullRequest: PullRequestMeta, changedFiles: readonly ChangedFileInput[], signal: AbortSignal, onWorker: (worker: Worker) => void, onProgress: (phase: string) => void): Promise<AnalysisReport> {
   return new Promise((resolve, reject) => {
     const id = crypto.randomUUID();
-    const worker = new Worker(new URL("../analysis.worker.ts", import.meta.url), { type: "module", name: "changetrace-snapshot-analysis" });
+    const worker = new Worker(new URL("../analysis.worker.ts", import.meta.url), { type: "module", name: "changetrace-source-analysis" });
     onWorker(worker);
     const finish = () => { signal.removeEventListener("abort", onAbort); worker.terminate(); };
     const onAbort = () => { finish(); reject(new DOMException("Analysis cancelled", "AbortError")); };
     signal.addEventListener("abort", onAbort, { once: true });
-    worker.onmessage = (event: MessageEvent<{ id: string; ok: boolean; snapshot?: Snapshot; code?: string; message?: string }>) => {
+    worker.onmessage = (event: MessageEvent<{ id: string; kind: "progress" | "result" | "error"; phase?: string; report?: AnalysisReport; code?: string; message?: string }>) => {
       if (event.data.id !== id) return;
+      if (event.data.kind === "progress") { if (event.data.phase) onProgress(event.data.phase); return; }
       finish();
-      if (event.data.ok && event.data.snapshot) resolve(event.data.snapshot);
-      else reject(new ChangeTraceInputError(event.data.code ?? "ARCHIVE_INVALID", event.data.message ?? "Snapshot archive could not be processed."));
+      if (event.data.kind === "result" && event.data.report) {
+        const parsed = AnalysisReportSchema.safeParse(event.data.report);
+        if (parsed.success) resolve(parsed.data);
+        else reject(new ChangeTraceInputError("REPORT_INVALID", "The analysis worker returned a report that did not match the supported schema."));
+      } else reject(new ChangeTraceInputError(event.data.code ?? "ANALYSIS_FAILED", event.data.message ?? "Snapshot analysis could not be completed."));
     };
     worker.onerror = () => { finish(); reject(new ChangeTraceInputError("WORKER_CRASHED", "The snapshot analysis worker stopped unexpectedly.")); };
-    worker.postMessage({ id, archive, sha }, [archive]);
+    worker.postMessage({ id, baseArchive, headArchive, baseSha, headSha, repository, pullRequest, changedFiles }, [baseArchive, headArchive]);
   });
+}
+
+function progressForPhase(phase: string): string {
+  const labels: Record<string, string> = { extract_base: "Validating and extracting the base snapshot…", extract_head: "Validating and extracting the head snapshot…", parse_base: "Parsing source from the base snapshot…", parse_head: "Parsing source from the head snapshot…", analyze: "Building the impact graph and generating the report…" };
+  return labels[phase] ?? "Analyzing immutable snapshots…";
 }

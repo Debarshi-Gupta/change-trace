@@ -46,12 +46,14 @@ export class GitHubPublicClient {
     if (!response.ok) throw classifyGitHubError(response);
     const data: unknown = await response.json();
     if (!data || typeof data !== "object") throw new ChangeTraceInputError("GITHUB_API_UNAVAILABLE", "GitHub returned an invalid pull request response.");
-    const raw = data as Record<string, any>;
+    const raw = data as Record<string, unknown>;
+    const base = asRecord(raw.base), head = asRecord(raw.head);
+    const baseRepository = asRecord(base?.repo), headRepository = asRecord(head?.repo);
     const mapped = {
       number: raw.number, title: raw.title, state: raw.state, draft: raw.draft, merged: raw.merged,
-      htmlUrl: raw.html_url, baseSha: raw.base?.sha, headSha: raw.head?.sha, baseRef: raw.base?.ref, headRef: raw.head?.ref,
-      baseRepository: raw.base?.repo?.full_name, headRepository: raw.head?.repo?.full_name ?? undefined,
-      isFork: raw.head?.repo?.full_name !== raw.base?.repo?.full_name, updatedAt: raw.updated_at
+      htmlUrl: raw.html_url, baseSha: base?.sha, headSha: head?.sha, baseRef: base?.ref, headRef: head?.ref,
+      baseRepository: baseRepository?.full_name, headRepository: headRepository?.full_name ?? undefined,
+      isFork: headRepository?.full_name !== baseRepository?.full_name, updatedAt: raw.updated_at
     };
     const parsed = PullRequestMetaSchema.safeParse(mapped);
     if (!parsed.success) throw new ChangeTraceInputError("GITHUB_API_UNAVAILABLE", "GitHub's pull request response was missing required metadata.");
@@ -83,6 +85,9 @@ export class GitHubPublicClient {
     }
     return { files, truncated: files.length >= maxFiles };
   }
+}
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
 }
 function finiteNonNegative(value: unknown): number { const numeric = Number(value ?? 0); return Number.isFinite(numeric) && numeric >= 0 ? numeric : 0; }
 function classifyGitHubError(response: Response): ChangeTraceInputError {

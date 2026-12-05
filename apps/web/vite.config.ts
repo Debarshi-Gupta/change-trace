@@ -1,3 +1,3 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-export default defineConfig({ plugins: [react()], build: { sourcemap: false } });
+export default defineConfig({ plugins: [react()], worker: { format: "es" }, build: { sourcemap: false } });

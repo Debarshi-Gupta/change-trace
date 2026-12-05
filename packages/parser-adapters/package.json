@@ -1,0 +1,19 @@
+{
+  "name": "@changetrace/parser-adapters",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./node": "./src/node.ts",
+    "./browser": "./src/browser.ts"
+  },
+  "scripts": { "typecheck": "tsc --noEmit -p tsconfig.json", "test": "vitest run" },
+  "dependencies": {
+    "web-tree-sitter": "0.27.2",
+    "tree-sitter-java": "0.23.5",
+    "tree-sitter-typescript": "0.23.2",
+    "tree-sitter-javascript": "0.25.0"
+  },
+  "devDependencies": { "vitest": "3.2.4", "typescript": "5.8.3", "@types/node": "24.0.10" }
+}
