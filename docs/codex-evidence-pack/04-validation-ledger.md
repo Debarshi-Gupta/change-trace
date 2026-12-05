@@ -1,0 +1,59 @@
+# 04 — Validation Ledger
+
+All results below are **reported by Codex in participant-supplied responses/progress messages**. No raw terminal logs, workflow run IDs, HTML test reports, coverage XML, or screenshots were supplied for independent reproduction in this pack. Results are recorded per pass; counts from different passes are not cumulative.
+
+| Pass | Runtime / tool versions | Command or check | Result reported | Qualification |
+|---|---|---|---|---|
+| Initial foundation | Node 26.14.0; engine override used | `pnpm typecheck` | Pass | Not valid evidence for required Node 24 compatibility |
+| Initial foundation | Node 26.14.0 | Workspace build | Pass | Engine override present |
+| Initial foundation | Node 26.14.0 | `pnpm test` | 36 unit tests passed | Acceptance cases were not individually audited |
+| Initial foundation | Node 26.14.0 | `pnpm lint` | Passed with 6 warnings | Warnings needed review |
+| Initial foundation | — | Playwright | Runner stalled before Vite ready | Not a pass |
+| Initial foundation | — | Wrangler dry-run | Bundle produced; environment permission error writing outside workspace | Partial; deployment not run |
+| Parser/UI pass | Node 24.22.1; pnpm 10.34.9 | `pnpm typecheck` | Pass | Native required runtime, no engine override |
+| Parser/UI pass | Node 24.22.1 | `pnpm test` | 50 tests passed | Unit test count, not CT count |
+| Parser/UI pass | Node 24.22.1 | `pnpm test:e2e` | 3 Chromium tests passed | Limited E2E surface |
+| Parser/UI pass | Node 24.22.1 | `pnpm lint` | Pass, zero warnings | Two upstream `eval` warnings from `web-tree-sitter` appeared during Vite/build context, not lint |
+| Parser/UI pass | Node 24.22.1 | `pnpm build` | Pass | Wrangler local dry-run build only |
+| Parser/UI pass | Node 24.22.1 | CLI config-validation and capabilities smoke checks | Pass | Did not establish local Git mode |
+| Parser/UI pass | — | Real external public PR, GitHub Action, security fuzzing, performance benchmarks, GitHub-hosted CI | Not run | Explicitly unverified |
+| Graph/OpenAPI pass | Node 24.22.1; npm 12.2.3; pnpm 10.34.9; Git 2.32.0.windows.2; Java 20.0.1 | `pnpm typecheck` | Pass | Codex said Java 21 not required by selected LLD baseline |
+| Graph/OpenAPI pass | Same | `pnpm test` | 55 tests passed | Unit suite, not all 65 CT cases |
+| Graph/OpenAPI pass | Same | `pnpm lint` | Pass | Zero warnings reported |
+| Graph/OpenAPI pass | Same | `pnpm build` | Pass | Build updated tracked `action/dist/index.js` |
+| Graph/OpenAPI pass | Same | `pnpm test:e2e` | 3 Chromium tests passed | Does not prove external GitHub / Action flow |
+| Graph/OpenAPI pass | Same | `git diff --check` | Pass | Whitespace/conflict-marker check only |
+| Graph/OpenAPI pass | — | CT audit | 21 Pass, 16 Partial, 28 Unverified | Strict pass 21/65 = 32.3% |
+| Local Git/cache pass | Node 24.22.1; pnpm 10.34.9 | Targeted runtime-node tests | 6 passed | Specific local Git path tests |
+| Local Git/cache pass | Same | Root `pnpm test` | 58 tests passed at one point | Later parallel run exposed test harness timeout; do not treat as final suite result |
+| Local Git/cache pass | Same | `pnpm lint` | Pass, clean | Reported before final serial rerun |
+| Local Git/cache pass | Same | Built CLI, `HEAD^` → `HEAD` local Git smoke | Pass; JSON/Markdown generated, exact SHAs, 7 changed files, exit 0 | Confirms one local fixture invocation, not full CLI portability matrix |
+| Local Git/cache pass | Same | IndexedDB behavior | Implemented; final cache acceptance remains Partial | Quota/corruption/cache-hit integration not all verified |
+| Local Git/cache pass | Same | Final full serial test rerun | Started after changing a 5-second test timeout to 20 seconds | Session ended due usage limit; final result unavailable |
+| Local Git/cache pass | Same | Final full build/E2E after cache opt-in change | Re-run was started | Final completion result not supplied |
+
+## Test audit snapshot
+
+Latest complete CT audit before local-Git/cache pass:
+
+- Pass: 21
+- Partial: 16
+- Unverified: 28
+- Fail: 0
+- N/A: 0
+- Strict pass: 21 / 65 = **32.3%**
+
+This is not the current final test status after subsequent modifications. The newest audit must be regenerated after the interrupted run completes.
+
+## Required evidence to attach later
+
+For a stronger submission, add (without secret values):
+
+- `pnpm` terminal logs or text transcripts per validation run.
+- JUnit/Vitest result files and coverage summary.
+- Playwright HTML report / screenshots / trace for key user journeys.
+- GitHub Actions run URL and artifact link for a controlled public test repository.
+- A reproducible live public PR test record (repository URL, PR number, exact base/head SHAs, run date; avoid source/private data).
+- Benchmark report with machine/runtime details and p50/p95 results.
+- Security test/fuzz summary including seed/corpus identifier and rejected input categories.
+- Final `git status --short --branch` and `git diff --stat`; the user should perform this check after resuming Codex.

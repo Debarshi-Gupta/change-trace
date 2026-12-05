@@ -1,0 +1,11 @@
+# Prompt Register
+
+The exact prompt text is preserved in the sibling Markdown files. This register describes each prompt's role and outcome.
+
+| Order | File | Role | Outcome / note |
+|---:|---|---|---|
+| 1 | [`01-master-implementation-prompt.md`](./01-master-implementation-prompt.md) | Initial empty-directory implementation mission; project scaffolding and AGENTS.md creation requested. | Use as historical prompt record. |
+| 2 | [`02-first-remaining-scope-prompt.md`](./02-first-remaining-scope-prompt.md) | First continuation after partial foundation; focus remaining LLD P0/P1 scope. | Use as historical prompt record. |
+| 3 | [`03-existing-repository-continuation-prompt.md`](./03-existing-repository-continuation-prompt.md) | Explicit existing-repository continuation with no staging/commit/push/deploy. | Use as historical prompt record. |
+| 4 | [`04-historical-next-implementation-prompt.md`](./04-historical-next-implementation-prompt.md) | Historical prompt with a mistaken LLD v1.0.0 / JavaParser description; retained for audit and superseded. | Superseded; Codex correctly reconciled against the selected LLD. |
+| 5 | [`05-lld-v1-corrected-continuation-prompt.md`](./05-lld-v1-corrected-continuation-prompt.md) | Corrected continuation aligned to selected LLD v1.0, Tree-sitter and CT-001–CT-065. | Latest corrected prompt in the captured prompt set. |

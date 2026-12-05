@@ -1,0 +1,48 @@
+{
+  "project": "ChangeTrace",
+  "repository": "https://github.com/Debarshi-Gupta/change-trace",
+  "evidence_period": "2026-12-05/2026-12-06",
+  "timezone": "Asia/Kolkata",
+  "model": {
+    "name": "GPT 6 Luna",
+    "reasoning_effort": "High",
+    "source": "participant-reported; not telemetry-verified"
+  },
+  "authoritative_lld": {
+    "path": "CHANGETRACE_LLD.md",
+    "version": "1.0 (design baseline)",
+    "sha256": "2f575e4ad54b287b91135d0f74bd48648b1b51a426457018acd47b678a60a6b4",
+    "architecture": "Tree-sitter WASM",
+    "acceptance_cases": "CT-001\u2013CT-065"
+  },
+  "deployment_plan": {
+    "path": "CHANGETRACE_FREE_DEPLOYMENT_PLAN.md",
+    "sha256": "14b4964e9ad31c403608a332de8902baccd51811942030df431cadf015209397",
+    "role": "informational; implementation/deployment guidance only"
+  },
+  "latest_complete_audit": {
+    "reported_p0_p1_completion_percent": 40,
+    "ct_pass": 21,
+    "ct_partial": 16,
+    "ct_unverified": 28,
+    "ct_total": 65,
+    "strict_ct_pass_percent": 32.3
+  },
+  "latest_uncompleted_work": [
+    "local Git CLI/cache continuation final validation",
+    "fresh FR/CT audit",
+    "real public PR verification",
+    "GitHub Action execution and parity",
+    "security fuzzing",
+    "performance benchmarks"
+  ],
+  "deployment_performed": false,
+  "publish_or_release_performed": false,
+  "git_final_status": "not supplied after latest usage-limit interruption; no commit/push reported",
+  "evidence_limitations": [
+    "Codex statements are supplied transcript evidence, not raw telemetry",
+    "hidden chain-of-thought is not included",
+    "uncommitted local working tree could not be independently read from this conversation",
+    "no raw CI run URLs or terminal logs supplied"
+  ]
+}

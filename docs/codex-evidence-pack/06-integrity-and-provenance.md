@@ -1,0 +1,46 @@
+# 06 — Integrity, Provenance and Git State
+
+## 1. Reference document fingerprints
+
+| File | SHA-256 | Status |
+|---|---|---|
+| `CHANGETRACE_LLD.md` | `2f575e4ad54b287b91135d0f74bd48648b1b51a426457018acd47b678a60a6b4` | Verified against materialized file; matches value stated by Codex |
+| `CHANGETRACE_FREE_DEPLOYMENT_PLAN.md` | `14b4964e9ad31c403608a332de8902baccd51811942030df431cadf015209397` | Hash of deployment-plan copy available during pack creation; verify against committed root copy |
+
+The pack does not duplicate these large specifications. Keep the originals in the repository and make sure hashes match the copies used during implementation.
+
+## 2. Prompt provenance
+
+Five prompt files are preserved verbatim in `prompts/`. They are the implementation and continuation prompts provided to Codex during the recorded workstream. They were authored in the preceding ChatGPT conversation and then pasted/used by the participant in Codex, as described by the participant. Their SHA-256 values are listed in `MANIFEST.sha256`.
+
+| Order | Preserved filename | Purpose | Qualification |
+|---:|---|---|---|
+| 1 | `01-master-implementation-prompt.md` | Empty-directory implementation mission; asks Codex to initialize project and write `AGENTS.md`; LLD authority, deployment plan informational | Initial implementation prompt |
+| 2 | `02-first-remaining-scope-prompt.md` | Continue existing partial repository and implement remaining LLD P0/P1 | Continuation prompt; preserve existing work |
+| 3 | `03-existing-repository-continuation-prompt.md` | Explicit same-session continuation, git/deploy restrictions, implementation gates | Continuation prompt |
+| 4 | `04-historical-next-implementation-prompt.md` | Earlier prompt labelled LLD v1.0.0; contains the later-identified spec mismatch | Preserved for transparency; superseded, do not reuse as authority |
+| 5 | `05-lld-v1-corrected-continuation-prompt.md` | Corrected to selected LLD v1.0, Tree-sitter and CT-001–CT-065 | Latest corrected continuation prompt in this prompt set |
+
+## 3. Codex response provenance
+
+`session-records/` contains response excerpts and progress updates copied from the participant's messages. They are not raw Codex event streams or tool JSON. The content is attributed as “Codex-reported” and should be corroborated with repository diffs, test logs and CI run artifacts where possible.
+
+## 4. Git state
+
+Recorded Git restrictions were consistent across continuation prompts: no staging, commits, pushes, tags, PRs, releases or deployments. Earlier Codex reports explicitly said no deployment, publication, staging, commit, push, PR, tag or release occurred.
+
+For the latest local Git/cache continuation, Codex reported a clean tree at the start, then edited 14 files. The session was interrupted by the usage limit before a final consolidated `git status` was supplied. Thus the final state should be treated as **local changes expected; exact final status not independently verified**. The evidence pack generator itself did not access or modify the user's repository and did not stage/commit/push any project changes.
+
+Before committing this pack, the participant should run:
+
+```powershell
+git status --short --branch
+git diff --stat
+git diff --check
+```
+
+and capture the output in a new session record. Do not assume the current local tree equals public GitHub `main`.
+
+## 5. Privacy and redaction
+
+No API keys, PATs, OAuth secrets, Cloudflare credentials, personal data or private repository source are included. Local Windows paths are retained only where relevant to explain the recorded workspace context. If future raw transcripts contain secrets or private source, redact before adding them and record that redaction occurred.
