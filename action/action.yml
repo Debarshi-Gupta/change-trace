@@ -1,0 +1,33 @@
+name: ChangeTrace
+description: Evidence-backed pull request impact analysis with bounded static evidence
+inputs:
+  repository:
+    description: GitHub repository URL or owner/repository identifier. Defaults to the event repository.
+    required: false
+  pull-number:
+    description: Pull request number. Required for workflow_dispatch; inferred from pull_request events.
+    required: false
+  format:
+    description: Report formats: json, md, or json,md.
+    required: false
+    default: json,md
+  max-files:
+    description: Maximum changed file records to request (1–3000).
+    required: false
+    default: "2000"
+  max-bytes:
+    description: Maximum compressed archive bytes per snapshot.
+    required: false
+    default: "262144000"
+  fail-on:
+    description: Set a failing exit status for critical, high, or never.
+    required: false
+    default: never
+outputs:
+  report-json:
+    description: Path to the JSON report if JSON output was requested.
+  report-markdown:
+    description: Path to the Markdown report if Markdown output was requested.
+runs:
+  using: node24
+  main: dist/index.js

@@ -1,0 +1,7 @@
+{
+  "name": "@changetrace/cli", "version": "0.1.0", "private": true, "type": "module",
+  "bin": { "changetrace": "dist/changetrace.mjs" },
+  "scripts": { "build": "esbuild src/index.ts --bundle --platform=node --target=node24 --format=esm --outfile=dist/changetrace.mjs", "typecheck": "tsc --noEmit -p tsconfig.json", "test": "vitest run --passWithNoTests" },
+  "dependencies": { "@changetrace/github-client": "workspace:*", "@changetrace/runtime-node": "workspace:*", "@changetrace/reporting": "workspace:*", "@changetrace/contracts": "workspace:*", "esbuild": "0.25.4" },
+  "devDependencies": { "typescript": "5.8.3", "vitest": "3.2.4", "@types/node": "24.0.10" }
+}

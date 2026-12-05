@@ -1,0 +1,16 @@
+name: Deploy archive Worker (manual only)
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type deploy-worker to allow deployment
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  deploy:
+    if: ${{ inputs.confirm == 'deploy-worker' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Deployment intentionally not configured in this implementation workspace."

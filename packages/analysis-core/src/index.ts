@@ -1,0 +1,278 @@
+import { AnalysisReportSchema, type AnalysisReport, type Confidence, type EvidenceRef, type FileChange, type GraphEdge, type ImpactPath, type PullRequestMeta, type RepositoryRef } from "@changetrace/contracts";
+import { parseDocument } from "yaml";
+
+const rank: Record<Confidence, number> = { CONFIRMED: 0, PROBABLE: 1, POSSIBLE: 2, UNKNOWN: 3 };
+export interface TraverseOptions { maxDepth?: number; maxPathsPerSeed?: number; includePossible?: boolean; }
+
+/** Reverse impact follows incoming dependency edges: consumer -> provider. */
+export function traceReverseImpact(seedIds: readonly string[], edges: readonly GraphEdge[], options: TraverseOptions = {}): ImpactPath[] {
+  const maxDepth = options.maxDepth ?? 5;
+  const maxPaths = options.maxPathsPerSeed ?? 100;
+  const incoming = new Map<string, GraphEdge[]>();
+  for (const edge of edges) {
+    if (edge.type === "CONTAINS") continue;
+    if (!options.includePossible && rank[edge.confidence] > rank.PROBABLE) continue;
+    const list = incoming.get(edge.to) ?? [];
+    list.push(edge);
+    incoming.set(edge.to, list);
+  }
+  for (const list of incoming.values()) list.sort((a, b) => a.from.localeCompare(b.from) || a.id.localeCompare(b.id));
+  const paths: ImpactPath[] = [];
+  for (const seedNodeId of [...new Set(seedIds)].sort()) {
+    const queue: Array<{ nodeId: string; edgeIds: string[]; confidence: Confidence; visited: Set<string> }> = [{ nodeId: seedNodeId, edgeIds: [], confidence: "CONFIRMED", visited: new Set([seedNodeId]) }];
+    let count = 0;
+    while (queue.length && count < maxPaths) {
+      const current = queue.shift()!;
+      if (current.edgeIds.length >= maxDepth) continue;
+      for (const edge of incoming.get(current.nodeId) ?? []) {
+        if (current.visited.has(edge.from)) continue;
+        const edgeIds = [...current.edgeIds, edge.id];
+        const confidence = rank[edge.confidence] > rank[current.confidence] ? edge.confidence : current.confidence;
+        paths.push({ id: `impact:${seedNodeId}:${edge.from}:${edgeIds.join("/")}`, seedNodeId, impactedNodeId: edge.from, edgeIds, depth: edgeIds.length, confidence });
+        count++;
+        queue.push({ nodeId: edge.from, edgeIds, confidence, visited: new Set([...current.visited, edge.from]) });
+        if (count >= maxPaths) break;
+      }
+    }
+  }
+  return paths.sort((a, b) => a.depth - b.depth || a.seedNodeId.localeCompare(b.seedNodeId) || a.impactedNodeId.localeCompare(b.impactedNodeId) || a.id.localeCompare(b.id));
+}
+
+export interface RiskInputs { highBreakingContracts?: number; probableBreakingContracts?: number; confirmedConsumers?: number; probableConsumers?: number; deepPaths?: number; servicesWithoutTests?: number; servicesWithCandidates?: number; configChanges?: number; unsupportedIntersecting?: number; parserErrorsOnChanges?: number; insufficientEvidence?: boolean; }
+export interface RiskResult { index: number; recommendation: "BLOCKED_PENDING_VERIFICATION" | "CAUTION" | "READY_FOR_VERIFICATION" | "INSUFFICIENT_EVIDENCE"; factors: Array<{ ruleId: string; points: number }>; caveat: string; }
+export function calculateRisk(input: RiskInputs): RiskResult {
+  const factors: RiskResult["factors"] = [];
+  const add = (ruleId: string, points: number) => { if (points) factors.push({ ruleId, points }); };
+  add("OPENAPI_CONFIRMED_BREAKING", Math.min(40, (input.highBreakingContracts ?? 0) * 25));
+  add("OPENAPI_PROBABLE_BREAKING", Math.min(25, (input.probableBreakingContracts ?? 0) * 15));
+  add("CONFIRMED_IMPACT", Math.min(16, (input.confirmedConsumers ?? 0) * 4));
+  add("PROBABLE_IMPACT", Math.min(8, (input.probableConsumers ?? 0) * 2));
+  add("DEEP_IMPACT", (input.deepPaths ?? 0) > 0 ? 4 : 0);
+  add("VERIFICATION_GAP", Math.min(20, (input.servicesWithoutTests ?? 0) * 10));
+  add("CANDIDATE_WITHOUT_EXECUTION_EVIDENCE", Math.min(6, (input.servicesWithCandidates ?? 0) * 2));
+  add("CONFIGURATION_CHANGE", Math.min(15, (input.configChanges ?? 0) * 5));
+  add("UNSUPPORTED_IMPACT_AREA", Math.min(15, (input.unsupportedIntersecting ?? 0) * 8));
+  add("CHANGED_FILE_PARSER_ERROR", (input.parserErrorsOnChanges ?? 0) > 0 ? 10 : 0);
+  const index = Math.max(0, Math.min(100, factors.reduce((sum, factor) => sum + factor.points, 0)));
+  const recommendation = input.insufficientEvidence ? "INSUFFICIENT_EVIDENCE" : (input.highBreakingContracts ?? 0) > 0 && (input.confirmedConsumers ?? 0) > 0 && (input.servicesWithoutTests ?? 0) > 0 ? "BLOCKED_PENDING_VERIFICATION" : index >= 40 || (input.highBreakingContracts ?? 0) > 0 || (input.configChanges ?? 0) > 0 ? "CAUTION" : "READY_FOR_VERIFICATION";
+  return { index, recommendation, factors: factors.sort((a, b) => b.points - a.points || a.ruleId.localeCompare(b.ruleId)), caveat: "Deterministic review heuristic; not a calibrated probability of failure or release safety." };
+}
+
+export function stableSort<T>(values: readonly T[], key: (value: T) => string): T[] { return [...values].sort((a, b) => key(a).localeCompare(key(b))); }
+
+export interface OpenApiFinding {
+  id: string; ruleId: string; severity: "HIGH" | "MEDIUM" | "UNKNOWN"; confidence: Confidence;
+  operation: string; schema: string; evidenceIds: string[]; consumerNodeIds: string[]; limitations: string[];
+}
+export interface OpenApiCompareResult { findings: OpenApiFinding[]; limitations: string[]; supported: boolean; }
+type JsonObject = Record<string, unknown>;
+const HTTP_METHODS = new Set(["get", "put", "post", "delete", "options", "head", "patch", "trace"]);
+
+/** Compare a deliberately bounded OpenAPI 3.0/3.1 subset using local references only. */
+export function compareOpenApi(baseText: string, headText: string, path: string, baseSha: string, headSha: string): OpenApiCompareResult {
+  const limitations: string[] = [];
+  const base = parseOpenApi(baseText), head = parseOpenApi(headText);
+  if (!base || !head) return { findings: [], limitations: ["OpenAPI document could not be parsed or did not declare OpenAPI 3.0/3.1."], supported: false };
+  const findings: OpenApiFinding[] = [];
+  const basePaths = asObject(base.paths), headPaths = asObject(head.paths);
+  for (const route of Object.keys(basePaths).sort()) {
+    const beforePath = asObject(basePaths[route]), afterPath = asObject(headPaths[route]);
+    for (const method of Object.keys(beforePath).filter((key) => HTTP_METHODS.has(key.toLowerCase())).sort()) {
+      const operationKey = method.toLowerCase(), operationName = `${method.toUpperCase()} ${route}`;
+      const beforeOperation = asObject(beforePath[method]);
+      const afterOperation = asObject(afterPath[method]);
+      if (!headPaths[route] || !(method in afterPath)) {
+        findings.push(makeOpenApiFinding("OPENAPI-OPERATION-REMOVED", "HIGH", "CONFIRMED", operationName, route, path, baseSha, headSha, "operation"));
+        continue;
+      }
+      const beforeRequest = requestSchema(beforeOperation);
+      const afterRequest = requestSchema(afterOperation);
+      compareRequiredRequest(route, operationName, beforeRequest, afterRequest, path, base, head, baseSha, headSha, findings, limitations);
+      const beforeResponses = asObject(beforeOperation.responses), afterResponses = asObject(afterOperation.responses);
+      const responseCodes = Object.keys(beforeResponses).filter((code) => /^2\d\d$/.test(code)).sort();
+      for (const code of responseCodes) {
+        const beforeSchema = mediaSchema(beforeResponses[code]);
+        const afterSchema = mediaSchema(afterResponses[code]);
+        if (!beforeSchema) continue;
+        if (!afterSchema) {
+          findings.push(makeOpenApiFinding("OPENAPI-RESPONSE-REMOVED", "HIGH", "CONFIRMED", operationName, `response ${code}`, path, baseSha, headSha, `response:${code}`));
+          continue;
+        }
+        compareResponseSchema(beforeSchema, afterSchema, operationName, `response ${code}`, path, base, head, baseSha, headSha, findings, limitations, new Set());
+      }
+      if (operationKey === "trace") continue;
+    }
+  }
+  const externalRef = hasExternalRef(base) || hasExternalRef(head);
+  if (externalRef) limitations.push("External OpenAPI references are not resolved; affected schema comparisons may be incomplete.");
+  const unique = new Map(findings.map((finding) => [finding.id, finding]));
+  return { findings: [...unique.values()].sort((a, b) => a.severity.localeCompare(b.severity) || a.ruleId.localeCompare(b.ruleId) || a.operation.localeCompare(b.operation) || a.schema.localeCompare(b.schema)), limitations: [...new Set(limitations)].sort(), supported: true };
+}
+
+function parseOpenApi(source: string): JsonObject | undefined {
+  try {
+    const doc = parseDocument(source, { uniqueKeys: true });
+    if (doc.errors.length) return undefined;
+    const value = asObject(doc.toJS({ maxAliasCount: 100 }));
+    const version = value.openapi;
+    return typeof version === "string" && /^3\.[01](?:\.\d+)?$/.test(version) ? value : undefined;
+  } catch { return undefined; }
+}
+function asObject(value: unknown): JsonObject { return value && typeof value === "object" && !Array.isArray(value) ? value as JsonObject : {}; }
+function requestSchema(operation: JsonObject): unknown { return mediaSchema(operation.requestBody); }
+function mediaSchema(value: unknown): unknown {
+  const content = asObject(asObject(value).content);
+  const media = content["application/json"] ?? Object.values(content)[0];
+  return asObject(media).schema;
+}
+function compareRequiredRequest(route: string, operation: string, before: unknown, after: unknown, path: string, baseRoot: JsonObject, headRoot: JsonObject, baseSha: string, headSha: string, findings: OpenApiFinding[], limitations: string[]): void {
+  if (!before || !after) return;
+  const beforeProps = schemaProperties(before, baseRoot), afterProps = schemaProperties(after, headRoot);
+  if (beforeProps.external || afterProps.external) { limitations.push(`Unresolved request schema reference in ${operation}.`); return; }
+  const oldRequired = new Set(asArray(asObject(beforeProps.schema).required).filter(isString));
+  const newRequired = new Set(asArray(asObject(afterProps.schema).required).filter(isString));
+  for (const property of [...newRequired].filter((name) => !oldRequired.has(name)).sort()) {
+    findings.push(makeOpenApiFinding("OPENAPI-REQUEST-PROPERTY-REQUIRED", "HIGH", "CONFIRMED", operation, `${route}.request.${property}`, path, baseSha, headSha, `request:${property}`));
+  }
+}
+function compareResponseSchema(before: unknown, after: unknown, operation: string, prefix: string, path: string, baseRoot: JsonObject, headRoot: JsonObject, baseSha: string, headSha: string, findings: OpenApiFinding[], limitations: string[], visited: Set<string>): void {
+  const beforeResult = schemaProperties(before, baseRoot), afterResult = schemaProperties(after, headRoot);
+  if (beforeResult.external || afterResult.external) { limitations.push(`Unresolved response schema reference in ${operation} (${prefix}).`); return; }
+  const beforeSchema = asObject(beforeResult.schema), afterSchema = asObject(afterResult.schema);
+  const beforeProperties = asObject(beforeSchema.properties), afterProperties = asObject(afterSchema.properties);
+  for (const name of Object.keys(beforeProperties).sort()) {
+    if (!(name in afterProperties)) {
+      findings.push(makeOpenApiFinding("OPENAPI-RESPONSE-PROPERTY-REMOVED", "HIGH", "CONFIRMED", operation, `${prefix}.${name}`, path, baseSha, headSha, `${prefix}:${name}`));
+      continue;
+    }
+    const oldProperty = dereference(beforeProperties[name], baseRoot), newProperty = dereference(afterProperties[name], headRoot);
+    const oldType = schemaType(oldProperty), newType = schemaType(newProperty);
+    if (oldType && newType && oldType !== newType) findings.push(makeOpenApiFinding("OPENAPI-RESPONSE-PROPERTY-TYPE-CHANGED", "HIGH", "CONFIRMED", operation, `${prefix}.${name} (${oldType} → ${newType})`, path, baseSha, headSha, `${prefix}:${name}:type`));
+    const oldEnum = asArray(asObject(oldProperty).enum), newEnum = asArray(asObject(newProperty).enum);
+    if (oldEnum.length && newEnum.length && oldEnum.some((item) => !newEnum.some((candidate) => JSON.stringify(candidate) === JSON.stringify(item)))) findings.push(makeOpenApiFinding("OPENAPI-RESPONSE-ENUM-VALUE-REMOVED", "HIGH", "CONFIRMED", operation, `${prefix}.${name} enum`, path, baseSha, headSha, `${prefix}:${name}:enum`));
+  }
+  const beforeItems = asObject(beforeSchema.items), afterItems = asObject(afterSchema.items);
+  if (Object.keys(beforeItems).length && Object.keys(afterItems).length) {
+    const pair = `${JSON.stringify(beforeItems)}:${JSON.stringify(afterItems)}`;
+    if (!visited.has(pair)) { visited.add(pair); compareResponseSchema(beforeItems, afterItems, operation, `${prefix}[]`, path, baseRoot, headRoot, baseSha, headSha, findings, limitations, visited); }
+  }
+}
+function schemaProperties(value: unknown, root: JsonObject): { schema: unknown; external: boolean } {
+  const schema = asObject(value), ref = schema.$ref;
+  if (typeof ref !== "string") return { schema, external: false };
+  if (!ref.startsWith("#/")) return { schema: undefined, external: true };
+  return { schema: resolvePointer(root, ref), external: false };
+}
+function resolvePointer(root: JsonObject, ref: string): unknown {
+  let current: unknown = root;
+  for (const part of ref.slice(2).split("/").map((segment) => segment.replace(/~1/g, "/").replace(/~0/g, "~"))) current = asObject(current)[part];
+  return current;
+}
+function dereference(value: unknown, root: JsonObject): unknown { const ref = asObject(value).$ref; return typeof ref === "string" && ref.startsWith("#/") ? resolvePointer(root, ref) : value; }
+function schemaType(value: unknown): string | undefined { const schema = asObject(value); return typeof schema.type === "string" ? schema.type : undefined; }
+function asArray(value: unknown): unknown[] { return Array.isArray(value) ? value : []; }
+function isString(value: unknown): value is string { return typeof value === "string"; }
+function hasExternalRef(value: unknown): boolean { if (Array.isArray(value)) return value.some(hasExternalRef); if (!value || typeof value !== "object") return false; const object = value as JsonObject; if (typeof object.$ref === "string" && !object.$ref.startsWith("#/")) return true; return Object.values(object).some(hasExternalRef); }
+function makeOpenApiFinding(ruleId: string, severity: OpenApiFinding["severity"], confidence: Confidence, operation: string, schema: string, path: string, baseSha: string, headSha: string, key: string): OpenApiFinding {
+  const safeKey = key.replace(/[^A-Za-z0-9_.:-]/g, "_");
+  return { id: `openapi:${ruleId}:${safeKey}`, ruleId, severity, confidence, operation, schema, evidenceIds: [`evidence:${baseSha}:${path}:${safeKey}:base`, `evidence:${headSha}:${path}:${safeKey}:head`], consumerNodeIds: [], limitations: [] };
+}
+
+export interface SnapshotFileInput { path: string; bytes: Uint8Array; sha256: string; }
+export interface SnapshotInput { sha: string; files: readonly SnapshotFileInput[]; skipped: readonly { path: string; reason: string }[]; stats: { compressedBytes: number; entries: number; expandedBytes: number; selectedBytes: number; selectedFiles: number }; }
+export interface ChangedFileInput { filename: string; status: string; additions: number; deletions: number; changes: number; patch?: string; previous_filename?: string; }
+export interface SnapshotAnalysisInput { repository: RepositoryRef; pullRequest: PullRequestMeta; changedFiles: readonly ChangedFileInput[]; base: SnapshotInput; head: SnapshotInput; generatedAt?: string; engineVersion?: string; }
+
+/** Produces a report only from the provided immutable snapshots; syntax coverage stays explicitly unsupported until an AST adapter is present. */
+export function analyzeSnapshots(input: SnapshotAnalysisInput): AnalysisReport {
+  const baseFiles = new Map(input.base.files.map((file) => [file.path, file]));
+  const headFiles = new Map(input.head.files.map((file) => [file.path, file]));
+  const metadataByPath = new Map(input.changedFiles.map((file) => [file.filename, file]));
+  const renamedOldPaths = new Set(input.changedFiles.filter((file) => file.status.toLowerCase() === "renamed" && file.previous_filename).map((file) => file.previous_filename!));
+  const paths = new Set<string>([...metadataByPath.keys(), ...baseFiles.keys(), ...headFiles.keys()]);
+  const changes: FileChange[] = [];
+  const changedPaths = new Set<string>();
+  for (const path of [...paths].sort()) {
+    if (renamedOldPaths.has(path) && !metadataByPath.has(path)) continue;
+    const before = baseFiles.get(path), after = headFiles.get(path), metadata = metadataByPath.get(path);
+    if (!metadata && before?.sha256 === after?.sha256) continue;
+    if (!metadata && Boolean(before) === Boolean(after) && before?.sha256 === after?.sha256) continue;
+    const status = metadata?.status.toLowerCase();
+    const kind: FileChange["status"] = status === "added" || (!before && after) ? "ADDED" : status === "removed" || (!after && before) ? "DELETED" : status === "renamed" ? "RENAMED" : metadata || before?.sha256 !== after?.sha256 ? "MODIFIED" : "UNSUPPORTED";
+    const category = classifyChangePath(path);
+    const limitations = category === "SOURCE" ? ["Java/TypeScript syntax parsing is unavailable in this build; file is classified but not indexed."] : category === "CONTRACT" ? [] : category === "MIGRATION" ? ["Database migration semantics are deferred; manual compatibility review is required."] : [];
+    changes.push({ id: `change:${path}`, status: kind, ...(kind === "DELETED" ? { oldPath: path } : { newPath: path }), ...(kind === "RENAMED" && metadata?.previous_filename ? { oldPath: metadata.previous_filename, newPath: path } : {}), additions: metadata?.additions ?? 0, deletions: metadata?.deletions ?? 0, patchAvailable: typeof metadata?.patch === "string", isGenerated: false, category, symbolChanges: [], limitations });
+    changedPaths.add(path);
+  }
+  const evidence: EvidenceRef[] = [];
+  const contracts: AnalysisReport["contracts"] = [];
+  const contractFindings: OpenApiFinding[] = [];
+  for (const path of [...changedPaths].filter((item) => classifyChangePath(item) === "CONTRACT").sort()) {
+    const before = baseFiles.get(path), after = headFiles.get(path);
+    if (!before || !after) continue;
+    const beforeText = new TextDecoder("utf-8", { fatal: false }).decode(before.bytes), afterText = new TextDecoder("utf-8", { fatal: false }).decode(after.bytes);
+    if (!/openapi\s*[:"']\s*3\.[01]/i.test(beforeText) || !/openapi\s*[:"']\s*3\.[01]/i.test(afterText)) continue;
+    const compared = compareOpenApi(beforeText, afterText, path, input.base.sha, input.head.sha);
+    for (const finding of compared.findings) {
+      contractFindings.push(finding);
+      contracts.push({ id: finding.id, ruleId: finding.ruleId, severity: finding.severity, confidence: finding.confidence, operation: finding.operation, schema: finding.schema, evidenceIds: finding.evidenceIds, consumerNodeIds: [], limitations: finding.limitations });
+      evidence.push({ evidenceId: finding.evidenceIds[0]!, snapshotSha: input.base.sha, path, evidenceKind: "OPENAPI" }, { evidenceId: finding.evidenceIds[1]!, snapshotSha: input.head.sha, path, evidenceKind: "OPENAPI" });
+    }
+  }
+  const changedSourcePaths = [...changedPaths].filter((path) => classifyChangePath(path) === "SOURCE");
+  const candidateTests = discoverConventionTests(changedSourcePaths, input.head.files, input.head.sha, evidence);
+  const changedFileNodes = changes.map((change) => ({ id: `FILE:${change.newPath ?? change.oldPath}`, type: "FILE", label: change.newPath ?? change.oldPath ?? "Changed file", ...(change.newPath ? { path: change.newPath } : {}), changed: true }));
+  const findings: AnalysisReport["findings"] = contractFindings.map((finding) => ({
+    id: finding.id, ruleId: finding.ruleId, severity: finding.severity, confidence: finding.confidence,
+    title: finding.ruleId.replaceAll("-", " ").toLowerCase(), explanation: `${finding.operation}: ${finding.schema} changed between the actual base and head snapshots.`,
+    impactedNodeIds: [], changedNodeIds: [`FILE:${changes.find((change) => change.category === "CONTRACT")?.newPath ?? "contract"}`], evidenceIds: finding.evidenceIds,
+    impactPathIds: [], relatedContractIds: [finding.id], candidateTestIds: [], recommendedActions: ["Review the API compatibility change and update or preserve a contract compatibility strategy."], scoreContribution: finding.severity === "HIGH" ? 25 : 8, limitations: finding.limitations
+  }));
+  for (const change of changes.filter((item) => item.category === "MIGRATION" || item.category === "CONFIG")) findings.push({
+    id: `finding:${change.id}`, ruleId: change.category === "MIGRATION" ? "DATABASE_MIGRATION_CHANGED" : "CONFIGURATION_CHANGED", severity: "MEDIUM", confidence: "CONFIRMED", title: change.category === "MIGRATION" ? "Database migration changed" : "Configuration changed", explanation: `The pull request changes ${change.newPath ?? change.oldPath}. Review compatibility and deployment effects manually.`, impactedNodeIds: [], changedNodeIds: [`FILE:${change.newPath ?? change.oldPath}`], evidenceIds: [], impactPathIds: [], relatedContractIds: [], candidateTestIds: [], recommendedActions: ["Review the change and run the repository's normal verification in your own CI."], scoreContribution: 5, limitations: change.limitations
+  });
+  for (const path of changedSourcePaths) findings.push({ id: `finding:unsupported:${path}`, ruleId: "SYNTAX_ANALYSIS_UNAVAILABLE", severity: "UNKNOWN", confidence: "UNKNOWN", title: "Changed source was not syntax-analyzed", explanation: `${path} is present in the immutable snapshots, but no Tree-sitter adapter is available in this build. No dependency or impact edge is inferred from it.`, impactedNodeIds: [], changedNodeIds: [`FILE:${path}`], evidenceIds: [], impactPathIds: [], relatedContractIds: [], candidateTestIds: [], recommendedActions: ["Use the CLI/Action when syntax adapters are available, or inspect this file and its dependents manually."], scoreContribution: 0, limitations: ["No Java/TypeScript AST analysis was performed."] });
+  const gaps = changedSourcePaths.filter((path) => !candidateTests.some((test) => test.path.toLowerCase().includes(fileStem(path).toLowerCase()))).map((path) => ({ id: `gap:${path}`, nodeId: `FILE:${path}`, message: `No test candidate matched ${path} by supported naming/path conventions in the indexed snapshot. This is not proof that no test exists.`, evidenceIds: [] }));
+  const risk = calculateRisk({ highBreakingContracts: contractFindings.filter((item) => item.severity === "HIGH" && item.confidence === "CONFIRMED").length, servicesWithoutTests: gaps.length, servicesWithCandidates: candidateTests.length, configChanges: changes.filter((item) => item.category === "CONFIG" || item.category === "MIGRATION").length, insufficientEvidence: changedSourcePaths.length > 0 || input.base.files.length === 0 || input.head.files.length === 0 });
+  const unsupportedFiles = changedSourcePaths.length + changes.filter((item) => item.category === "OTHER").length;
+  const limitations = ["The report was derived from the actual downloaded base/head snapshots.", "Java and TypeScript/JavaScript source files are not syntax-parsed in this build; no source dependency graph is claimed.", "Candidate tests are path/name conventions only and were not executed.", "AsyncAPI and database migration semantics are not analyzed."];
+  const generatedAt = input.generatedAt ?? new Date().toISOString();
+  const report: AnalysisReport = {
+    schemaVersion: "1.0", reportId: `ct-${input.repository.owner}-${input.repository.name}-pr${input.pullRequest.number}-${input.pullRequest.headSha.slice(0, 10)}`, generatedAt,
+    engine: { version: input.engineVersion ?? "0.1.0", parserVersions: { java: "not-available", typescript: "not-available" }, ruleSetVersion: "1.0" },
+    repository: { host: "github.com", owner: input.repository.owner, name: input.repository.name, url: input.repository.canonicalUrl, visibility: "public" },
+    pullRequest: { number: input.pullRequest.number, title: input.pullRequest.title, url: input.pullRequest.htmlUrl, state: input.pullRequest.state, draft: input.pullRequest.draft, merged: input.pullRequest.merged, baseSha: input.base.sha, headSha: input.head.sha, baseRef: input.pullRequest.baseRef, headRef: input.pullRequest.headRef },
+    completeness: { status: risk.recommendation === "INSUFFICIENT_EVIDENCE" ? "INSUFFICIENT" : "PARTIAL", supportedLanguages: [], unsupportedFiles, ignoredFiles: input.base.skipped.length + input.head.skipped.length, parserErrors: 0, truncations: [], limitations: [...limitations, ...input.base.skipped.slice(0, 20).map((item) => `${item.path}: ${item.reason}`), ...input.head.skipped.slice(0, 20).map((item) => `${item.path}: ${item.reason}`)] },
+    summary: { changedFiles: changes.length, changedSymbols: 0, impactedServices: 0, impactedNodes: 0, contractsChanged: contracts.length, candidateTests: candidateTests.length, findingsBySeverity: tallySeverities(findings) },
+    changes: changes.sort((a, b) => (a.newPath ?? a.oldPath ?? "").localeCompare(b.newPath ?? b.oldPath ?? "")), evidence: uniqueEvidence(evidence),
+    graph: { nodes: changedFileNodes, edges: [], impactPaths: [] }, contracts, candidateTests, verificationGaps: gaps, findings: findings.sort((a, b) => a.severity.localeCompare(b.severity) || a.id.localeCompare(b.id)), risk,
+    diagnostics: { durationsMs: {}, counters: { baseFiles: input.base.files.length, headFiles: input.head.files.length, changedFiles: changes.length, downloadedBytes: input.base.stats.compressedBytes + input.head.stats.compressedBytes }, warnings: [] }
+  };
+  return AnalysisReportSchema.parse(report);
+}
+
+function classifyChangePath(path: string): FileChange["category"] {
+  if (/\.(?:ya?ml|json)$/i.test(path) && (/(?:openapi|swagger|api[-.]?spec)/i.test(path) || /(?:openapi|swagger)/i.test(path))) return "CONTRACT";
+  if (/(?:^|\/)(?:db\/migration|migrations?\/)|(?:^|\/)V\d+[^/]*__[^/]*\.sql$/i.test(path) || /\.sql$/i.test(path)) return "MIGRATION";
+  if (/(?:^|\/)(?:src\/test|__tests__\/)|\.(?:test|spec)\.[cm]?[jt]sx?$/i.test(path)) return "TEST";
+  if (/\.(?:java|ts|tsx|js|jsx|mjs|cjs)$/i.test(path)) return "SOURCE";
+  if (/(?:pom\.xml|gradle|package\.json|pnpm-workspace\.yaml|docker-compose|\.changetrace\.ya?ml|CODEOWNERS|\.github\/workflows)/i.test(path)) return "CONFIG";
+  if (/\.(?:md|rst|txt)$/i.test(path)) return "DOC";
+  return "OTHER";
+}
+function fileStem(path: string): string { return path.split("/").at(-1)?.replace(/\.(?:test|spec)\.[^.]+$|\.[^.]+$/i, "") ?? path; }
+function discoverConventionTests(changedPaths: readonly string[], headFiles: readonly SnapshotFileInput[], sha: string, evidence: EvidenceRef[]): AnalysisReport["candidateTests"] {
+  const testFiles = headFiles.filter((file) => /(?:Test|Tests|IT)\.[jt]sx?$|\.(?:test|spec)\.[cm]?[jt]sx?$|(?:^|\/)__tests__\//i.test(file.path));
+  const candidates = new Map<string, AnalysisReport["candidateTests"][number]>();
+  for (const source of changedPaths) for (const test of testFiles) {
+    const sameStem = fileStem(source).toLowerCase() === fileStem(test.path).toLowerCase();
+    const sameService = source.split("/")[0] === test.path.split("/")[0];
+    if (!sameStem && !sameService) continue;
+    const evidenceId = `evidence:test-convention:${sha}:${test.path}`;
+    evidence.push({ evidenceId, snapshotSha: sha, path: test.path, evidenceKind: "TEST_CONVENTION" });
+    candidates.set(test.path, { id: `candidate:${test.path}`, path: test.path, framework: test.path.endsWith(".java") ? "JUnit (convention only)" : "Jest/Vitest (convention only)", association: sameStem ? "Matching source/test file name" : "Same top-level directory convention", confidence: sameStem ? "PROBABLE" : "POSSIBLE", evidenceIds: [evidenceId] });
+  }
+  return [...candidates.values()].sort((a, b) => a.path.localeCompare(b.path));
+}
+function uniqueEvidence(items: EvidenceRef[]): EvidenceRef[] { return [...new Map(items.map((item) => [item.evidenceId, item])).values()].sort((a, b) => a.evidenceId.localeCompare(b.evidenceId)); }
+function tallySeverities(findings: AnalysisReport["findings"]): Record<string, number> { return findings.reduce<Record<string, number>>((counts, finding) => { counts[finding.severity] = (counts[finding.severity] ?? 0) + 1; return counts; }, {}); }

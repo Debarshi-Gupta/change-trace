@@ -1,0 +1,16 @@
+name: Release (manual only)
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type create-release to allow release creation
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  release:
+    if: ${{ inputs.confirm == 'create-release' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Release workflow is gated and intentionally has no publishing step."

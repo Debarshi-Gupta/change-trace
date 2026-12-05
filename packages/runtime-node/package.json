@@ -1,0 +1,6 @@
+{
+  "name": "@changetrace/runtime-node", "version": "0.1.0", "private": true, "type": "module",
+  "exports": { ".": "./src/index.ts" }, "scripts": { "typecheck": "tsc --noEmit -p tsconfig.json", "test": "vitest run --passWithNoTests" },
+  "dependencies": { "@changetrace/contracts": "workspace:*", "@changetrace/github-client": "workspace:*", "@changetrace/runtime-browser": "workspace:*", "@changetrace/analysis-core": "workspace:*" },
+  "devDependencies": { "vitest": "3.2.4", "typescript": "5.8.3", "@types/node": "24.0.10" }
+}

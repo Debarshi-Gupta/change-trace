@@ -1,0 +1,8 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "changetrace-archive",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-05",
+  "workers_dev": true,
+  "vars": { "ALLOWED_ORIGINS": "https://changetrace.pages.dev", "MAX_ARCHIVE_BYTES": "15728640", "MAX_REDIRECTS": "3" }
+}
