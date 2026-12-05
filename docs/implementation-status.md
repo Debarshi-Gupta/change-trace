@@ -21,7 +21,7 @@ This status reflects the code and validation run in the current working tree. A 
 | FR-010–012 (P0 graph/resolution/impact) | Partial | Provenance-bearing unique import and selected inheritance links plus bounded reverse BFS exist; broad framework/call resolution is deliberately unresolved and more graph boundary cases remain untested. |
 | FR-013 (P0 service/module discovery) | Partial | Maven module nodes and heuristic `services/*`, `apps/*`, and `packages/*` groupings now appear in the graph; explicit config precedence and Compose discovery remain incomplete. |
 | FR-014–016 (P1 OpenAPI and consumer mapping) | Partial | Same-document OpenAPI subset now reports optional response additions, enum additions/removals, response-field requiredness, and an operation-level tightened security requirement; other compatibility cases, external/multi-file refs and consumer-to-contract mapping remain incomplete. |
-| FR-017–018 (P1 test/verification mapping) | Partial | Convention-based candidate discovery and conservative gaps exist; import-linked JUnit/Vitest and coverage SHA association are incomplete. |
+| FR-017–018 (P1 test/verification mapping) | Partial | Java JUnit and TS Vitest candidates now link to uniquely resolved direct imports with AST evidence and `TESTS` graph edges; convention matches retain lower confidence. Missing-test wording is scoped to indexed content. Coverage SHA association and explicit mapping precedence remain incomplete. |
 | FR-019–020 (P1 risk/reports) | Partial | Deterministic heuristic and schema-valid reports exist; full LLD factor table and report golden coverage are incomplete. |
 | FR-021–023 (P0 graph/diff/findings UX) | Partial | Live graph/path data is visible in its own report section; no source diff viewer, complete evidence drawer, or full accessibility/mobile audit. |
 | FR-024 (P0 offline sample) | Implemented | Synthetic precomputed sample is labelled and tested with browser offline after the app loads. |
@@ -42,8 +42,8 @@ This status reflects the code and validation run in the current working tree. A 
 - `pnpm install --frozen-lockfile`: first sandbox attempt failed with an `EPERM` workspace-state symlink error; elevated rerun completed, lockfile was already up to date, exit 0.
 - `pnpm lint`: passed, exit 0, before and after the OpenAPI change.
 - `pnpm typecheck`: passed across workspace packages, exit 0, before and after the OpenAPI change.
-- `pnpm test`: passed after the change, exit 0; 66 tests across workspace packages, including 22 analysis-core tests. Focused analysis-core run also passed all 22 tests.
-- `pnpm test:e2e`: sandbox invocations stalled after Vite started. Elevated `pnpm --filter @changetrace/web exec playwright test --reporter=line --timeout=15000` passed all 3 Chromium tests in 24.3 seconds.
+- `pnpm test`: passed after the change, exit 0; 69 tests across workspace packages, including 25 analysis-core tests. Focused analysis-core run also passed all 25 tests.
+- `pnpm test:e2e`: sandbox invocation stalled after Vite started. Elevated `pnpm --filter @changetrace/web exec playwright test --reporter=line --timeout=15000` passed all 3 Chromium tests in 22.3 seconds.
 - `pnpm build`: passed, exit 0. Wrangler used its local `--dry-run` bundling path. Vite reports two upstream `eval` warnings from `web-tree-sitter`.
 - Local CLI smoke, Action metadata/workflow lint, live GitHub ingestion, security fuzzing, benchmark measurements, and production smoke checks were not run in this task.
 

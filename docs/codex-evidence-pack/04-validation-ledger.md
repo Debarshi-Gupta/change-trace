@@ -66,3 +66,20 @@ Source: [Session Record 05](session-records/05-master-p0-p1-audit-and-openapi-sl
 - `pnpm lint`, `pnpm typecheck`, `pnpm test`, focused analysis-core tests and `pnpm build`: pass. Full unit suite: 66 tests; focused core: 22 tests. Wrangler build used `--dry-run`; Vite emitted two upstream `web-tree-sitter` `eval` warnings.
 - Sandbox Playwright invocations stalled after Vite startup. Elevated `pnpm --filter @changetrace/web exec playwright test --reporter=line --timeout=15000`: 3 Chromium tests passed in 24.3 seconds.
 - No CLI smoke, live public PR, Action execution/parity, security fuzzing, coverage measurement, benchmarks or production checks were run.
+
+## Session 06 validation — 6 December 2026
+
+Runtime: bundled Node `v24.22.1`; pnpm `10.34.9`. Exact continuation prompt 07 has SHA-256 `0225C7D685E8E769F20D460CD77E42843BBB634D138D40C67403253D792352EA`.
+
+| Command / check | Result |
+|---|---|
+| `pnpm --filter @changetrace/analysis-core test` | Pass, 25 tests. Includes JUnit import association, Vitest import association and indexed-scope missing-test evidence. |
+| `pnpm --filter @changetrace/analysis-core typecheck` | Pass. |
+| `pnpm test` | Pass, 69 workspace tests, including 25 analysis-core tests. |
+| `pnpm lint` | Pass, exit 0 after removing an unused helper noticed in the first lint run. |
+| `pnpm typecheck` | Pass, exit 0. |
+| `pnpm build` | Pass, exit 0; Wrangler Worker build used `--dry-run`; Vite emitted two upstream `web-tree-sitter` eval warnings; Action bundle regenerated. |
+| `pnpm capabilities` | Pass; capability output inspected. |
+| `pnpm test:e2e` | Sandbox invocation stalled after Vite startup. Elevated `pnpm --filter @changetrace/web exec playwright test --reporter=line --timeout=15000` passed 3 Chromium tests in 22.3 seconds. |
+
+An initial focused test run exposed Java test filename matching that omitted `.java`; the matcher was fixed, and subsequent focused and full runs passed. No live public PR, external GitHub Action parity run, coverage-SHA test, fuzzing or benchmark measurement was performed. These are not inferred from the successful suite/build.

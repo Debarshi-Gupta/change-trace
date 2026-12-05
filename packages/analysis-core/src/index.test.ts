@@ -290,6 +290,71 @@ describe("snapshot report generation", () => {
     const graph = buildSourceGraph([], parsed, new Set());
     expect(graph.edges.filter((item) => item.type === "IMPORTS")).toMatchObject([{ from: "FILE:src/main/java/sample/service/Reader.java", to: "FILE:src/main/java/sample/model/Order.java", confidence: "CONFIRMED" }]);
   });
+  it("maps a JUnit-style test to changed Java source through its exact import", async () => {
+    const baseSha = "3".repeat(40), headSha = "4".repeat(40), text = (value: string) => new TextEncoder().encode(value);
+    const sourcePath = "src/main/java/com/acme/OrderService.java", testPath = "src/test/java/com/acme/OrderServiceTest.java";
+    const baseFiles = [
+      { path: sourcePath, bytes: text("package com.acme; public class OrderService { public int total() { return 1; } }"), sha256: "1" },
+      { path: testPath, bytes: text("package com.acme; import org.junit.jupiter.api.Test; import com.acme.OrderService; class OrderServiceTest { @Test void totals() { new OrderService().total(); } }"), sha256: "2" }
+    ];
+    const headFiles = [{ ...baseFiles[0]!, bytes: text("package com.acme; public class OrderService { public int total() { return 2; } }") }, baseFiles[1]!];
+    const parsedBase = await parseSourcesInNode(baseFiles.map(({ path, bytes }) => ({ path, bytes })), baseSha);
+    const parsedHead = await parseSourcesInNode(headFiles.map(({ path, bytes }) => ({ path, bytes })), headSha);
+    const snapshot = (sha: string, files: typeof baseFiles) => ({ sha, files, skipped: [], stats: { compressedBytes: 1, entries: files.length, expandedBytes: 1, selectedBytes: 1, selectedFiles: files.length } });
+    const report = analyzeSnapshots({
+      repository: { host: "github.com", owner: "acme", name: "orders", canonicalUrl: "https://github.com/acme/orders" },
+      pullRequest: { number: 1, title: "Adjust total", state: "open", draft: false, merged: false, htmlUrl: "https://github.com/acme/orders/pull/1", baseSha, headSha, baseRef: "main", headRef: "feature", baseRepository: "acme/orders", headRepository: "acme/orders", isFork: false, updatedAt: "2026-12-05T00:00:00Z" },
+      changedFiles: [{ filename: sourcePath, status: "modified", additions: 1, deletions: 1, changes: 2 }],
+      base: snapshot(baseSha, baseFiles), head: snapshot(headSha, headFiles), parsedBase, parsedHead, generatedAt: "2026-12-05T00:00:00.000Z"
+    });
+    const candidate = report.candidateTests.find((test) => test.path === testPath);
+    expect(candidate).toMatchObject({ framework: "JUnit", confidence: "CONFIRMED" });
+    expect(candidate?.association).toContain("Direct static import");
+    expect(report.evidence).toContainEqual(expect.objectContaining({ evidenceId: candidate?.evidenceIds[0], path: testPath, snapshotSha: headSha, evidenceKind: "AST_IMPORT", startLine: 1 }));
+    expect(report.graph.edges).toContainEqual(expect.objectContaining({ from: `TEST:${testPath}`, to: `FILE:${sourcePath}`, type: "TESTS", confidence: "CONFIRMED", detector: "tree-sitter-test-import" }));
+    expect(report.verificationGaps).toHaveLength(0);
+  });
+  it("maps a Vitest-style test import to changed TypeScript source", async () => {
+    const baseSha = "5".repeat(40), headSha = "6".repeat(40), text = (value: string) => new TextEncoder().encode(value);
+    const sourcePath = "src/order.ts", testPath = "src/__tests__/order.spec.ts";
+    const baseFiles = [
+      { path: sourcePath, bytes: text("export function total() { return 1; }"), sha256: "1" },
+      { path: testPath, bytes: text("import { describe, it, expect } from 'vitest'; import { total } from '../order'; describe('total', () => { it('works', () => expect(total()).toBe(1)); });"), sha256: "2" }
+    ];
+    const headFiles = [{ ...baseFiles[0]!, bytes: text("export function total() { return 2; }") }, baseFiles[1]!];
+    const parsedBase = await parseSourcesInNode(baseFiles.map(({ path, bytes }) => ({ path, bytes })), baseSha);
+    const parsedHead = await parseSourcesInNode(headFiles.map(({ path, bytes }) => ({ path, bytes })), headSha);
+    const snapshot = (sha: string, files: typeof baseFiles) => ({ sha, files, skipped: [], stats: { compressedBytes: 1, entries: files.length, expandedBytes: 1, selectedBytes: 1, selectedFiles: files.length } });
+    const report = analyzeSnapshots({
+      repository: { host: "github.com", owner: "acme", name: "orders", canonicalUrl: "https://github.com/acme/orders" },
+      pullRequest: { number: 2, title: "Adjust total", state: "open", draft: false, merged: false, htmlUrl: "https://github.com/acme/orders/pull/2", baseSha, headSha, baseRef: "main", headRef: "feature", baseRepository: "acme/orders", headRepository: "acme/orders", isFork: false, updatedAt: "2026-12-05T00:00:00Z" },
+      changedFiles: [{ filename: sourcePath, status: "modified", additions: 1, deletions: 1, changes: 2 }],
+      base: snapshot(baseSha, baseFiles), head: snapshot(headSha, headFiles), parsedBase, parsedHead, generatedAt: "2026-12-05T00:00:00.000Z"
+    });
+    const candidate = report.candidateTests.find((test) => test.path === testPath);
+    const importEvidence = report.evidence.find((item) => candidate?.evidenceIds.includes(item.evidenceId) && item.evidenceKind === "AST_IMPORT");
+    expect(candidate).toMatchObject({ framework: "Vitest", confidence: "CONFIRMED" });
+    expect(candidate?.association).toContain("Direct static import");
+    expect(importEvidence).toMatchObject({ path: testPath, snapshotSha: headSha, evidenceKind: "AST_IMPORT" });
+    expect(report.graph.edges).toContainEqual(expect.objectContaining({ from: `TEST:${testPath}`, to: `FILE:${sourcePath}`, type: "TESTS", confidence: "CONFIRMED", detector: "tree-sitter-test-import" }));
+    expect(report.verificationGaps).toHaveLength(0);
+  });
+  it("limits missing-test evidence to the indexed snapshot", async () => {
+    const baseSha = "7".repeat(40), headSha = "8".repeat(40), sourcePath = "src/orphan.ts";
+    const baseFiles = [{ path: sourcePath, bytes: new TextEncoder().encode("export function orphan() { return true; }"), sha256: "1" }];
+    const headFiles = [{ ...baseFiles[0]!, bytes: new TextEncoder().encode("export function orphan() { return false; }") }];
+    const parsedBase = await parseSourcesInNode(baseFiles.map(({ path, bytes }) => ({ path, bytes })), baseSha);
+    const parsedHead = await parseSourcesInNode(headFiles.map(({ path, bytes }) => ({ path, bytes })), headSha);
+    const snapshot = (sha: string, files: typeof baseFiles) => ({ sha, files, skipped: [], stats: { compressedBytes: 1, entries: files.length, expandedBytes: 1, selectedBytes: 1, selectedFiles: files.length } });
+    const report = analyzeSnapshots({
+      repository: { host: "github.com", owner: "acme", name: "orders", canonicalUrl: "https://github.com/acme/orders" },
+      pullRequest: { number: 3, title: "Update orphan", state: "open", draft: false, merged: false, htmlUrl: "https://github.com/acme/orders/pull/3", baseSha, headSha, baseRef: "main", headRef: "feature", baseRepository: "acme/orders", headRepository: "acme/orders", isFork: false, updatedAt: "2026-12-05T00:00:00Z" },
+      changedFiles: [{ filename: sourcePath, status: "modified", additions: 1, deletions: 1, changes: 2 }],
+      base: snapshot(baseSha, baseFiles), head: snapshot(headSha, headFiles), parsedBase, parsedHead, generatedAt: "2026-12-05T00:00:00.000Z"
+    });
+    expect(report.candidateTests).toHaveLength(0);
+    expect(report.verificationGaps).toMatchObject([{ nodeId: `FILE:${sourcePath}`, message: `No matching test found in the indexed scope for ${sourcePath}. This is not proof that no test exists outside the indexed snapshot.` }]);
+  });
   it("discovers declared Maven modules and labels directory service groupings as heuristic", () => {
     const sha = "8".repeat(40), bytes = (text: string) => new TextEncoder().encode(text);
     const files = [

@@ -35,3 +35,7 @@ One earlier continuation prompt incorrectly described an alternate LLD version a
 ## Session 05 decision
 
 - **OpenAPI compatibility findings:** the LLD classifies optional response additions as compatible/Low, enum additions as Medium/Possible, and tightened authentication as High. An unauthenticated `security` alternative means a caller can still proceed without credentials. The implementation emits a generic enum-addition finding without source values, compares effective document/operation security alternatives, and suppresses a tightening finding if an anonymous alternative remains. Direct cases pass in `packages/analysis-core/src/index.test.ts` (22 core tests). This follows the LLD; no architecture deviation or ADR was needed.
+
+## Session 06 decision
+
+- **Test association evidence:** reuse the shared source graph's uniquely resolved import edges from test files rather than creating a separate resolver. Mark such a candidate `CONFIRMED` only for the observed import relation; explicitly state that this does not establish test execution or assertions. Keep same-stem/service naming matches as lower-confidence convention evidence. Missing-test claims are scoped to the indexed snapshot. This preserves provenance and avoids treating inferred test presence as execution evidence.

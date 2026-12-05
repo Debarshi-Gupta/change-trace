@@ -36025,19 +36025,20 @@ function analyzeSnapshots(input) {
     }
   }
   const changedSourcePaths = [...changedPaths].filter((path) => classifyChangePath(path) === "SOURCE");
-  const candidateTests = discoverConventionTests(changedSourcePaths, input.head.files, input.head.sha, evidence);
   const sourceGraph = buildSourceGraph(parsedBase, parsedHead, changedPaths);
   const boundaryGraph = buildRepositoryBoundaryGraph(input.base, input.head, changedPaths);
   evidence.push(...sourceGraph.evidence);
   evidence.push(...boundaryGraph.evidence);
+  const testDiscovery = discoverTests(changedSourcePaths, input.head.files, parsedHead, sourceGraph.edges, input.head.sha, evidence);
+  const candidateTests = testDiscovery.candidates;
   const graphNodeById = new Map([...sourceGraph.nodes, ...boundaryGraph.nodes].map((node) => [node.id, node]));
   const testEdges = [];
   for (const candidate of candidateTests) {
     const testNodeId = `TEST:${candidate.path}`;
     graphNodeById.set(testNodeId, { id: testNodeId, type: "TEST", label: candidate.path.split("/").at(-1) ?? candidate.path, path: candidate.path, confidence: candidate.confidence });
-    for (const sourcePath of changedSourcePaths) {
-      if (!isTestCandidateFor(sourcePath, candidate.path)) continue;
-      testEdges.push({ id: `tests:${testNodeId}->FILE:${sourcePath}`, from: testNodeId, to: `FILE:${sourcePath}`, type: "TESTS", confidence: candidate.confidence, detector: "test-path-and-name-convention", ruleVersion: "1.0", evidence: evidence.filter((item) => candidate.evidenceIds.includes(item.evidenceId)) });
+    for (const sourcePath of testDiscovery.targetsByTestPath.get(candidate.path) ?? []) {
+      const candidateEvidence = evidence.filter((item) => candidate.evidenceIds.includes(item.evidenceId));
+      testEdges.push({ id: `tests:${testNodeId}->FILE:${sourcePath}`, from: testNodeId, to: `FILE:${sourcePath}`, type: "TESTS", confidence: candidate.confidence, detector: candidate.confidence === "CONFIRMED" ? "tree-sitter-test-import" : "test-path-and-name-convention", ruleVersion: "1.0", evidence: candidateEvidence });
     }
   }
   for (const change of changes) {
@@ -36091,12 +36092,13 @@ function analyzeSnapshots(input) {
   });
   for (const path of unparsedChangedSources) findings.push({ id: `finding:parser:${path}`, ruleId: "SOURCE_PARSER_INCOMPLETE", severity: "UNKNOWN", confidence: "UNKNOWN", title: "Changed source parsing is incomplete", explanation: `${path} is present in the immutable snapshots, but the syntax parser did not produce a clean syntax tree for this changed file.`, impactedNodeIds: [], changedNodeIds: [`FILE:${path}`], evidenceIds: [], impactPathIds: [], relatedContractIds: [], candidateTestIds: [], recommendedActions: ["Review this file and its dependents manually; no unparsed syntax has been used to claim impact."], scoreContribution: 0, limitations: ["Parser diagnostics or unsupported source decoding limit coverage."] });
   if (changedSourcePaths.length && dependencyPaths.length === 0) findings.push({ id: "finding:source-impact-unknown", ruleId: "SOURCE_IMPACT_NOT_RESOLVED", severity: "UNKNOWN", confidence: "UNKNOWN", title: "No source dependents were resolved", explanation: "The indexed syntax contains no supported incoming local import path to the changed source files. This does not establish that the files have no consumers.", impactedNodeIds: [], changedNodeIds: changedSourcePaths.map((path) => `FILE:${path}`), evidenceIds: [], impactPathIds: [], relatedContractIds: [], candidateTestIds: [], recommendedActions: ["Review framework wiring, dynamic imports, generated code, and external consumers outside the supported static index."], scoreContribution: 0, limitations: ["Only unique in-repository static imports are linked in this analysis."] });
-  const gaps = changedSourcePaths.filter((path) => !candidateTests.some((test) => test.path.toLowerCase().includes(fileStem(path).toLowerCase()))).map((path) => ({ id: `gap:${path}`, nodeId: `FILE:${path}`, message: `No test candidate matched ${path} by supported naming/path conventions in the indexed snapshot. This is not proof that no test exists.`, evidenceIds: [] }));
+  const pathsWithCandidateTests = new Set([...testDiscovery.targetsByTestPath.values()].flatMap((paths2) => paths2));
+  const gaps = changedSourcePaths.filter((path) => !pathsWithCandidateTests.has(path)).map((path) => ({ id: `gap:${path}`, nodeId: `FILE:${path}`, message: `No matching test found in the indexed scope for ${path}. This is not proof that no test exists outside the indexed snapshot.`, evidenceIds: [] }));
   const parserErrorCount = [...parsedBase, ...parsedHead].reduce((count, file) => count + file.diagnostics.length, 0);
   const risk = calculateRisk({ highBreakingContracts: contractFindings.filter((item) => item.severity === "HIGH" && item.confidence === "CONFIRMED").length, confirmedConsumers: dependencyPaths.filter((path) => path.confidence === "CONFIRMED").length, probableConsumers: dependencyPaths.filter((path) => path.confidence === "PROBABLE").length, servicesWithoutTests: gaps.length, servicesWithCandidates: candidateTests.length, configChanges: changes.filter((item) => item.category === "CONFIG" || item.category === "MIGRATION").length, parserErrorsOnChanges: unparsedChangedSources.length, insufficientEvidence: unparsedChangedSources.length > 0 || changedSourcePaths.length > 0 && dependencyPaths.length === 0 || input.base.files.length === 0 || input.head.files.length === 0 });
   const unsupportedFiles = unparsedChangedSources.length + changes.filter((item) => item.category === "OTHER").length;
   const supportedLanguages = [...new Set([...parsedBase, ...parsedHead].filter((file) => file.diagnostics.length === 0).map((file) => file.language === "tsx" ? "typescript" : file.language === "javascript" ? "javascript" : file.language))].sort();
-  const limitations = [input.sourceKind === "local" ? "The report was derived from immutable local Git objects; uncommitted working-tree changes are excluded." : "The report was derived from the actual downloaded base/head snapshots.", "Tree-sitter extracts syntax and unique local import links; it does not resolve compiler, framework, runtime, reflection, DI, or external-package behavior.", "Candidate tests use path/name conventions only and were not executed.", "AsyncAPI and database migration semantics are not analyzed."];
+  const limitations = [input.sourceKind === "local" ? "The report was derived from immutable local Git objects; uncommitted working-tree changes are excluded." : "The report was derived from the actual downloaded base/head snapshots.", "Tree-sitter extracts syntax and unique local import links; it does not resolve compiler, framework, runtime, reflection, DI, or external-package behavior.", "Candidate tests are associated by direct import or path/name convention only; associations do not establish test execution or assertions.", "AsyncAPI and database migration semantics are not analyzed."];
   const generatedAt = input.generatedAt ?? (/* @__PURE__ */ new Date()).toISOString();
   const report = {
     schemaVersion: "1.0",
@@ -36162,25 +36164,42 @@ function classifyChangePath(path) {
 function fileStem(path) {
   return path.split("/").at(-1)?.replace(/\.(?:test|spec)\.[^.]+$|\.[^.]+$/i, "") ?? path;
 }
-function isTestCandidateFor(sourcePath, testPath) {
-  return fileStem(sourcePath).toLowerCase() === fileStem(testPath).toLowerCase() || serviceRoot(sourcePath) === serviceRoot(testPath);
-}
 function serviceRoot(path) {
   const parts2 = path.split("/");
   return ["services", "apps", "packages"].includes(parts2[0] ?? "") ? parts2.slice(0, 2).join("/") : parts2.slice(0, -1).join("/");
 }
-function discoverConventionTests(changedPaths, headFiles, sha, evidence) {
-  const testFiles = headFiles.filter((file) => /(?:Test|Tests|IT)\.[jt]sx?$|\.(?:test|spec)\.[cm]?[jt]sx?$|(?:^|\/)__tests__\//i.test(file.path));
+function discoverTests(changedPaths, headFiles, parsedHead, graphEdges, sha, evidence) {
+  const testFiles = headFiles.filter((file) => /(?:Test|Tests|IT)\.java$|(?:Test|Tests|IT)\.[jt]sx?$|\.(?:test|spec)\.[cm]?[jt]sx?$|(?:^|\/)__tests__\//i.test(file.path));
   const candidates = /* @__PURE__ */ new Map();
-  for (const source of changedPaths) for (const test of testFiles) {
-    const sameStem = fileStem(source).toLowerCase() === fileStem(test.path).toLowerCase();
-    const sameService = serviceRoot(source) === serviceRoot(test.path);
-    if (!sameStem && !sameService) continue;
+  const parsedByPath = new Map(parsedHead.map((source) => [source.path, source]));
+  const changed = new Set(changedPaths);
+  const targetsByTestPath = /* @__PURE__ */ new Map();
+  for (const test of [...testFiles].sort((a, b) => a.path.localeCompare(b.path))) {
+    const directEdges = graphEdges.filter((edge) => edge.type === "IMPORTS" && edge.from === `FILE:${test.path}` && changed.has(edge.to.slice("FILE:".length)) && edge.evidence.some((item) => item.snapshotSha === sha));
+    const directTargets = [...new Set(directEdges.map((edge) => edge.to.slice("FILE:".length)))].sort();
+    if (directTargets.length) {
+      const importEvidence = directEdges.flatMap((edge) => edge.evidence.filter((item) => item.snapshotSha === sha));
+      const evidenceIds = [...new Set(importEvidence.map((item) => item.evidenceId))].sort();
+      candidates.set(test.path, { id: `candidate:${test.path}`, path: test.path, framework: detectTestFramework(test.path, parsedByPath.get(test.path)), association: "Direct static import of changed source; this confirms the import only, not test execution or assertions.", confidence: "CONFIRMED", evidenceIds });
+      targetsByTestPath.set(test.path, directTargets);
+      continue;
+    }
+    const heuristics = changedPaths.filter((source) => fileStem(source).toLowerCase() === fileStem(test.path).toLowerCase() || serviceRoot(source) === serviceRoot(test.path));
+    if (!heuristics.length) continue;
+    const sameStem = heuristics.some((source) => fileStem(source).toLowerCase() === fileStem(test.path).toLowerCase());
     const evidenceId = `evidence:test-convention:${sha}:${test.path}`;
     evidence.push({ evidenceId, snapshotSha: sha, path: test.path, evidenceKind: "TEST_CONVENTION" });
-    candidates.set(test.path, { id: `candidate:${test.path}`, path: test.path, framework: test.path.endsWith(".java") ? "JUnit (convention only)" : "Jest/Vitest (convention only)", association: sameStem ? "Matching source/test file name" : "Same top-level directory convention", confidence: sameStem ? "PROBABLE" : "POSSIBLE", evidenceIds: [evidenceId] });
+    candidates.set(test.path, { id: `candidate:${test.path}`, path: test.path, framework: detectTestFramework(test.path, parsedByPath.get(test.path)), association: sameStem ? "Matching source/test file name convention" : "Same top-level directory convention", confidence: sameStem ? "PROBABLE" : "POSSIBLE", evidenceIds: [evidenceId] });
+    targetsByTestPath.set(test.path, [...heuristics].sort());
   }
-  return [...candidates.values()].sort((a, b) => a.path.localeCompare(b.path));
+  return { candidates: [...candidates.values()].sort((a, b) => a.path.localeCompare(b.path)), targetsByTestPath };
+}
+function detectTestFramework(path, parsed) {
+  const imports = parsed?.imports.map((item) => item.source.toLowerCase()) ?? [];
+  if (path.endsWith(".java")) return imports.some((item) => item.includes("junit")) ? "JUnit" : "Java test (framework not identified)";
+  if (imports.some((item) => item === "vitest" || item.startsWith("vitest/"))) return "Vitest";
+  if (imports.some((item) => item === "jest" || item.startsWith("@jest/"))) return "Jest";
+  return "JavaScript/TypeScript test (framework not identified)";
 }
 function uniqueEvidence(items) {
   return [...new Map(items.map((item) => [item.evidenceId, item])).values()].sort((a, b) => a.evidenceId.localeCompare(b.evidenceId));

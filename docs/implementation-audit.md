@@ -44,9 +44,9 @@ Audit date: 2026-12-06. Primary specification: `CHANGETRACE_LLD.md`. A status of
 | CT-036 | External `$ref` unsupported / failure / Medium | FR-014 | Pass | External OpenAPI reference is reported unresolved without network resolution. |
 | CT-037 | Consumer source mapping / integration / Critical | FR-016 | Unverified | Contract consumer mapping from generated client source not implemented/tested. |
 | CT-038 | Name-only consumer heuristic / graph / High | FR-016 | Unverified | Name-only consumer confidence case not tested. |
-| CT-039 | Java JUnit candidate test / test-discovery / High | FR-017 | Unverified | Java JUnit candidate association is not tested at this acceptance level. |
-| CT-040 | Vitest candidate test / test-discovery / High | FR-017 | Unverified | Vitest direct-import association is not tested at this acceptance level. |
-| CT-041 | Missing test evidence / integration / Critical | FR-017/018 | Unverified | Missing test evidence scope wording not tested in a fixture. |
+| CT-039 | Java JUnit candidate test / test-discovery / High | FR-017 | Pass | `packages/analysis-core/src/index.test.ts` — “maps a JUnit-style test to changed Java source through its exact import”; `pnpm test`, Node 24.22.1 / pnpm 10.34.9, exit 0. |
+| CT-040 | Vitest candidate test / test-discovery / High | FR-017 | Pass | `packages/analysis-core/src/index.test.ts` — “maps a Vitest-style test import to changed TypeScript source”; `pnpm test`, Node 24.22.1 / pnpm 10.34.9, exit 0. |
+| CT-041 | Missing test evidence / integration / Critical | FR-017/018 | Pass | `packages/analysis-core/src/index.test.ts` — “limits missing-test evidence to the indexed snapshot”; asserts exact scoped wording and no false candidate; `pnpm test`, Node 24.22.1 / pnpm 10.34.9, exit 0. |
 | CT-042 | Coverage SHA mismatch / test-discovery / High | FR-017 | Unverified | Coverage SHA mismatch handling not implemented/tested. |
 | CT-043 | Breaking API risk score / risk / Critical | FR-019 | Partial | Risk boundedness/determinism tested, not the combined breaking-API + consumer + no-test factor table. |
 | CT-044 | Unknown coverage recommendation / risk / Critical | FR-019 | Partial | Insufficient-evidence recommendation tested, not the specific unsupported 40%-changed-source scenario. |
@@ -72,11 +72,27 @@ Audit date: 2026-12-06. Primary specification: `CHANGETRACE_LLD.md`. A status of
 | CT-064 | Capability disclosure / UI / High | FR-030 | Partial | CLI and live UI disclose Python/AsyncAPI unsupported; dedicated capability matrix/version test absent. |
 | CT-065 | Action/CLI/web report parity / integration / Critical | FR-027/028 | Unverified | Action and CLI end-to-end parity/artifacts/step-summary fixture not run. |
 
-**Acceptance status:** 24 Pass, 18 Partial, 23 Unverified (65 cases total). Strict acceptance verification is 24/65 (36.9%); partial cases are not counted as verified. These are CT requirement statuses, not unit-test counts. This refresh verifies the newly added contract test cases; it does not establish broad P0/P1 completion.
+**Acceptance status:** 27 Pass, 18 Partial, 20 Unverified (65 cases total). Strict acceptance verification is 27/65 (41.5%); partial cases are not counted as verified. These are CT requirement statuses, not unit-test counts. This update carries forward prior statuses and directly re-verifies CT-039–041; it does not establish broad P0/P1 completion.
+
+## Coarse effort-weighted progress estimate
+
+This is a judgment-based estimate from source and test inspection, not a measured metric. Phase weights sum to 100; completion percentages reflect implemented and evidenced portions of the phase. Estimated completion is **53%**, with approximately **±10 percentage points** uncertainty. This estimate is separate from the 41.5% CT strict-pass rate and must not be read as release readiness.
+
+| Capability phase | Weight | Estimated phase completion | Weighted contribution |
+|---|---:|---:|---:|
+| A. Ingestion and inventory | 20% | 55% | 11.0% |
+| B. Parsing and evidence graph | 20% | 60% | 12.0% |
+| C. Risk and report semantics | 12% | 50% | 6.0% |
+| D. Frontend review workflow | 15% | 45% | 6.75% |
+| E. Contracts and source consumers | 10% | 35% | 3.5% |
+| F. Test impact and coverage | 8% | 65% | 5.2% |
+| G. Runtime surfaces, cache and diagnostics | 12% | 60% | 7.2% |
+| H. Deployment preparation | 3% | 45% | 1.35% |
+| **Total** | **100%** | — | **53.0%** |
 
 ## Requirement coverage summary
 
-FR-001–005 are substantially implemented but have boundary and live integration gaps. FR-006–012 remain partial. FR-013 has Maven module declarations and heuristic directory grouping, but configuration precedence and Compose discovery remain incomplete. FR-008/009 have parser fixtures and browser/Node parity but do not establish full language semantics. FR-010–012 have bounded evidence-backed static graph behavior, not framework or runtime resolution. FR-014–016 are a deliberately narrow OpenAPI subset without source consumer mapping; direct cases now cover optional response additions, response requiredness, enum additions/removals and operation-level tightened security, while broader compatibility rules and source-backed consumers remain incomplete. FR-017–020 are partial. FR-021–023 are partial: the live report is data-driven but lacks a complete interactive graph, source diff viewer, and evidence drawer. FR-024 and FR-029 are implemented. FR-025 is implemented as a flow but unverified against an external PR. FR-026 now has a bounded report-only browser IndexedDB cache; lifecycle and failure-path acceptance coverage remains partial. FR-027 now supports immutable local Git comparisons plus public PR mode; broader CLI parity remains incomplete. FR-028 lacks end-to-end Action parity. FR-030–032 are partial. FR-033 (P2 private access) and FR-034 (P3 runtime evidence) are deferred by the LLD.
+FR-001–005 are substantially implemented but have boundary and live integration gaps. FR-006–012 remain partial. FR-013 has Maven module declarations and heuristic directory grouping, but configuration precedence and Compose discovery remain incomplete. FR-008/009 have parser fixtures and browser/Node parity but do not establish full language semantics. FR-010–012 have bounded evidence-backed static graph behavior, not framework or runtime resolution. FR-014–016 are a deliberately narrow OpenAPI subset without source consumer mapping; direct cases cover optional response additions, response requiredness, enum additions/removals and operation-level tightened security, while broader compatibility rules and source-backed consumers remain incomplete. FR-017–018 now include tested direct-import JUnit/Vitest associations, explicit import provenance, test graph edges, and scoped missing-test wording; coverage SHA validation remains absent. FR-019–020 are partial. FR-021–023 are partial: the live report is data-driven but lacks a complete interactive graph, source diff viewer, and evidence drawer. FR-024 and FR-029 are implemented. FR-025 is implemented as a flow but unverified against an external PR. FR-026 now has a bounded report-only browser IndexedDB cache; lifecycle and failure-path acceptance coverage remains partial. FR-027 now supports immutable local Git comparisons plus public PR mode; broader CLI parity remains incomplete. FR-028 lacks end-to-end Action parity. FR-030–032 are partial. FR-033 (P2 private access) and FR-034 (P3 runtime evidence) are deferred by the LLD.
 
 ## Executed validation
 
@@ -86,9 +102,9 @@ FR-001–005 are substantially implemented but have boundary and live integratio
 | `pnpm install --frozen-lockfile` | Initial sandbox attempt failed `EPERM` creating pnpm workspace-state symlink; elevated rerun passed, lockfile unchanged. |
 | `pnpm lint` | Pass, exit 0 after the source changes. |
 | `pnpm typecheck` | Pass, exit 0 after the source changes. |
-| `pnpm test` | Pass, exit 0, 66 tests across packages; `packages/analysis-core/src/index.test.ts` has 22 passing tests. |
-| Focused analysis-core test | Pass, `pnpm --filter @changetrace/analysis-core exec vitest run src/index.test.ts`, 22 tests. |
-| `pnpm test:e2e` | Sandbox invocations stalled after the Vite server started. Elevated `pnpm --filter @changetrace/web exec playwright test --reporter=line --timeout=15000` passed all 3 Chromium tests in 24.3 seconds. |
+| `pnpm test` | Pass, exit 0, 69 tests across packages; `packages/analysis-core/src/index.test.ts` has 25 passing tests. |
+| Focused analysis-core test | Pass, `pnpm --filter @changetrace/analysis-core test`, 25 tests. |
+| `pnpm test:e2e` | Sandbox invocation stalled after Vite startup. Elevated `pnpm --filter @changetrace/web exec playwright test --reporter=line --timeout=15000` passed all 3 Chromium tests in 22.3 seconds. |
 | `pnpm build` | Pass, exit 0; Worker build used Wrangler `--dry-run`; Vite emits two upstream `eval` warnings from `web-tree-sitter`. Tracked Action bundle was regenerated. |
 | CLI config/capabilities/local changed-commit smoke | Not run in this task. |
 | Live GitHub PR / Action end-to-end / security fuzzing / benchmark measurements | Not run. |
