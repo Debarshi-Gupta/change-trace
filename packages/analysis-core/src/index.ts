@@ -64,7 +64,7 @@ export function calculateRisk(input: RiskInputs): RiskResult {
 export function stableSort<T>(values: readonly T[], key: (value: T) => string): T[] { return [...values].sort((a, b) => key(a).localeCompare(key(b))); }
 
 export interface OpenApiFinding {
-  id: string; ruleId: string; severity: "HIGH" | "MEDIUM" | "UNKNOWN"; confidence: Confidence;
+  id: string; ruleId: string; severity: "HIGH" | "MEDIUM" | "LOW" | "UNKNOWN"; confidence: Confidence;
   operation: string; schema: string; evidenceIds: string[]; consumerNodeIds: string[]; limitations: string[];
 }
 export interface OpenApiCompareResult { findings: OpenApiFinding[]; limitations: string[]; supported: boolean; }
@@ -87,6 +87,9 @@ export function compareOpenApi(baseText: string, headText: string, path: string,
       if (!headPaths[route] || !(method in afterPath)) {
         findings.push(makeOpenApiFinding("OPENAPI-OPERATION-REMOVED", "HIGH", "CONFIRMED", operationName, route, path, baseSha, headSha, "operation"));
         continue;
+      }
+      if (hasTighterSecurity(base, head, beforeOperation, afterOperation)) {
+        findings.push(makeOpenApiFinding("OPENAPI-SECURITY-REQUIREMENT-TIGHTENED", "HIGH", "CONFIRMED", operationName, "security requirements", path, baseSha, headSha, `${operationKey}:security`));
       }
       const beforeRequest = requestSchema(beforeOperation);
       const afterRequest = requestSchema(afterOperation);
@@ -143,10 +146,15 @@ function compareResponseSchema(before: unknown, after: unknown, operation: strin
   if (beforeResult.problem || afterResult.problem) { limitations.push(`Unresolved response schema reference in ${operation} (${prefix}): ${beforeResult.problem ?? afterResult.problem}.`); return; }
   const beforeSchema = asObject(beforeResult.schema), afterSchema = asObject(afterResult.schema);
   const beforeProperties = asObject(beforeSchema.properties), afterProperties = asObject(afterSchema.properties);
+  const requiredBefore = new Set(asArray(beforeSchema.required).filter(isString));
+  const requiredAfter = new Set(asArray(afterSchema.required).filter(isString));
   for (const name of Object.keys(beforeProperties).sort()) {
     if (!(name in afterProperties)) {
       findings.push(makeOpenApiFinding("OPENAPI-RESPONSE-PROPERTY-REMOVED", "HIGH", "CONFIRMED", operation, `${prefix}.${name}`, path, baseSha, headSha, `${prefix}:${name}`));
       continue;
+    }
+    if (!requiredBefore.has(name) && requiredAfter.has(name)) {
+      findings.push(makeOpenApiFinding("OPENAPI-RESPONSE-PROPERTY-MADE-REQUIRED", "MEDIUM", "PROBABLE", operation, `${prefix}.${name} is now required`, path, baseSha, headSha, `${prefix}:${name}:required`));
     }
     const oldResult = resolveLocalReference(beforeProperties[name], baseRoot), newResult = resolveLocalReference(afterProperties[name], headRoot);
     if (oldResult.problem || newResult.problem) { limitations.push(`Unresolved response property reference in ${operation} (${prefix}.${name}): ${oldResult.problem ?? newResult.problem}.`); continue; }
@@ -155,12 +163,40 @@ function compareResponseSchema(before: unknown, after: unknown, operation: strin
     if (oldType && newType && oldType !== newType) findings.push(makeOpenApiFinding("OPENAPI-RESPONSE-PROPERTY-TYPE-CHANGED", "HIGH", "CONFIRMED", operation, `${prefix}.${name} (${oldType} → ${newType})`, path, baseSha, headSha, `${prefix}:${name}:type`));
     const oldEnum = asArray(asObject(oldProperty).enum), newEnum = asArray(asObject(newProperty).enum);
     if (oldEnum.length && newEnum.length && oldEnum.some((item) => !newEnum.some((candidate) => JSON.stringify(candidate) === JSON.stringify(item)))) findings.push(makeOpenApiFinding("OPENAPI-RESPONSE-ENUM-VALUE-REMOVED", "HIGH", "CONFIRMED", operation, `${prefix}.${name} enum`, path, baseSha, headSha, `${prefix}:${name}:enum`));
+    if (newEnum.some((item) => !oldEnum.some((candidate) => JSON.stringify(candidate) === JSON.stringify(item)))) {
+      findings.push(makeOpenApiFinding("OPENAPI-RESPONSE-ENUM-VALUE-ADDED", "MEDIUM", "POSSIBLE", operation, `${prefix}.${name} enum adds values`, path, baseSha, headSha, `${prefix}:${name}:enum-added`));
+    }
+  }
+  for (const name of Object.keys(afterProperties).filter((property) => !(property in beforeProperties)).sort()) {
+    if (requiredAfter.has(name)) {
+      findings.push(makeOpenApiFinding("OPENAPI-RESPONSE-PROPERTY-MADE-REQUIRED", "MEDIUM", "PROBABLE", operation, `${prefix}.${name} is now required`, path, baseSha, headSha, `${prefix}:${name}:required`));
+    } else {
+      findings.push(makeOpenApiFinding("OPENAPI-RESPONSE-PROPERTY-ADDED", "LOW", "PROBABLE", operation, `${prefix}.${name}`, path, baseSha, headSha, `${prefix}:${name}:added`));
+    }
   }
   const beforeItems = asObject(beforeSchema.items), afterItems = asObject(afterSchema.items);
   if (Object.keys(beforeItems).length && Object.keys(afterItems).length) {
     const pair = `${JSON.stringify(beforeItems)}:${JSON.stringify(afterItems)}`;
     if (!visited.has(pair)) { visited.add(pair); compareResponseSchema(beforeItems, afterItems, operation, `${prefix}[]`, path, baseRoot, headRoot, baseSha, headSha, findings, limitations, visited); }
   }
+}
+function hasTighterSecurity(base: JsonObject, head: JsonObject, beforeOperation: JsonObject, afterOperation: JsonObject): boolean {
+  const before = effectiveSecurity(base, beforeOperation), after = effectiveSecurity(head, afterOperation);
+  if (after.length === 0 || JSON.stringify(normalizeSecurity(before)) === JSON.stringify(normalizeSecurity(after))) return false;
+  if (normalizeSecurity(after).some((requirement) => Object.keys(requirement).length === 0)) return false;
+  if (before.length === 0) return true;
+  const oldAlternatives = normalizeSecurity(before), newAlternatives = normalizeSecurity(after);
+  return newAlternatives.every((next) => oldAlternatives.some((previous) => securityRequirementSubset(previous, next)));
+}
+function effectiveSecurity(root: JsonObject, operation: JsonObject): unknown[] {
+  return Array.isArray(operation.security) ? operation.security : asArray(root.security);
+}
+function normalizeSecurity(value: unknown[]): Array<Record<string, string[]>> {
+  return value.map((entry) => Object.fromEntries(Object.entries(asObject(entry)).sort(([a], [b]) => a.localeCompare(b)).map(([scheme, scopes]) => [scheme, asArray(scopes).filter(isString).sort()])))
+    .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+}
+function securityRequirementSubset(previous: Record<string, string[]>, next: Record<string, string[]>): boolean {
+  return Object.entries(previous).every(([scheme, scopes]) => scheme in next && scopes.every((scope) => next[scheme]!.includes(scope)));
 }
 function schemaProperties(value: unknown, root: JsonObject): { schema: unknown; problem?: string } { return resolveLocalReference(value, root); }
 function resolveLocalReference(value: unknown, root: JsonObject): { schema: unknown; problem?: string } {

@@ -38,9 +38,9 @@ Audit date: 2026-12-06. Primary specification: `CHANGETRACE_LLD.md`. A status of
 | CT-030 | OpenAPI 3.0/3.1 parse / contract / Critical | FR-014 | Partial | YAML OpenAPI parsing tested; equivalent JSON/3.0/3.1 canonical model not covered. |
 | CT-031 | Removed response property / contract / Critical | FR-015 | Pass | Removed response property produces a confirmed High finding with base/head evidence. |
 | CT-032 | Added required request property / contract / Critical | FR-015 | Pass | Added required request property finding tested. |
-| CT-033 | Optional response property addition / contract / Medium | FR-015 | Unverified | Compatible optional response addition not tested. |
-| CT-034 | Enum removal and addition / contract / High | FR-015 | Unverified | Enum removal/addition severity cases not tested. |
-| CT-035 | Auth requirement tightened / contract / High | FR-015 | Unverified | Security/auth tightening not implemented/tested. |
+| CT-033 | Optional response property addition / contract / Medium | FR-015 | Pass | `packages/analysis-core/src/index.test.ts` — “classifies optional response additions as compatible and enum additions as possible”; covered by `pnpm test`, Node 24.22.1 / pnpm 10.34.9, exit 0. |
+| CT-034 | Enum removal and addition / contract / High | FR-015 | Pass | `packages/analysis-core/src/index.test.ts` — “classifies a removed response enum value as a confirmed breaking change” asserts High/CONFIRMED; “classifies optional response additions as compatible and enum additions as possible” asserts Medium/POSSIBLE. |
+| CT-035 | Auth requirement tightened / contract / High | FR-015 | Pass | `packages/analysis-core/src/index.test.ts` — “detects an operation-level authentication requirement added to an open operation”; covered by `pnpm test`, Node 24.22.1 / pnpm 10.34.9, exit 0. |
 | CT-036 | External `$ref` unsupported / failure / Medium | FR-014 | Pass | External OpenAPI reference is reported unresolved without network resolution. |
 | CT-037 | Consumer source mapping / integration / Critical | FR-016 | Unverified | Contract consumer mapping from generated client source not implemented/tested. |
 | CT-038 | Name-only consumer heuristic / graph / High | FR-016 | Unverified | Name-only consumer confidence case not tested. |
@@ -72,25 +72,25 @@ Audit date: 2026-12-06. Primary specification: `CHANGETRACE_LLD.md`. A status of
 | CT-064 | Capability disclosure / UI / High | FR-030 | Partial | CLI and live UI disclose Python/AsyncAPI unsupported; dedicated capability matrix/version test absent. |
 | CT-065 | Action/CLI/web report parity / integration / Critical | FR-027/028 | Unverified | Action and CLI end-to-end parity/artifacts/step-summary fixture not run. |
 
-**Acceptance status:** 21 Pass, 18 Partial, 26 Unverified (65 cases total). Strict acceptance verification is 21/65 (32.3%); partial cases are not counted as verified. These are CT requirement statuses, not unit-test counts. The workspace currently has 58 passing unit tests and 3 passing browser E2E tests.
+**Acceptance status:** 24 Pass, 18 Partial, 23 Unverified (65 cases total). Strict acceptance verification is 24/65 (36.9%); partial cases are not counted as verified. These are CT requirement statuses, not unit-test counts. This refresh verifies the newly added contract test cases; it does not establish broad P0/P1 completion.
 
 ## Requirement coverage summary
 
-FR-001–005 are substantially implemented but have boundary and live integration gaps. FR-006–012 remain partial. FR-013 has Maven module declarations and heuristic directory grouping, but configuration precedence and Compose discovery remain incomplete. FR-008/009 have parser fixtures and browser/Node parity but do not establish full language semantics. FR-010–012 have bounded evidence-backed static graph behavior, not framework or runtime resolution. FR-014–016 are a deliberately narrow OpenAPI subset without source consumer mapping. FR-017–020 are partial. FR-021–023 are partial: the live report is data-driven but lacks a complete interactive graph, source diff viewer, and evidence drawer. FR-024 and FR-029 are implemented. FR-025 is implemented as a flow but unverified against an external PR. FR-026 now has a bounded report-only browser IndexedDB cache; lifecycle and failure-path acceptance coverage remains partial. FR-027 now supports immutable local Git comparisons plus public PR mode; broader CLI parity remains incomplete. FR-028 lacks end-to-end Action parity. FR-030–032 are partial. FR-033 (P2 private access) and FR-034 (P3 runtime evidence) are deferred by the LLD.
+FR-001–005 are substantially implemented but have boundary and live integration gaps. FR-006–012 remain partial. FR-013 has Maven module declarations and heuristic directory grouping, but configuration precedence and Compose discovery remain incomplete. FR-008/009 have parser fixtures and browser/Node parity but do not establish full language semantics. FR-010–012 have bounded evidence-backed static graph behavior, not framework or runtime resolution. FR-014–016 are a deliberately narrow OpenAPI subset without source consumer mapping; direct cases now cover optional response additions, response requiredness, enum additions/removals and operation-level tightened security, while broader compatibility rules and source-backed consumers remain incomplete. FR-017–020 are partial. FR-021–023 are partial: the live report is data-driven but lacks a complete interactive graph, source diff viewer, and evidence drawer. FR-024 and FR-029 are implemented. FR-025 is implemented as a flow but unverified against an external PR. FR-026 now has a bounded report-only browser IndexedDB cache; lifecycle and failure-path acceptance coverage remains partial. FR-027 now supports immutable local Git comparisons plus public PR mode; broader CLI parity remains incomplete. FR-028 lacks end-to-end Action parity. FR-030–032 are partial. FR-033 (P2 private access) and FR-034 (P3 runtime evidence) are deferred by the LLD.
 
 ## Executed validation
 
 | Command / check | Result |
 |---|---|
-| Runtime versions | Node `v24.22.1`; npm `12.2.3`; pnpm `10.34.9`; Git `2.32.0.windows.2`; Java `20.0.1` installed (Java is not required by the selected LLD baseline). |
-| `pnpm typecheck` | Pass. |
-| `pnpm test` | Pass, 58 tests across packages, including local Git and cache key/fallback tests. |
-| `pnpm test:e2e` | Pass, 3 Chromium tests: clear local cache/offline sample, invalid host, browser/Node parser report parity. |
-| `pnpm lint` | Pass, zero warnings. |
-| `pnpm build` | Pass; Worker build used Wrangler `--dry-run`; Vite emits upstream `eval` warnings from `web-tree-sitter`. |
-| CLI config validation smoke | Pass on a temporary version 1 YAML config. |
-| CLI capabilities smoke | Pass. |
-| Local CLI two-commit smoke | Pass: `HEAD^` to `HEAD`, JSON + Markdown, exact SHA fields, 7 changed files, exit 0; smoke outputs removed afterward. |
-| Security fuzzing / benchmarks / real PR / Action execution | Not run. |
+| Runtime versions | Node `v24.22.1` (selected bundled runtime); pnpm `10.34.9`; system-default Node `v26.14.0` was not used. |
+| `pnpm install --frozen-lockfile` | Initial sandbox attempt failed `EPERM` creating pnpm workspace-state symlink; elevated rerun passed, lockfile unchanged. |
+| `pnpm lint` | Pass, exit 0 after the source changes. |
+| `pnpm typecheck` | Pass, exit 0 after the source changes. |
+| `pnpm test` | Pass, exit 0, 66 tests across packages; `packages/analysis-core/src/index.test.ts` has 22 passing tests. |
+| Focused analysis-core test | Pass, `pnpm --filter @changetrace/analysis-core exec vitest run src/index.test.ts`, 22 tests. |
+| `pnpm test:e2e` | Sandbox invocations stalled after the Vite server started. Elevated `pnpm --filter @changetrace/web exec playwright test --reporter=line --timeout=15000` passed all 3 Chromium tests in 24.3 seconds. |
+| `pnpm build` | Pass, exit 0; Worker build used Wrangler `--dry-run`; Vite emits two upstream `eval` warnings from `web-tree-sitter`. Tracked Action bundle was regenerated. |
+| CLI config/capabilities/local changed-commit smoke | Not run in this task. |
+| Live GitHub PR / Action end-to-end / security fuzzing / benchmark measurements | Not run. |
 
 Nothing was deployed, published, staged, committed, pushed, or opened as a PR/release.

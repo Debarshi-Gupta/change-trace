@@ -24,7 +24,7 @@ This is a **recommended participant evidence bundle**, not an official GeeksforG
 | `06-integrity-and-provenance.md` | Source document hashes, prompt provenance, transcript limitations and Git-state notes |
 | `07-limitations-and-next-steps.md` | Remaining work, release blockers and evidence still required |
 | `08-references.md` | Official contest and Codex workflow references consulted |
-| `prompts/` | Copies of five implementation/continuation prompts used in the Codex workstream |
+| `prompts/` | Verbatim implementation/continuation prompts captured for the Codex workstream |
 | `session-records/` | Codex response excerpts and progress records supplied by the participant |
 | `MANIFEST.sha256` | SHA-256 integrity list for pack files (generated after content creation) |
 
@@ -52,3 +52,7 @@ No deployment, publication, commit, push, tag, PR or release is evidenced as hav
 ## How to keep this pack current
 
 For each future Codex session, append a dated session record with: prompt filename/hash; model and reasoning effort as displayed by the client; starting Git commit and `git status`; task objective; files changed; explicit decisions; exact commands; pass/fail outputs; screenshots/CI links where available; end Git status; remaining issues. Do not overwrite earlier session records—add a new one and update the index/status snapshot.
+
+## Latest local audit correction — 6 December 2026
+
+The prior “Current status at pack creation” section above is historical. Session Record 05 rechecked the local workspace at HEAD `f29fb711d331b7acace95d364f87d7d781a040f0`, confirmed the supplied LLD v1.0 hash, and recorded 24 Pass, 18 Partial, 23 Unverified CT cases (36.9% strict pass). It also records 66 passing unit tests, 3 passing Chromium E2E tests after an elevated rerun, lint/typecheck/build results, and remaining gaps. P0/P1 work remains incomplete; no deployment, commit, push, publication or release occurred. The current model and reasoning effort were not independently available.

@@ -57,3 +57,12 @@ For a stronger submission, add (without secret values):
 - Benchmark report with machine/runtime details and p50/p95 results.
 - Security test/fuzz summary including seed/corpus identifier and rejected input categories.
 - Final `git status --short --branch` and `git diff --stat`; the user should perform this check after resuming Codex.
+
+## Latest local validation — 6 December 2026
+
+Source: [Session Record 05](session-records/05-master-p0-p1-audit-and-openapi-slice.md). Runtime was Node 24.22.1 and pnpm 10.34.9.
+
+- Frozen install: sandbox `EPERM` while creating pnpm state symlink; elevated rerun passed, lockfile unchanged.
+- `pnpm lint`, `pnpm typecheck`, `pnpm test`, focused analysis-core tests and `pnpm build`: pass. Full unit suite: 66 tests; focused core: 22 tests. Wrangler build used `--dry-run`; Vite emitted two upstream `web-tree-sitter` `eval` warnings.
+- Sandbox Playwright invocations stalled after Vite startup. Elevated `pnpm --filter @changetrace/web exec playwright test --reporter=line --timeout=15000`: 3 Chromium tests passed in 24.3 seconds.
+- No CLI smoke, live public PR, Action execution/parity, security fuzzing, coverage measurement, benchmarks or production checks were run.

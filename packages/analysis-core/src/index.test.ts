@@ -109,6 +109,80 @@ paths:
     expect(result.findings[0]?.ruleId).toBe("OPENAPI-REQUEST-PROPERTY-REQUIRED");
     expect(compareOpenApi(base.replace("#/components/schemas/Order", "https://example.test/order.yaml"), head, "api.yaml", "a".repeat(40), "b".repeat(40)).limitations).toContain("External OpenAPI references are not resolved; affected schema comparisons may be incomplete.");
   });
+  it("classifies optional response additions as compatible and enum additions as possible", () => {
+    const before = `openapi: 3.1.0
+paths:
+  /x:
+    get:
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  state: { type: string, enum: [open] }
+`;
+    const after = before.replace("enum: [open]", "enum: [open, queued]").replace("state: { type: string, enum: [open, queued] }", "state: { type: string, enum: [open, queued] }\n                  note: { type: string }");
+    const result = compareOpenApi(before, after, "api.yaml", "a".repeat(40), "b".repeat(40));
+    expect(result.findings).toEqual(expect.arrayContaining([
+      expect.objectContaining({ ruleId: "OPENAPI-RESPONSE-PROPERTY-ADDED", severity: "LOW", confidence: "PROBABLE" }),
+      expect.objectContaining({ ruleId: "OPENAPI-RESPONSE-ENUM-VALUE-ADDED", severity: "MEDIUM", confidence: "POSSIBLE" })
+    ]));
+    expect(result.findings.some((finding) => finding.severity === "HIGH")).toBe(false);
+  });
+  it("classifies a removed response enum value as a confirmed breaking change", () => {
+    const before = `openapi: 3.1.0
+paths:
+  /x:
+    get:
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { type: object, properties: { state: { type: string, enum: [open, queued] } } }
+`;
+    const after = before.replace("enum: [open, queued]", "enum: [open]");
+    const result = compareOpenApi(before, after, "api.yaml", "a".repeat(40), "b".repeat(40));
+    expect(result.findings).toMatchObject([{ ruleId: "OPENAPI-RESPONSE-ENUM-VALUE-REMOVED", severity: "HIGH", confidence: "CONFIRMED" }]);
+  });
+  it("treats a response field becoming required as a medium caution", () => {
+    const before = `openapi: 3.1.0
+paths:
+  /x:
+    get:
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { type: object, properties: { id: { type: string } } }
+`;
+    const after = before.replace("schema: { type: object, properties: { id: { type: string } } }", "schema: { type: object, properties: { id: { type: string } }, required: [id] }");
+    const result = compareOpenApi(before, after, "api.yaml", "a".repeat(40), "b".repeat(40));
+    expect(result.findings).toMatchObject([{ ruleId: "OPENAPI-RESPONSE-PROPERTY-MADE-REQUIRED", severity: "MEDIUM", confidence: "PROBABLE" }]);
+  });
+  it("detects an operation-level authentication requirement added to an open operation", () => {
+    const before = `openapi: 3.1.0
+paths:
+  /x:
+    get:
+      responses: { '200': { description: ok } }
+`;
+    const after = before.replace("      responses:", "      security: [{ bearerAuth: [] }]\n      responses:");
+    const result = compareOpenApi(before, after, "api.yaml", "a".repeat(40), "b".repeat(40));
+    expect(result.findings).toMatchObject([{ ruleId: "OPENAPI-SECURITY-REQUIREMENT-TIGHTENED", severity: "HIGH", confidence: "CONFIRMED" }]);
+  });
+  it("does not call security stricter when an unauthenticated alternative remains", () => {
+    const before = `openapi: 3.1.0
+paths:
+  /x:
+    get:
+      responses: { '200': { description: ok } }
+`;
+    const after = before.replace("      responses:", "      security: [{}, { bearerAuth: [] }]\n      responses:");
+    const result = compareOpenApi(before, after, "api.yaml", "a".repeat(40), "b".repeat(40));
+    expect(result.findings.some((finding) => finding.ruleId === "OPENAPI-SECURITY-REQUIREMENT-TIGHTENED")).toBe(false);
+  });
   it("marks cyclic and malformed local references unresolved without fetching external references", () => {
     const cyclic = `openapi: 3.1.0
 paths:

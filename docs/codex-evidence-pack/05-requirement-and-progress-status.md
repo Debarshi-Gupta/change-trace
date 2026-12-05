@@ -72,3 +72,7 @@ Acceptance rule from the LLD continuation brief: at least 40 meaningful distinct
 | Latest local Git/cache modifications | No refreshed percentage | Last complete count still 21/65 | Local Git and report-cache features added, but full audit/test rerun was cut off |
 
 Do not average 35, 54 and 40. A future assessment must establish one fixed weighting rubric at FR/P0/P1 level, inspect code, verify acceptance tests, then calculate the new number.
+
+## Latest workspace audit — 6 December 2026
+
+The LLD v1.0 hash matches the required baseline. The current local acceptance ledger reports **24 Pass, 18 Partial, 23 Unverified** (24/65 strict pass, 36.9%). CT-033–035 have direct acceptance tests; the new cases cover optional response additions, enum removal/addition, and operation security tightening. The OpenAPI work does not complete FR-014–016, which remain Partial due to other compatibility rules and source-backed consumer mapping. Other P0/P1 requirements remain as documented in [`implementation-audit.md`](../../implementation-audit.md). FR-033 (P2) and FR-034 (P3) remain Deferred. See [Session Record 05](session-records/05-master-p0-p1-audit-and-openapi-slice.md) for commands and limits.

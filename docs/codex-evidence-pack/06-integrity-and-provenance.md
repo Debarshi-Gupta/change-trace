@@ -44,3 +44,7 @@ and capture the output in a new session record. Do not assume the current local 
 ## 5. Privacy and redaction
 
 No API keys, PATs, OAuth secrets, Cloudflare credentials, personal data or private repository source are included. Local Windows paths are retained only where relevant to explain the recorded workspace context. If future raw transcripts contain secrets or private source, redact before adding them and record that redaction occurred.
+
+## 6. Session Record 05 provenance correction — 6 December 2026
+
+Session Record 05 independently checked the local Git state before editing (HEAD `f29fb711d331b7acace95d364f87d7d781a040f0`, clean) and at the end (same HEAD, dirty unstaged working tree). The exact user prompt was copied verbatim into `prompts/06-master-implementation-prompt.md` and has SHA-256 `D061EC124ADCDD230FFAF119B794892970F1B24A2058909C7A262D1E98B428B3`. The supplied LLD hash was verified as `2F575E4AD54B287B91135D0F74BD48648B1B51A426457018ACD47B678A60A6B4`. The session did not stage, commit, push, deploy or publish.

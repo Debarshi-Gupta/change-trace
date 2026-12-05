@@ -7,7 +7,7 @@ This status reflects the code and validation run in the current working tree. A 
 - Public GitHub repository/PR normalization, metadata resolution, exact immutable base/head SHAs, paginated changed-file metadata, fork head repository selection, and bounded archive retrieval/extraction.
 - Shared Java, TypeScript, TSX, and JavaScript Tree-sitter WASM parsing in browser and Node runtimes. Syntax declarations, imports, selected references, source ranges, parser diagnostics, and parser versions are included in report generation.
 - Deterministic file/declaration graph, unique local TypeScript imports, explicit Java package imports, limited inheritance/implementation links, reverse impact traversal, evidence provenance, and cautious test convention discovery.
-- Bounded OpenAPI same-document comparison for removed response properties, required request properties, response property type/enum changes, and explicit limitations for unresolved external references.
+- Bounded OpenAPI same-document comparison for removed response properties, required request properties, response property type/enum changes, optional response additions, enum additions, operation-level authentication tightening, and explicit limitations for unresolved external references.
 - Versioned Zod report contracts, deterministic JSON/Markdown serialization, risk heuristic, actual snapshot-derived browser worker analysis, labelled offline sample, browser/Node parity fixture, and live report impact/changes/contracts/tests/risk sections.
 - Declarative `.changetrace.yml` Zod validation and JSON Schema, CLI public-PR mode/capabilities/config validation, Node 24 GitHub Action input checks, read-only archive Worker, and CI E2E step.
 
@@ -20,7 +20,7 @@ This status reflects the code and validation run in the current working tree. A 
 | FR-008–009 (P0 Java/TS/JS syntax) | Partial | Grammar parsing, ranges, imports, declarations and dynamic-import uncertainty are tested; extraction and symbol semantics are not full LLD coverage. |
 | FR-010–012 (P0 graph/resolution/impact) | Partial | Provenance-bearing unique import and selected inheritance links plus bounded reverse BFS exist; broad framework/call resolution is deliberately unresolved and more graph boundary cases remain untested. |
 | FR-013 (P0 service/module discovery) | Partial | Maven module nodes and heuristic `services/*`, `apps/*`, and `packages/*` groupings now appear in the graph; explicit config precedence and Compose discovery remain incomplete. |
-| FR-014–016 (P1 OpenAPI and consumer mapping) | Partial | Same-document OpenAPI subset is compared; external/multi-file refs, several compatibility rules, consumer-to-contract mapping, and full security/auth cases remain incomplete. |
+| FR-014–016 (P1 OpenAPI and consumer mapping) | Partial | Same-document OpenAPI subset now reports optional response additions, enum additions/removals, response-field requiredness, and an operation-level tightened security requirement; other compatibility cases, external/multi-file refs and consumer-to-contract mapping remain incomplete. |
 | FR-017–018 (P1 test/verification mapping) | Partial | Convention-based candidate discovery and conservative gaps exist; import-linked JUnit/Vitest and coverage SHA association are incomplete. |
 | FR-019–020 (P1 risk/reports) | Partial | Deterministic heuristic and schema-valid reports exist; full LLD factor table and report golden coverage are incomplete. |
 | FR-021–023 (P0 graph/diff/findings UX) | Partial | Live graph/path data is visible in its own report section; no source diff viewer, complete evidence drawer, or full accessibility/mobile audit. |
@@ -36,17 +36,16 @@ This status reflects the code and validation run in the current working tree. A 
 | FR-033 (P2 optional private GitHub access) | Deferred by LLD | Not in public MVP. |
 | FR-034 (P3 optional runtime evidence) | Deferred by LLD | Not in initial scope. |
 
-## Validation snapshot
+## Validation snapshot — 2026-12-06
 
-- Node `v24.22.1`; pnpm `10.34.9`; no engine override. Java is not required by the selected LLD.
-- `pnpm typecheck`: passed.
-- `pnpm test`: passed, 58 unit tests across workspace packages, including local-Git report and cache-key/fallback tests.
-- `pnpm test:e2e`: passed, 3 Chromium tests including browser cache clear, offline sample, and browser/Node report parity.
-- `pnpm lint`: passed with zero warnings after the local-Git report writer fix.
-- `pnpm typecheck`: passed across workspace packages.
-- `pnpm build`: passed; Wrangler ran only its local `--dry-run` bundling path. Vite reports two upstream `eval` warnings from `web-tree-sitter`.
-- Local CLI smoke: analyzed `HEAD^` to `HEAD`, wrote JSON and Markdown with exact commit SHAs, returned 0, and reported 7 changed files; generated smoke outputs were removed.
-- CLI config-validation and capabilities smoke checks: passed. Live GitHub ingestion, Action execution, security fuzzing, benchmark measurements, and production smoke checks were not run.
+- Node `v24.22.1` (runtime selected from the Codex bundled Node installation); pnpm `10.34.9`. The system-default Node was `v26.14.0` and was not used for project commands. Java is not required by the selected LLD.
+- `pnpm install --frozen-lockfile`: first sandbox attempt failed with an `EPERM` workspace-state symlink error; elevated rerun completed, lockfile was already up to date, exit 0.
+- `pnpm lint`: passed, exit 0, before and after the OpenAPI change.
+- `pnpm typecheck`: passed across workspace packages, exit 0, before and after the OpenAPI change.
+- `pnpm test`: passed after the change, exit 0; 66 tests across workspace packages, including 22 analysis-core tests. Focused analysis-core run also passed all 22 tests.
+- `pnpm test:e2e`: sandbox invocations stalled after Vite started. Elevated `pnpm --filter @changetrace/web exec playwright test --reporter=line --timeout=15000` passed all 3 Chromium tests in 24.3 seconds.
+- `pnpm build`: passed, exit 0. Wrangler used its local `--dry-run` bundling path. Vite reports two upstream `eval` warnings from `web-tree-sitter`.
+- Local CLI smoke, Action metadata/workflow lint, live GitHub ingestion, security fuzzing, benchmark measurements, and production smoke checks were not run in this task.
 
 ## Release and Git state
 

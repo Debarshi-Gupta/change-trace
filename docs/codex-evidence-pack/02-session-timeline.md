@@ -23,3 +23,7 @@ The implementation percentages varied (initial 35%, later 54%, then 40%) because
 ## Source conversation record
 
 The participant supplied the Codex responses and intermediate progress messages in the conversation. The evidence excerpts are preserved under `session-records/`. Their wording is transcribed from those supplied messages, not reconstructed from machine logs.
+
+### Stage 8 — LLD v1.0 audit and OpenAPI slice (6 Dec 2026)
+
+The exact master prompt and hash are in `prompts/06-master-implementation-prompt.md`. The local run re-established starting Git state and the LLD fingerprint, ran pinned workspace commands, added optional-response, enum-addition/removal and operation-security behavior with focused tests, refreshed status docs, and created a prioritized implementation plan. All 66 unit tests, 22 focused analysis-core tests, lint, typecheck, build and all three Chromium E2E tests passed; Playwright required an elevated rerun after sandbox stalls. Live PR, Action parity, fuzzing and benchmarks remain unverified. See [`Session Record 05`](session-records/05-master-p0-p1-audit-and-openapi-slice.md).

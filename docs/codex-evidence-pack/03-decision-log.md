@@ -31,3 +31,7 @@ One earlier continuation prompt incorrectly described an alternate LLD version a
 6. Keep browser, CLI and Action on the same engine/report semantics.
 7. Store no source in browser cache by default; make report caching opt-in.
 8. Separate implementation completion from verified acceptance coverage.
+
+## Session 05 decision
+
+- **OpenAPI compatibility findings:** the LLD classifies optional response additions as compatible/Low, enum additions as Medium/Possible, and tightened authentication as High. An unauthenticated `security` alternative means a caller can still proceed without credentials. The implementation emits a generic enum-addition finding without source values, compares effective document/operation security alternatives, and suppresses a tightening finding if an anonymous alternative remains. Direct cases pass in `packages/analysis-core/src/index.test.ts` (22 core tests). This follows the LLD; no architecture deviation or ADR was needed.
