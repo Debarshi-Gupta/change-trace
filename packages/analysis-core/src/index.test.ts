@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { GraphEdge } from "@changetrace/contracts";
 import { parseSourcesInNode } from "@changetrace/parser-adapters/node";
 import { analyzeSnapshots, calculateRisk, compareOpenApi, traceReverseImpact } from "./index";
-import { buildSourceGraph } from "./source-graph";
+import { buildRepositoryBoundaryGraph, buildSourceGraph } from "./source-graph";
 import { validateChangeTraceConfig } from "./config";
 
 const edge = (id: string, from: string, to: string, confidence: GraphEdge["confidence"] = "CONFIRMED"): GraphEdge => ({ id, from, to, type: "DEPENDS_ON", confidence, detector: "test", ruleVersion: "1", evidence: [] });
@@ -109,6 +109,31 @@ paths:
     expect(result.findings[0]?.ruleId).toBe("OPENAPI-REQUEST-PROPERTY-REQUIRED");
     expect(compareOpenApi(base.replace("#/components/schemas/Order", "https://example.test/order.yaml"), head, "api.yaml", "a".repeat(40), "b".repeat(40)).limitations).toContain("External OpenAPI references are not resolved; affected schema comparisons may be incomplete.");
   });
+  it("marks cyclic and malformed local references unresolved without fetching external references", () => {
+    const cyclic = `openapi: 3.1.0
+paths:
+  /x:
+    get:
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/A' }
+components:
+  schemas:
+    A: { $ref: '#/components/schemas/B' }
+    B: { $ref: '#/components/schemas/A' }
+`;
+    const malformed = cyclic.replace("#/components/schemas/A", "#/components/schemas/~2bad");
+    const external = cyclic.replace("#/components/schemas/A", "https://example.test/schema.json");
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    try {
+      expect(compareOpenApi(cyclic, cyclic, "api.yaml", "a".repeat(40), "b".repeat(40)).limitations.some((item) => item.includes("cyclic local reference"))).toBe(true);
+      expect(compareOpenApi(malformed, malformed, "api.yaml", "a".repeat(40), "b".repeat(40)).limitations.some((item) => item.includes("invalid or missing JSON Pointer"))).toBe(true);
+      compareOpenApi(external, external, "api.yaml", "a".repeat(40), "b".repeat(40));
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally { fetchSpy.mockRestore(); }
+  });
 });
 describe("snapshot report generation", () => {
   it("binds output to actual SHAs and preserves unknown source analysis", () => {
@@ -126,6 +151,23 @@ describe("snapshot report generation", () => {
     expect(result.completeness.status).toBe("INSUFFICIENT");
     expect(result.graph.edges).toHaveLength(0);
     expect(result.findings[0]?.confidence).toBe("UNKNOWN");
+  });
+
+  it("withholds symbol removals when head parsing is incomplete", async () => {
+    const baseSha = "1".repeat(40), headSha = "2".repeat(40), path = "src/Thing.ts";
+    const files = (sha: string, text: string) => [{ path, bytes: new TextEncoder().encode(text), sha256: sha }];
+    const parsedBase = await parseSourcesInNode(files(baseSha, "export function keep() { return 1; }").map(({ path: filePath, bytes }) => ({ path: filePath, bytes })), baseSha);
+    const parsedHead = await parseSourcesInNode(files(headSha, "export function broken( {").map(({ path: filePath, bytes }) => ({ path: filePath, bytes })), headSha);
+    const stats = { compressedBytes: 1, entries: 1, expandedBytes: 1, selectedBytes: 1, selectedFiles: 1 };
+    const pr = { number: 8, title: "Malformed update", state: "open" as const, draft: false, merged: false, htmlUrl: "https://github.com/acme/app/pull/8", baseSha, headSha, baseRef: "main", headRef: "feature", baseRepository: "acme/app", headRepository: "acme/app", isFork: false, updatedAt: "2026-12-05T00:00:00Z" };
+    const report = analyzeSnapshots({
+      repository: { host: "github.com", owner: "acme", name: "app", canonicalUrl: "https://github.com/acme/app" }, pullRequest: pr,
+      changedFiles: [{ filename: path, status: "modified", additions: 1, deletions: 1, changes: 2 }],
+      base: { sha: baseSha, files: files(baseSha, "export function keep() { return 1; }"), skipped: [], stats },
+      head: { sha: headSha, files: files(headSha, "export function broken( {"), skipped: [], stats }, parsedBase, parsedHead
+    });
+    expect(report.changes[0]?.symbolChanges).toEqual([]);
+    expect(report.changes[0]?.limitations).toContain("Symbol mapping was withheld because a required base/head parse was missing or incomplete.");
   });
 
   it("resolves actual TS local imports and traces direct and transitive impact with evidence", async () => {
@@ -173,5 +215,42 @@ describe("snapshot report generation", () => {
     const parsed = await parseSourcesInNode(files, sha);
     const graph = buildSourceGraph([], parsed, new Set());
     expect(graph.edges.filter((item) => item.type === "IMPORTS")).toMatchObject([{ from: "FILE:src/main/java/sample/service/Reader.java", to: "FILE:src/main/java/sample/model/Order.java", confidence: "CONFIRMED" }]);
+  });
+  it("discovers declared Maven modules and labels directory service groupings as heuristic", () => {
+    const sha = "8".repeat(40), bytes = (text: string) => new TextEncoder().encode(text);
+    const files = [
+      { path: "pom.xml", bytes: bytes("<project>\n  <modules>\n    <module>services/orders</module>\n  </modules>\n</project>"), sha256: "1" },
+      { path: "services/orders/src/Order.java", bytes: bytes("class Order {}"), sha256: "2" }
+    ];
+    const graph = buildRepositoryBoundaryGraph({ sha, files }, { sha, files }, new Set(["services/orders/src/Order.java"]));
+    expect(graph.nodes).toContainEqual(expect.objectContaining({ id: "MODULE:services/orders", confidence: "CONFIRMED" }));
+    expect(graph.nodes).toContainEqual(expect.objectContaining({ id: "SERVICE:services/orders", confidence: "PROBABLE" }));
+    expect(graph.edges).toContainEqual(expect.objectContaining({ detector: "maven-pom-modules", type: "CONTAINS", confidence: "CONFIRMED", evidence: [expect.objectContaining({ startLine: 3, evidenceKind: "MANIFEST" })] }));
+    expect(graph.edges.find((edge) => edge.detector === "directory-service-convention")?.limitations).toContain("Directory grouping only; this is not proof of a separately deployable service.");
+  });
+  it("adds a probable local call edge only for a unique lexical target", async () => {
+    const sha = "9".repeat(40), text = (value: string) => new TextEncoder().encode(value);
+    const unique = await parseSourcesInNode([{ path: "src/Worker.java", bytes: text("package app; class Worker { int load() { return 1; } int run() { return load(); } }") }], sha);
+    const uniqueGraph = buildSourceGraph([], unique, new Set());
+    expect(uniqueGraph.edges.filter((item) => item.type === "CALLS")).toMatchObject([{ confidence: "PROBABLE", detector: "tree-sitter-unique-local-call", evidence: [{ evidenceKind: "AST_CALL" }] }]);
+
+    const overloaded = await parseSourcesInNode([{ path: "src/Worker.java", bytes: text("package app; class Worker { int load(int id) { return id; } int load(String id) { return 1; } int run() { return load(getId()); } }") }], sha);
+    expect(buildSourceGraph([], overloaded, new Set()).edges.filter((item) => item.type === "CALLS")).toHaveLength(0);
+  });
+  it("retains base-only import evidence when a consumer removes its import in head", async () => {
+    const baseSha = "e".repeat(40), headSha = "f".repeat(40), text = (value: string) => new TextEncoder().encode(value);
+    const parsedBase = await parseSourcesInNode([
+      { path: "src/model.ts", bytes: text("export const value = 1;") },
+      { path: "src/client.ts", bytes: text("import { value } from './model'; export const result = value;") }
+    ], baseSha);
+    const parsedHead = await parseSourcesInNode([
+      { path: "src/model.ts", bytes: text("export const value = 2;") },
+      { path: "src/client.ts", bytes: text("export const result = 0;") }
+    ], headSha);
+    const graph = buildSourceGraph(parsedBase, parsedHead, new Set(["src/model.ts", "src/client.ts"]));
+    const edge = graph.edges.find((item) => item.type === "IMPORTS");
+    expect(edge?.from).toBe("FILE:src/client.ts");
+    expect(edge?.to).toBe("FILE:src/model.ts");
+    expect(edge?.evidence.map((item) => item.snapshotSha)).toEqual([baseSha]);
   });
 });

@@ -35511,64 +35511,90 @@ function uniqueByKey(items, key) {
 
 // ../packages/analysis-core/src/source-graph.ts
 function buildSourceGraph(base, head, changedPaths) {
-  const sources = /* @__PURE__ */ new Map();
-  for (const source of base) sources.set(source.path, source);
-  for (const source of head) sources.set(source.path, source);
   const nodes = /* @__PURE__ */ new Map(), edges = /* @__PURE__ */ new Map(), evidence = /* @__PURE__ */ new Map();
   const declarationsByPath = /* @__PURE__ */ new Map();
   let unresolvedLocalImports = 0;
-  for (const source of [...sources.values()].sort((a, b) => a.path.localeCompare(b.path))) {
-    const fileId = `FILE:${source.path}`;
-    nodes.set(fileId, { id: fileId, type: "FILE", label: source.path.split("/").at(-1) ?? source.path, path: source.path, changed: changedPaths.has(source.path) });
-    declarationsByPath.set(source.path, source.declarations);
-    for (const declaration of source.declarations) {
-      const nodeId = declarationNodeId(source.path, declaration);
-      nodes.set(nodeId, { id: nodeId, type: declaration.kind, label: declaration.name, path: source.path, changed: changedPaths.has(source.path) });
-      const declarationEvidence = makeEvidence(source, declaration, "AST_DECLARATION");
-      evidence.set(declarationEvidence.evidenceId, declarationEvidence);
-      addEdge(edges, { id: `contains:${fileId}:${nodeId}`, from: fileId, to: nodeId, type: "CONTAINS", confidence: "CONFIRMED", detector: "tree-sitter-declaration", ruleVersion: "1.0", evidence: [declarationEvidence] });
-    }
-  }
-  for (const source of [...sources.values()].sort((a, b) => a.path.localeCompare(b.path))) {
-    for (const item of source.imports) {
-      if (item.dynamic || !item.source) continue;
-      const targets = resolveImport(source, item.source, sources);
-      if (targets.length !== 1) {
-        if (item.source.startsWith(".")) unresolvedLocalImports++;
-        continue;
+  for (const snapshot of [base, head]) {
+    const sources = new Map(snapshot.map((source) => [source.path, source]));
+    for (const source of [...sources.values()].sort((a, b) => a.path.localeCompare(b.path))) {
+      const fileId = `FILE:${source.path}`;
+      nodes.set(fileId, { id: fileId, type: "FILE", label: source.path.split("/").at(-1) ?? source.path, path: source.path, changed: changedPaths.has(source.path) });
+      declarationsByPath.set(source.path, source.declarations);
+      for (const declaration of source.declarations) {
+        const nodeId = declarationNodeId(source.path, declaration);
+        nodes.set(nodeId, { id: nodeId, type: declaration.kind, label: declaration.name, path: source.path, changed: changedPaths.has(source.path) });
+        const item = makeEvidence(source, declaration, "AST_DECLARATION");
+        evidence.set(item.evidenceId, item);
+        addEdge(edges, { id: `contains:${fileId}:${nodeId}`, from: fileId, to: nodeId, type: "CONTAINS", confidence: "CONFIRMED", detector: "tree-sitter-declaration", ruleVersion: "1.0", evidence: [item] });
       }
-      const to = `FILE:${targets[0]}`;
-      const from = `FILE:${source.path}`;
-      const referenceEvidence = { evidenceId: `ev:${source.snapshotSha.slice(0, 12)}:${source.path}:${item.startLine}:${item.startColumn}:import`, snapshotSha: source.snapshotSha, path: source.path, startLine: item.startLine, startColumn: item.startColumn, endLine: item.endLine, endColumn: item.endColumn, evidenceKind: "AST_IMPORT" };
-      evidence.set(referenceEvidence.evidenceId, referenceEvidence);
-      addEdge(edges, { id: `import:${from}->${to}`, from, to, type: "IMPORTS", confidence: "CONFIRMED", detector: "tree-sitter-local-import", ruleVersion: "1.0", evidence: [referenceEvidence] });
     }
-    for (const reference of source.references.filter((item) => item.kind === "EXTENDS" || item.kind === "IMPLEMENTS")) {
-      const simpleName = reference.name.replace(/<.*$/, "").split(".").at(-1) ?? reference.name;
-      const owner = source.declarations.find((item) => item.qualifiedName === reference.ownerQualifiedName && ["CLASS", "INTERFACE", "ENUM", "RECORD"].includes(item.kind));
-      if (!owner) continue;
-      const ownerId = declarationNodeId(source.path, owner);
-      const candidates = /* @__PURE__ */ new Map();
-      const addCandidates = (candidateSource) => {
-        for (const declaration of candidateSource?.declarations ?? []) {
-          if (declaration.name === simpleName && ["CLASS", "INTERFACE", "ENUM", "RECORD"].includes(declaration.kind)) candidates.set(declarationNodeId(candidateSource.path, declaration), { path: candidateSource.path, declaration });
+    for (const source of [...sources.values()].sort((a, b) => a.path.localeCompare(b.path))) {
+      for (const item of source.imports) {
+        if (item.dynamic || !item.source) continue;
+        const targets = resolveImport(source, item.source, sources);
+        if (targets.length !== 1) {
+          if (item.source.startsWith(".")) unresolvedLocalImports++;
+          continue;
         }
-      };
-      const fullyQualified = reference.name.replace(/<.*$/, "");
-      if (fullyQualified.includes(".")) {
-        for (const candidateSource of sources.values()) for (const declaration of candidateSource.declarations) if (declaration.qualifiedName === fullyQualified) candidates.set(declarationNodeId(candidateSource.path, declaration), { path: candidateSource.path, declaration });
-      } else if (source.packageName) {
-        for (const candidateSource of sources.values()) for (const declaration of candidateSource.declarations) if (declaration.qualifiedName === `${source.packageName}.${simpleName}`) candidates.set(declarationNodeId(candidateSource.path, declaration), { path: candidateSource.path, declaration });
+        const from = `FILE:${source.path}`, to = `FILE:${targets[0]}`;
+        const itemEvidence = { evidenceId: `ev:${source.snapshotSha.slice(0, 12)}:${source.path}:${item.startLine}:${item.startColumn}:import`, snapshotSha: source.snapshotSha, path: source.path, startLine: item.startLine, startColumn: item.startColumn, endLine: item.endLine, endColumn: item.endColumn, evidenceKind: "AST_IMPORT" };
+        evidence.set(itemEvidence.evidenceId, itemEvidence);
+        addEdge(edges, { id: `import:${from}->${to}`, from, to, type: "IMPORTS", confidence: "CONFIRMED", detector: "tree-sitter-local-import", ruleVersion: "1.0", evidence: [itemEvidence] });
       }
-      for (const imported of source.imports.filter((item) => !item.dynamic)) {
-        if (!imported.bindings.includes(simpleName)) continue;
-        for (const targetPath of resolveImport(source, imported.source, sources)) addCandidates(sources.get(targetPath));
+      for (const reference of source.references.filter((item) => item.kind === "EXTENDS" || item.kind === "IMPLEMENTS")) {
+        const simpleName = reference.name.replace(/<.*$/, "").split(".").at(-1) ?? reference.name;
+        const owner = source.declarations.find((item) => item.qualifiedName === reference.ownerQualifiedName && ["CLASS", "INTERFACE", "ENUM", "RECORD"].includes(item.kind));
+        if (!owner) continue;
+        const ownerId = declarationNodeId(source.path, owner);
+        const candidates = /* @__PURE__ */ new Map();
+        const addCandidates = (candidateSource) => {
+          for (const declaration of candidateSource?.declarations ?? []) {
+            if (declaration.name === simpleName && ["CLASS", "INTERFACE", "ENUM", "RECORD"].includes(declaration.kind)) candidates.set(declarationNodeId(candidateSource.path, declaration), { path: candidateSource.path, declaration });
+          }
+        };
+        const fullyQualified = reference.name.replace(/<.*$/, "");
+        if (fullyQualified.includes(".")) {
+          for (const candidateSource of sources.values()) for (const declaration of candidateSource.declarations) if (declaration.qualifiedName === fullyQualified) candidates.set(declarationNodeId(candidateSource.path, declaration), { path: candidateSource.path, declaration });
+        } else if (source.packageName) {
+          for (const candidateSource of sources.values()) for (const declaration of candidateSource.declarations) if (declaration.qualifiedName === `${source.packageName}.${simpleName}`) candidates.set(declarationNodeId(candidateSource.path, declaration), { path: candidateSource.path, declaration });
+        }
+        for (const imported of source.imports.filter((candidate) => !candidate.dynamic)) {
+          if (!imported.bindings.includes(simpleName)) continue;
+          for (const targetPath of resolveImport(source, imported.source, sources)) addCandidates(sources.get(targetPath));
+        }
+        if (candidates.size !== 1) continue;
+        const target = [...candidates.values()][0];
+        const itemEvidence = { evidenceId: `ev:${source.snapshotSha.slice(0, 12)}:${source.path}:${reference.startLine}:${reference.startColumn}:${reference.kind.toLowerCase()}`, snapshotSha: source.snapshotSha, path: source.path, startLine: reference.startLine, startColumn: reference.startColumn, endLine: reference.endLine, endColumn: reference.endColumn, evidenceKind: "AST_DECLARATION" };
+        evidence.set(itemEvidence.evidenceId, itemEvidence);
+        addEdge(edges, { id: `${reference.kind.toLowerCase()}:${ownerId}->${declarationNodeId(target.path, target.declaration)}`, from: ownerId, to: declarationNodeId(target.path, target.declaration), type: reference.kind, confidence: "CONFIRMED", detector: "tree-sitter-inheritance-resolution", ruleVersion: "1.0", evidence: [itemEvidence] });
       }
-      if (candidates.size !== 1) continue;
-      const target = [...candidates.values()][0];
-      const referenceEvidence = { evidenceId: `ev:${source.snapshotSha.slice(0, 12)}:${source.path}:${reference.startLine}:${reference.startColumn}:${reference.kind.toLowerCase()}`, snapshotSha: source.snapshotSha, path: source.path, startLine: reference.startLine, startColumn: reference.startColumn, endLine: reference.endLine, endColumn: reference.endColumn, evidenceKind: "AST_DECLARATION" };
-      evidence.set(referenceEvidence.evidenceId, referenceEvidence);
-      addEdge(edges, { id: `${reference.kind.toLowerCase()}:${ownerId}->${declarationNodeId(target.path, target.declaration)}`, from: ownerId, to: declarationNodeId(target.path, target.declaration), type: reference.kind, confidence: "CONFIRMED", detector: "tree-sitter-inheritance-resolution", ruleVersion: "1.0", evidence: [referenceEvidence] });
+      for (const reference of source.references.filter((item) => item.kind === "CALLS")) {
+        if (reference.receiver && !["this", "super"].includes(reference.receiver)) continue;
+        const callableKinds = /* @__PURE__ */ new Set(["METHOD", "FUNCTION", "CONSTRUCTOR"]);
+        const enclosing = source.declarations.filter((item) => callableKinds.has(item.kind) && item.startLine <= reference.startLine && item.endLine >= reference.endLine && (!reference.ownerQualifiedName || item.qualifiedName === reference.ownerQualifiedName || item.qualifiedName.startsWith(`${reference.ownerQualifiedName}.`) || reference.ownerQualifiedName.startsWith(`${item.qualifiedName}.`))).sort((a, b) => a.endLine - a.startLine - (b.endLine - b.startLine) || a.id.localeCompare(b.id));
+        const caller = enclosing[0];
+        if (!caller) continue;
+        const parentScope = caller.qualifiedName.includes(".") ? caller.qualifiedName.slice(0, caller.qualifiedName.lastIndexOf(".")) : "";
+        const imported = source.language === "java" ? [] : source.imports.filter((item) => !item.dynamic && item.bindings.includes(reference.name));
+        const candidates = /* @__PURE__ */ new Map();
+        if (imported.length) {
+          for (const binding of imported) for (const targetPath of resolveImport(source, binding.source, sources)) {
+            for (const declaration of sources.get(targetPath)?.declarations ?? []) if (declaration.name === reference.name && declaration.exported && callableKinds.has(declaration.kind)) candidates.set(declarationNodeId(targetPath, declaration), { path: targetPath, declaration });
+          }
+        } else {
+          for (const declaration of source.declarations) {
+            if (declaration.name !== reference.name || !callableKinds.has(declaration.kind)) continue;
+            const declarationScope = declaration.qualifiedName.includes(".") ? declaration.qualifiedName.slice(0, declaration.qualifiedName.lastIndexOf(".")) : "";
+            if (declaration.id === caller.id || declarationScope === parentScope) candidates.set(declarationNodeId(source.path, declaration), { path: source.path, declaration });
+          }
+        }
+        if (candidates.size !== 1) continue;
+        const target = [...candidates.values()][0];
+        const callerId = declarationNodeId(source.path, caller), targetId = declarationNodeId(target.path, target.declaration);
+        const itemEvidence = { evidenceId: `ev:${source.snapshotSha.slice(0, 12)}:${source.path}:${reference.startLine}:${reference.startColumn}:call`, snapshotSha: source.snapshotSha, path: source.path, startLine: reference.startLine, startColumn: reference.startColumn, endLine: reference.endLine, endColumn: reference.endColumn, evidenceKind: "AST_CALL" };
+        evidence.set(itemEvidence.evidenceId, itemEvidence);
+        addEdge(edges, { id: `call:${callerId}->${targetId}`, from: callerId, to: targetId, type: "CALLS", confidence: "PROBABLE", detector: "tree-sitter-unique-local-call", ruleVersion: "1.0", evidence: [itemEvidence], limitations: ["Unique lexical name match only; overload, dynamic dispatch, and runtime resolution are not established."] });
+      }
     }
   }
   return { nodes: [...nodes.values()].sort((a, b) => a.id.localeCompare(b.id)), edges: [...edges.values()].sort((a, b) => a.id.localeCompare(b.id)), evidence: [...evidence.values()].sort((a, b) => a.evidenceId.localeCompare(b.evidenceId)), declarationsByPath, unresolvedLocalImports };
@@ -35576,6 +35602,61 @@ function buildSourceGraph(base, head, changedPaths) {
 function declarationNodeId(path, declaration) {
   const signature = declaration.signature ? `(${declaration.signature})` : "";
   return `${declaration.kind}:${path}#${declaration.qualifiedName}${signature}`;
+}
+function buildRepositoryBoundaryGraph(base, head, changedPaths) {
+  const nodes = /* @__PURE__ */ new Map(), edges = /* @__PURE__ */ new Map(), evidence = /* @__PURE__ */ new Map();
+  for (const snapshot of [base, head]) {
+    const files = [...snapshot.files].sort((a, b) => a.path.localeCompare(b.path));
+    for (const file of files) {
+      nodes.set(`FILE:${file.path}`, { id: `FILE:${file.path}`, type: "FILE", label: file.path.split("/").at(-1) ?? file.path, path: file.path, changed: changedPaths.has(file.path) });
+      const parts2 = file.path.split("/");
+      if (["services", "apps", "packages"].includes(parts2[0] ?? "") && parts2.length > 2) {
+        const directory = parts2.slice(0, 2).join("/"), serviceId = `SERVICE:${directory}`;
+        nodes.set(serviceId, { id: serviceId, type: "SERVICE", label: parts2[1], path: directory, confidence: "PROBABLE" });
+        const item = makeFileEvidence(snapshot.sha, file.path, "HEURISTIC", `service:${directory}`);
+        evidence.set(item.evidenceId, item);
+        addEdge(edges, { id: `service-contains:${serviceId}->FILE:${file.path}`, from: serviceId, to: `FILE:${file.path}`, type: "CONTAINS", confidence: "PROBABLE", detector: "directory-service-convention", ruleVersion: "1.0", evidence: [item], limitations: ["Directory grouping only; this is not proof of a separately deployable service."] });
+      }
+      if (!file.path.endsWith("pom.xml") || file.bytes.byteLength > 1024 * 1024) continue;
+      const text = new TextDecoder("utf-8", { fatal: false }).decode(file.bytes);
+      const parent = file.path.includes("/") ? file.path.slice(0, file.path.lastIndexOf("/")) : "";
+      const rootId = `MODULE:${parent || "."}`;
+      const moduleMatches = [...text.matchAll(/<module>\s*([^<]+?)\s*<\/module>/g)];
+      if (!moduleMatches.length) continue;
+      nodes.set(rootId, { id: rootId, type: "MODULE", label: parent.split("/").at(-1) || "root", path: parent || ".", confidence: "CONFIRMED" });
+      for (const match of moduleMatches) {
+        const raw = match[1].trim().replaceAll("\\", "/");
+        const target = normalizeRepositoryPath(parent ? `${parent}/${raw}` : raw);
+        if (!target) continue;
+        const targetId = `MODULE:${target}`;
+        nodes.set(targetId, { id: targetId, type: "MODULE", label: target.split("/").at(-1), path: target, confidence: "CONFIRMED" });
+        const offset = match.index ?? 0;
+        const line = text.slice(0, offset).split("\n").length;
+        const item = { evidenceId: `ev:${snapshot.sha.slice(0, 12)}:${file.path}:${line}:maven-module`, snapshotSha: snapshot.sha, path: file.path, startLine: line, evidenceKind: "MANIFEST" };
+        evidence.set(item.evidenceId, item);
+        addEdge(edges, { id: `module-contains:${rootId}->${targetId}`, from: rootId, to: targetId, type: "CONTAINS", confidence: "CONFIRMED", detector: "maven-pom-modules", ruleVersion: "1.0", evidence: [item] });
+        for (const child of files.filter((candidate) => candidate.path.startsWith(`${target}/`))) {
+          nodes.set(`FILE:${child.path}`, { id: `FILE:${child.path}`, type: "FILE", label: child.path.split("/").at(-1) ?? child.path, path: child.path, changed: changedPaths.has(child.path) });
+          addEdge(edges, { id: `module-file:${targetId}->FILE:${child.path}`, from: targetId, to: `FILE:${child.path}`, type: "CONTAINS", confidence: "CONFIRMED", detector: "maven-module-root", ruleVersion: "1.0", evidence: [item] });
+        }
+      }
+    }
+  }
+  return { nodes: [...nodes.values()].sort((a, b) => a.id.localeCompare(b.id)), edges: [...edges.values()].sort((a, b) => a.id.localeCompare(b.id)), evidence: [...evidence.values()].sort((a, b) => a.evidenceId.localeCompare(b.evidenceId)) };
+}
+function normalizeRepositoryPath(path) {
+  const parts2 = [];
+  for (const part of path.split("/")) {
+    if (!part || part === ".") continue;
+    if (part === "..") {
+      if (!parts2.length) return void 0;
+      parts2.pop();
+    } else parts2.push(part);
+  }
+  return parts2.length && parts2.every((part) => part !== "..") ? parts2.join("/") : void 0;
+}
+function makeFileEvidence(sha, path, kind, key) {
+  return { evidenceId: `ev:${sha.slice(0, 12)}:${path}:${key}`, snapshotSha: sha, path, evidenceKind: kind };
 }
 function resolveImport(source, specifier, sources) {
   if (source.language === "java") {
@@ -35759,8 +35840,8 @@ function mediaSchema(value) {
 function compareRequiredRequest(route, operation, before, after, path, baseRoot, headRoot, baseSha, headSha, findings, limitations) {
   if (!before || !after) return;
   const beforeProps = schemaProperties(before, baseRoot), afterProps = schemaProperties(after, headRoot);
-  if (beforeProps.external || afterProps.external) {
-    limitations.push(`Unresolved request schema reference in ${operation}.`);
+  if (beforeProps.problem || afterProps.problem) {
+    limitations.push(`Unresolved request schema reference in ${operation}: ${beforeProps.problem ?? afterProps.problem}.`);
     return;
   }
   const oldRequired = new Set(asArray(asObject(beforeProps.schema).required).filter(isString));
@@ -35771,8 +35852,8 @@ function compareRequiredRequest(route, operation, before, after, path, baseRoot,
 }
 function compareResponseSchema(before, after, operation, prefix, path, baseRoot, headRoot, baseSha, headSha, findings, limitations, visited) {
   const beforeResult = schemaProperties(before, baseRoot), afterResult = schemaProperties(after, headRoot);
-  if (beforeResult.external || afterResult.external) {
-    limitations.push(`Unresolved response schema reference in ${operation} (${prefix}).`);
+  if (beforeResult.problem || afterResult.problem) {
+    limitations.push(`Unresolved response schema reference in ${operation} (${prefix}): ${beforeResult.problem ?? afterResult.problem}.`);
     return;
   }
   const beforeSchema = asObject(beforeResult.schema), afterSchema = asObject(afterResult.schema);
@@ -35782,7 +35863,12 @@ function compareResponseSchema(before, after, operation, prefix, path, baseRoot,
       findings.push(makeOpenApiFinding("OPENAPI-RESPONSE-PROPERTY-REMOVED", "HIGH", "CONFIRMED", operation, `${prefix}.${name2}`, path, baseSha, headSha, `${prefix}:${name2}`));
       continue;
     }
-    const oldProperty = dereference(beforeProperties[name2], baseRoot), newProperty = dereference(afterProperties[name2], headRoot);
+    const oldResult = resolveLocalReference(beforeProperties[name2], baseRoot), newResult = resolveLocalReference(afterProperties[name2], headRoot);
+    if (oldResult.problem || newResult.problem) {
+      limitations.push(`Unresolved response property reference in ${operation} (${prefix}.${name2}): ${oldResult.problem ?? newResult.problem}.`);
+      continue;
+    }
+    const oldProperty = oldResult.schema, newProperty = newResult.schema;
     const oldType = schemaType(oldProperty), newType = schemaType(newProperty);
     if (oldType && newType && oldType !== newType) findings.push(makeOpenApiFinding("OPENAPI-RESPONSE-PROPERTY-TYPE-CHANGED", "HIGH", "CONFIRMED", operation, `${prefix}.${name2} (${oldType} \u2192 ${newType})`, path, baseSha, headSha, `${prefix}:${name2}:type`));
     const oldEnum = asArray(asObject(oldProperty).enum), newEnum = asArray(asObject(newProperty).enum);
@@ -35798,19 +35884,34 @@ function compareResponseSchema(before, after, operation, prefix, path, baseRoot,
   }
 }
 function schemaProperties(value, root) {
-  const schema = asObject(value), ref = schema.$ref;
-  if (typeof ref !== "string") return { schema, external: false };
-  if (!ref.startsWith("#/")) return { schema: void 0, external: true };
-  return { schema: resolvePointer(root, ref), external: false };
+  return resolveLocalReference(value, root);
+}
+function resolveLocalReference(value, root) {
+  let schema = value;
+  const seen = /* @__PURE__ */ new Set();
+  for (let depth = 0; depth < 32; depth++) {
+    const ref = asObject(schema).$ref;
+    if (typeof ref !== "string") return { schema };
+    if (!ref.startsWith("#")) return { schema: void 0, problem: "external references are blocked" };
+    if (seen.has(ref)) return { schema: void 0, problem: "cyclic local reference" };
+    seen.add(ref);
+    const target = resolvePointer(root, ref);
+    if (!target.found) return { schema: void 0, problem: "invalid or missing JSON Pointer" };
+    schema = target.value;
+  }
+  return { schema: void 0, problem: "local reference depth limit exceeded" };
 }
 function resolvePointer(root, ref) {
+  if (ref === "#") return { found: true, value: root };
+  if (!ref.startsWith("#/")) return { found: false };
   let current = root;
-  for (const part of ref.slice(2).split("/").map((segment) => segment.replace(/~1/g, "/").replace(/~0/g, "~"))) current = asObject(current)[part];
-  return current;
-}
-function dereference(value, root) {
-  const ref = asObject(value).$ref;
-  return typeof ref === "string" && ref.startsWith("#/") ? resolvePointer(root, ref) : value;
+  const segments = ref.slice(2).split("/");
+  if (segments.some((segment) => /~(?![01])/.test(segment))) return { found: false };
+  for (const part of segments.map((segment) => segment.replace(/~1/g, "/").replace(/~0/g, "~"))) {
+    if (!current || typeof current !== "object" || !(part in current)) return { found: false };
+    current = current[part];
+  }
+  return { found: true, value: current };
 }
 function schemaType(value) {
   const schema = asObject(value);
@@ -35862,8 +35963,15 @@ function analyzeSnapshots(input) {
   for (const change of changes) {
     const path = change.newPath ?? change.oldPath;
     if (!path || classifyChangePath(path) !== "SOURCE") continue;
-    const previous = change.oldPath ? parsedBaseByPath.get(change.oldPath)?.declarations ?? [] : parsedBaseByPath.get(path)?.declarations ?? [];
-    const current = change.newPath ? parsedHeadByPath.get(change.newPath)?.declarations ?? [] : parsedHeadByPath.get(path)?.declarations ?? [];
+    const beforeParsed = parsedBaseByPath.get(change.oldPath ?? path);
+    const afterParsed = parsedHeadByPath.get(change.newPath ?? path);
+    const beforeRequired = change.status !== "ADDED", afterRequired = change.status !== "DELETED";
+    if (beforeRequired && (!beforeParsed || beforeParsed.diagnostics.length > 0) || afterRequired && (!afterParsed || afterParsed.diagnostics.length > 0)) {
+      change.limitations = [...change.limitations, "Symbol mapping was withheld because a required base/head parse was missing or incomplete."];
+      continue;
+    }
+    const previous = beforeRequired ? beforeParsed?.declarations ?? [] : [];
+    const current = afterRequired ? afterParsed?.declarations ?? [] : [];
     change.symbolChanges = compareParsedDeclarations(previous, current);
   }
   const evidence = [];
@@ -35884,8 +35992,10 @@ function analyzeSnapshots(input) {
   const changedSourcePaths = [...changedPaths].filter((path) => classifyChangePath(path) === "SOURCE");
   const candidateTests = discoverConventionTests(changedSourcePaths, input.head.files, input.head.sha, evidence);
   const sourceGraph = buildSourceGraph(parsedBase, parsedHead, changedPaths);
+  const boundaryGraph = buildRepositoryBoundaryGraph(input.base, input.head, changedPaths);
   evidence.push(...sourceGraph.evidence);
-  const graphNodeById = new Map(sourceGraph.nodes.map((node) => [node.id, node]));
+  evidence.push(...boundaryGraph.evidence);
+  const graphNodeById = new Map([...sourceGraph.nodes, ...boundaryGraph.nodes].map((node) => [node.id, node]));
   const testEdges = [];
   for (const candidate of candidateTests) {
     const testNodeId = `TEST:${candidate.path}`;
@@ -35903,7 +36013,7 @@ function analyzeSnapshots(input) {
   }
   const graphNodes = [...graphNodeById.values()].sort((a, b) => a.id.localeCompare(b.id));
   const impactPaths = traceReverseImpact(changes.map((change) => `FILE:${change.newPath ?? change.oldPath}`), sourceGraph.edges, { maxDepth: input.maxImpactDepth ?? 5, includePossible: true });
-  const graphEdges = [...sourceGraph.edges, ...testEdges].sort((a, b) => a.id.localeCompare(b.id));
+  const graphEdges = [...sourceGraph.edges, ...boundaryGraph.edges, ...testEdges].sort((a, b) => a.id.localeCompare(b.id));
   const dependencyPaths = impactPaths.filter((path) => !path.edgeIds.some((edgeId) => graphEdges.find((edge) => edge.id === edgeId)?.type === "TESTS"));
   const impactedNodeIds = [...new Set(impactPaths.map((path) => path.impactedNodeId))].sort();
   const findings = contractFindings.map((finding) => ({

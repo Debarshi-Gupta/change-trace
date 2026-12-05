@@ -1,6 +1,6 @@
 import { AnalysisReportSchema, type AnalysisReport, type Confidence, type EvidenceRef, type FileChange, type GraphEdge, type ImpactPath, type PullRequestMeta, type RepositoryRef } from "@changetrace/contracts";
 import { TREE_SITTER_GRAMMAR_VERSIONS, TREE_SITTER_RUNTIME_VERSION, type ParsedDeclaration, type ParsedSourceFile } from "@changetrace/parser-adapters";
-import { buildSourceGraph } from "./source-graph.js";
+import { buildRepositoryBoundaryGraph, buildSourceGraph } from "./source-graph.js";
 import { parseDocument } from "yaml";
 export { ChangeTraceConfigSchema, validateChangeTraceConfig, type ChangeTraceConfig, type ConfigValidation } from "./config.js";
 
@@ -131,7 +131,7 @@ function mediaSchema(value: unknown): unknown {
 function compareRequiredRequest(route: string, operation: string, before: unknown, after: unknown, path: string, baseRoot: JsonObject, headRoot: JsonObject, baseSha: string, headSha: string, findings: OpenApiFinding[], limitations: string[]): void {
   if (!before || !after) return;
   const beforeProps = schemaProperties(before, baseRoot), afterProps = schemaProperties(after, headRoot);
-  if (beforeProps.external || afterProps.external) { limitations.push(`Unresolved request schema reference in ${operation}.`); return; }
+  if (beforeProps.problem || afterProps.problem) { limitations.push(`Unresolved request schema reference in ${operation}: ${beforeProps.problem ?? afterProps.problem}.`); return; }
   const oldRequired = new Set(asArray(asObject(beforeProps.schema).required).filter(isString));
   const newRequired = new Set(asArray(asObject(afterProps.schema).required).filter(isString));
   for (const property of [...newRequired].filter((name) => !oldRequired.has(name)).sort()) {
@@ -140,7 +140,7 @@ function compareRequiredRequest(route: string, operation: string, before: unknow
 }
 function compareResponseSchema(before: unknown, after: unknown, operation: string, prefix: string, path: string, baseRoot: JsonObject, headRoot: JsonObject, baseSha: string, headSha: string, findings: OpenApiFinding[], limitations: string[], visited: Set<string>): void {
   const beforeResult = schemaProperties(before, baseRoot), afterResult = schemaProperties(after, headRoot);
-  if (beforeResult.external || afterResult.external) { limitations.push(`Unresolved response schema reference in ${operation} (${prefix}).`); return; }
+  if (beforeResult.problem || afterResult.problem) { limitations.push(`Unresolved response schema reference in ${operation} (${prefix}): ${beforeResult.problem ?? afterResult.problem}.`); return; }
   const beforeSchema = asObject(beforeResult.schema), afterSchema = asObject(afterResult.schema);
   const beforeProperties = asObject(beforeSchema.properties), afterProperties = asObject(afterSchema.properties);
   for (const name of Object.keys(beforeProperties).sort()) {
@@ -148,7 +148,9 @@ function compareResponseSchema(before: unknown, after: unknown, operation: strin
       findings.push(makeOpenApiFinding("OPENAPI-RESPONSE-PROPERTY-REMOVED", "HIGH", "CONFIRMED", operation, `${prefix}.${name}`, path, baseSha, headSha, `${prefix}:${name}`));
       continue;
     }
-    const oldProperty = dereference(beforeProperties[name], baseRoot), newProperty = dereference(afterProperties[name], headRoot);
+    const oldResult = resolveLocalReference(beforeProperties[name], baseRoot), newResult = resolveLocalReference(afterProperties[name], headRoot);
+    if (oldResult.problem || newResult.problem) { limitations.push(`Unresolved response property reference in ${operation} (${prefix}.${name}): ${oldResult.problem ?? newResult.problem}.`); continue; }
+    const oldProperty = oldResult.schema, newProperty = newResult.schema;
     const oldType = schemaType(oldProperty), newType = schemaType(newProperty);
     if (oldType && newType && oldType !== newType) findings.push(makeOpenApiFinding("OPENAPI-RESPONSE-PROPERTY-TYPE-CHANGED", "HIGH", "CONFIRMED", operation, `${prefix}.${name} (${oldType} → ${newType})`, path, baseSha, headSha, `${prefix}:${name}:type`));
     const oldEnum = asArray(asObject(oldProperty).enum), newEnum = asArray(asObject(newProperty).enum);
@@ -160,18 +162,34 @@ function compareResponseSchema(before: unknown, after: unknown, operation: strin
     if (!visited.has(pair)) { visited.add(pair); compareResponseSchema(beforeItems, afterItems, operation, `${prefix}[]`, path, baseRoot, headRoot, baseSha, headSha, findings, limitations, visited); }
   }
 }
-function schemaProperties(value: unknown, root: JsonObject): { schema: unknown; external: boolean } {
-  const schema = asObject(value), ref = schema.$ref;
-  if (typeof ref !== "string") return { schema, external: false };
-  if (!ref.startsWith("#/")) return { schema: undefined, external: true };
-  return { schema: resolvePointer(root, ref), external: false };
+function schemaProperties(value: unknown, root: JsonObject): { schema: unknown; problem?: string } { return resolveLocalReference(value, root); }
+function resolveLocalReference(value: unknown, root: JsonObject): { schema: unknown; problem?: string } {
+  let schema: unknown = value;
+  const seen = new Set<string>();
+  for (let depth = 0; depth < 32; depth++) {
+    const ref = asObject(schema).$ref;
+    if (typeof ref !== "string") return { schema };
+    if (!ref.startsWith("#")) return { schema: undefined, problem: "external references are blocked" };
+    if (seen.has(ref)) return { schema: undefined, problem: "cyclic local reference" };
+    seen.add(ref);
+    const target = resolvePointer(root, ref);
+    if (!target.found) return { schema: undefined, problem: "invalid or missing JSON Pointer" };
+    schema = target.value;
+  }
+  return { schema: undefined, problem: "local reference depth limit exceeded" };
 }
-function resolvePointer(root: JsonObject, ref: string): unknown {
+function resolvePointer(root: JsonObject, ref: string): { found: boolean; value?: unknown } {
+  if (ref === "#") return { found: true, value: root };
+  if (!ref.startsWith("#/")) return { found: false };
   let current: unknown = root;
-  for (const part of ref.slice(2).split("/").map((segment) => segment.replace(/~1/g, "/").replace(/~0/g, "~"))) current = asObject(current)[part];
-  return current;
+  const segments = ref.slice(2).split("/");
+  if (segments.some((segment) => /~(?![01])/.test(segment))) return { found: false };
+  for (const part of segments.map((segment) => segment.replace(/~1/g, "/").replace(/~0/g, "~"))) {
+    if (!current || typeof current !== "object" || !(part in current)) return { found: false };
+    current = (current as JsonObject)[part];
+  }
+  return { found: true, value: current };
 }
-function dereference(value: unknown, root: JsonObject): unknown { const ref = asObject(value).$ref; return typeof ref === "string" && ref.startsWith("#/") ? resolvePointer(root, ref) : value; }
 function schemaType(value: unknown): string | undefined { const schema = asObject(value); return typeof schema.type === "string" ? schema.type : undefined; }
 function asArray(value: unknown): unknown[] { return Array.isArray(value) ? value : []; }
 function isString(value: unknown): value is string { return typeof value === "string"; }
@@ -216,8 +234,15 @@ export function analyzeSnapshots(input: SnapshotAnalysisInput): AnalysisReport {
   for (const change of changes) {
     const path = change.newPath ?? change.oldPath;
     if (!path || classifyChangePath(path) !== "SOURCE") continue;
-    const previous = change.oldPath ? parsedBaseByPath.get(change.oldPath)?.declarations ?? [] : parsedBaseByPath.get(path)?.declarations ?? [];
-    const current = change.newPath ? parsedHeadByPath.get(change.newPath)?.declarations ?? [] : parsedHeadByPath.get(path)?.declarations ?? [];
+    const beforeParsed = parsedBaseByPath.get(change.oldPath ?? path);
+    const afterParsed = parsedHeadByPath.get(change.newPath ?? path);
+    const beforeRequired = change.status !== "ADDED", afterRequired = change.status !== "DELETED";
+    if ((beforeRequired && (!beforeParsed || beforeParsed.diagnostics.length > 0)) || (afterRequired && (!afterParsed || afterParsed.diagnostics.length > 0))) {
+      change.limitations = [...change.limitations, "Symbol mapping was withheld because a required base/head parse was missing or incomplete."];
+      continue;
+    }
+    const previous = beforeRequired ? beforeParsed?.declarations ?? [] : [];
+    const current = afterRequired ? afterParsed?.declarations ?? [] : [];
     change.symbolChanges = compareParsedDeclarations(previous, current);
   }
   const evidence: EvidenceRef[] = [];
@@ -238,8 +263,10 @@ export function analyzeSnapshots(input: SnapshotAnalysisInput): AnalysisReport {
   const changedSourcePaths = [...changedPaths].filter((path) => classifyChangePath(path) === "SOURCE");
   const candidateTests = discoverConventionTests(changedSourcePaths, input.head.files, input.head.sha, evidence);
   const sourceGraph = buildSourceGraph(parsedBase, parsedHead, changedPaths);
+  const boundaryGraph = buildRepositoryBoundaryGraph(input.base, input.head, changedPaths);
   evidence.push(...sourceGraph.evidence);
-  const graphNodeById = new Map(sourceGraph.nodes.map((node) => [node.id, node]));
+  evidence.push(...boundaryGraph.evidence);
+  const graphNodeById = new Map([...sourceGraph.nodes, ...boundaryGraph.nodes].map((node) => [node.id, node]));
   const testEdges: GraphEdge[] = [];
   for (const candidate of candidateTests) {
     const testNodeId = `TEST:${candidate.path}`;
@@ -257,7 +284,7 @@ export function analyzeSnapshots(input: SnapshotAnalysisInput): AnalysisReport {
   }
   const graphNodes = [...graphNodeById.values()].sort((a, b) => a.id.localeCompare(b.id));
   const impactPaths = traceReverseImpact(changes.map((change) => `FILE:${change.newPath ?? change.oldPath}`), sourceGraph.edges, { maxDepth: input.maxImpactDepth ?? 5, includePossible: true });
-  const graphEdges = [...sourceGraph.edges, ...testEdges].sort((a, b) => a.id.localeCompare(b.id));
+  const graphEdges = [...sourceGraph.edges, ...boundaryGraph.edges, ...testEdges].sort((a, b) => a.id.localeCompare(b.id));
   const dependencyPaths = impactPaths.filter((path) => !path.edgeIds.some((edgeId) => graphEdges.find((edge) => edge.id === edgeId)?.type === "TESTS"));
   const impactedNodeIds = [...new Set(impactPaths.map((path) => path.impactedNodeId))].sort();
   const findings: AnalysisReport["findings"] = contractFindings.map((finding) => ({
