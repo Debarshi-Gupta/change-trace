@@ -7,8 +7,9 @@ ChangeTrace analyzes a public GitHub pull request from its recorded base and hea
 - **Syntax:** Tree-sitter WASM grammars for Java, TypeScript, TSX, and JavaScript. Parsing is syntactic and bounded; it does not provide compiler classpaths, complete overload/type resolution, framework DI, reflection, or runtime behavior.
 - **Graph:** unique local imports, selected inheritance/implementation links, unique local call candidates, explicit Maven module declarations, and heuristic directory groupings. Each relationship exposes evidence, detector, rule version, and confidence. Directory grouping is not proof of a deployable service.
 - **Contracts:** a bounded OpenAPI 3.0/3.1 subset. External references are never fetched; malformed, cyclic, and unresolved references are disclosed. This is not a complete OpenAPI compatibility checker.
+- **Browser cache:** opt-in report-only IndexedDB storage, keyed by repository, PR, immutable SHAs, default configuration, schema, engine and grammar versions. It expires after seven days, retains at most ten reports/100 MiB, and can be disabled or cleared from the start screen. Source archives and source text are not stored.
 - **Web:** a labelled offline synthetic report and a separate public PR analysis path. Live analysis requires `VITE_ARCHIVE_PROXY_URL` and processes snapshots in a Web Worker. The report UI displays graph paths and evidence from the report. The live flow has not been verified against an external PR in this workspace.
-- **CLI and Action:** public GitHub PR CLI mode, config validation, capabilities command, Node 24 Action input/output wrapper, and local archive/worker build preparation. Local Git base/head CLI analysis and end-to-end Action parity are not implemented.
+- **CLI and Action:** public GitHub PR and local immutable Git base/head CLI modes, config validation, capabilities command, Node 24 Action input/output wrapper, and local archive/worker build preparation. The local mode reads Git trees and blobs without checkout, filters, or user repository commands. End-to-end Action parity remains unverified.
 
 See [implementation status](docs/implementation-status.md) and the [acceptance audit](docs/implementation-audit.md) for requirement-level validation and remaining gaps.
 
@@ -47,7 +48,13 @@ Public PR analysis:
 node packages/cli/dist/changetrace.cjs analyze --repo https://github.com/owner/repo --pr 142 --format json,md --out ./changetrace-report
 ```
 
-Local Git base/head mode is specified in the LLD but is not yet implemented. The CLI discovers candidate tests only; it never runs them.
+Local Git base/head mode reads commits without modifying the worktree or index. The worktree is excluded. The CLI discovers candidate tests only; it never runs them.
+
+```sh
+node packages/cli/dist/changetrace.cjs analyze --local . --base origin/main --head HEAD --format json,md --out ./changetrace-local-report
+```
+
+The local report labels its repository as local and records that only immutable Git objects were analyzed. It skips symlinks and submodules, and applies file, count, and selected-byte limits. CLI cache controls and full flag/config parity remain incomplete. Reports are created without overwriting existing output files; choose a new `--out` prefix to write again.
 
 ## GitHub Action
 

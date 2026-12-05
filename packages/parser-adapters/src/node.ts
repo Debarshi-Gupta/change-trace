@@ -19,10 +19,11 @@ export async function parseSourceInNode(source: string, path: string, snapshotSh
   return parseSourceFile(source, path, snapshotSha, language, grammar);
 }
 
-export async function parseSourcesInNode(files: readonly { path: string; bytes: Uint8Array }[], snapshotSha: string, maxFiles = 1_500): Promise<ParsedSourceFile[]> {
+export async function parseSourcesInNode(files: readonly { path: string; bytes: Uint8Array }[], snapshotSha: string, maxFiles = 1_500, signal?: AbortSignal): Promise<ParsedSourceFile[]> {
   const selected = files.filter((file) => detectLanguage(file.path)).sort((a, b) => a.path.localeCompare(b.path)).slice(0, maxFiles);
   const parsed: ParsedSourceFile[] = [];
   for (const file of selected) {
+    if (signal?.aborted) throw Object.assign(new Error("Analysis was cancelled."), { code: "CANCELLED" });
     const language = detectLanguage(file.path)!;
     try { parsed.push(await parseSourceInNode(new TextDecoder("utf-8", { fatal: true }).decode(file.bytes), file.path, snapshotSha, language)); }
     catch { parsed.push(unreadableSource(file.path, snapshotSha, language)); }

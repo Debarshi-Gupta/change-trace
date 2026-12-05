@@ -31144,7 +31144,7 @@ var NEVER = INVALID;
 // ../packages/contracts/src/index.ts
 var ConfidenceSchema = external_exports.enum(["CONFIRMED", "PROBABLE", "POSSIBLE", "UNKNOWN"]);
 var RepositoryRefSchema = external_exports.object({
-  host: external_exports.literal("github.com"),
+  host: external_exports.enum(["github.com", "local"]),
   owner: external_exports.string().min(1),
   name: external_exports.string().min(1),
   canonicalUrl: external_exports.string().url()
@@ -31187,7 +31187,7 @@ var AnalysisReportSchema = external_exports.object({
   reportId: external_exports.string(),
   generatedAt: external_exports.string().datetime(),
   engine: external_exports.object({ version: external_exports.string(), parserVersions: external_exports.record(external_exports.string()), ruleSetVersion: external_exports.string() }),
-  repository: external_exports.object({ host: external_exports.literal("github.com"), owner: external_exports.string(), name: external_exports.string(), url: external_exports.string().url(), visibility: external_exports.literal("public") }),
+  repository: external_exports.object({ host: external_exports.enum(["github.com", "local"]), owner: external_exports.string(), name: external_exports.string(), url: external_exports.string().url(), visibility: external_exports.enum(["public", "local"]) }),
   pullRequest: external_exports.object({ number: external_exports.number().int().positive(), title: external_exports.string(), url: external_exports.string().url(), state: external_exports.string(), draft: external_exports.boolean(), merged: external_exports.boolean(), baseSha: external_exports.string(), headSha: external_exports.string(), baseRef: external_exports.string(), headRef: external_exports.string() }),
   completeness: external_exports.object({ status: external_exports.enum(["COMPLETE", "PARTIAL", "INSUFFICIENT"]), supportedLanguages: external_exports.array(external_exports.string()), unsupportedFiles: external_exports.number().int().nonnegative(), ignoredFiles: external_exports.number().int().nonnegative(), parserErrors: external_exports.number().int().nonnegative(), truncations: external_exports.array(external_exports.string()), limitations: external_exports.array(external_exports.string()) }),
   summary: external_exports.object({ changedFiles: external_exports.number().int().nonnegative(), changedSymbols: external_exports.number().int().nonnegative(), impactedServices: external_exports.number().int().nonnegative(), impactedNodes: external_exports.number().int().nonnegative(), contractsChanged: external_exports.number().int().nonnegative(), candidateTests: external_exports.number().int().nonnegative(), findingsBySeverity: external_exports.record(external_exports.number().int().nonnegative()) }),
@@ -36061,14 +36061,14 @@ function analyzeSnapshots(input) {
   const risk = calculateRisk({ highBreakingContracts: contractFindings.filter((item) => item.severity === "HIGH" && item.confidence === "CONFIRMED").length, confirmedConsumers: dependencyPaths.filter((path) => path.confidence === "CONFIRMED").length, probableConsumers: dependencyPaths.filter((path) => path.confidence === "PROBABLE").length, servicesWithoutTests: gaps.length, servicesWithCandidates: candidateTests.length, configChanges: changes.filter((item) => item.category === "CONFIG" || item.category === "MIGRATION").length, parserErrorsOnChanges: unparsedChangedSources.length, insufficientEvidence: unparsedChangedSources.length > 0 || changedSourcePaths.length > 0 && dependencyPaths.length === 0 || input.base.files.length === 0 || input.head.files.length === 0 });
   const unsupportedFiles = unparsedChangedSources.length + changes.filter((item) => item.category === "OTHER").length;
   const supportedLanguages = [...new Set([...parsedBase, ...parsedHead].filter((file) => file.diagnostics.length === 0).map((file) => file.language === "tsx" ? "typescript" : file.language === "javascript" ? "javascript" : file.language))].sort();
-  const limitations = ["The report was derived from the actual downloaded base/head snapshots.", "Tree-sitter extracts syntax and unique local import links; it does not resolve compiler, framework, runtime, reflection, DI, or external-package behavior.", "Candidate tests use path/name conventions only and were not executed.", "AsyncAPI and database migration semantics are not analyzed."];
+  const limitations = [input.sourceKind === "local" ? "The report was derived from immutable local Git objects; uncommitted working-tree changes are excluded." : "The report was derived from the actual downloaded base/head snapshots.", "Tree-sitter extracts syntax and unique local import links; it does not resolve compiler, framework, runtime, reflection, DI, or external-package behavior.", "Candidate tests use path/name conventions only and were not executed.", "AsyncAPI and database migration semantics are not analyzed."];
   const generatedAt = input.generatedAt ?? (/* @__PURE__ */ new Date()).toISOString();
   const report = {
     schemaVersion: "1.0",
     reportId: `ct-${input.repository.owner}-${input.repository.name}-pr${input.pullRequest.number}-${input.pullRequest.headSha.slice(0, 10)}`,
     generatedAt,
     engine: { version: input.engineVersion ?? "0.1.0", parserVersions: { "web-tree-sitter": TREE_SITTER_RUNTIME_VERSION, ...TREE_SITTER_GRAMMAR_VERSIONS }, ruleSetVersion: "1.0" },
-    repository: { host: "github.com", owner: input.repository.owner, name: input.repository.name, url: input.repository.canonicalUrl, visibility: "public" },
+    repository: { host: input.repository.host, owner: input.repository.owner, name: input.repository.name, url: input.repository.canonicalUrl, visibility: input.repository.host === "local" ? "local" : "public" },
     pullRequest: { number: input.pullRequest.number, title: input.pullRequest.title, url: input.pullRequest.htmlUrl, state: input.pullRequest.state, draft: input.pullRequest.draft, merged: input.pullRequest.merged, baseSha: input.base.sha, headSha: input.head.sha, baseRef: input.pullRequest.baseRef, headRef: input.pullRequest.headRef },
     completeness: { status: risk.recommendation === "INSUFFICIENT_EVIDENCE" ? "INSUFFICIENT" : "PARTIAL", supportedLanguages, unsupportedFiles, ignoredFiles: input.base.skipped.length + input.head.skipped.length, parserErrors: parserErrorCount, truncations: [], limitations: [...limitations, ...input.base.skipped.slice(0, 20).map((item) => `${item.path}: ${item.reason}`), ...input.head.skipped.slice(0, 20).map((item) => `${item.path}: ${item.reason}`)] },
     summary: { changedFiles: changes.length, changedSymbols: changes.reduce((sum, change) => sum + change.symbolChanges.length, 0), impactedServices: 0, impactedNodes: impactedNodeIds.length, contractsChanged: contracts.length, candidateTests: candidateTests.length, findingsBySeverity: tallySeverities(findings) },
@@ -36730,10 +36730,11 @@ async function parseSourceInNode(source, path, snapshotSha, language2) {
   const grammar = await loadNodeGrammar(language2);
   return parseSourceFile(source, path, snapshotSha, language2, grammar);
 }
-async function parseSourcesInNode(files, snapshotSha, maxFiles = 1500) {
+async function parseSourcesInNode(files, snapshotSha, maxFiles = 1500, signal) {
   const selected = files.filter((file) => detectLanguage(file.path)).sort((a, b) => a.path.localeCompare(b.path)).slice(0, maxFiles);
   const parsed = [];
   for (const file of selected) {
+    if (signal?.aborted) throw Object.assign(new Error("Analysis was cancelled."), { code: "CANCELLED" });
     const language2 = detectLanguage(file.path);
     try {
       parsed.push(await parseSourceInNode(new TextDecoder("utf-8", { fatal: true }).decode(file.bytes), file.path, snapshotSha, language2));
@@ -36777,6 +36778,11 @@ function unreadableSource(path, snapshotSha, language2) {
   return { path, snapshotSha, language: language2, declarations: [], imports: [], references: [], diagnostics: [{ code: "SYNTAX_ERROR", startLine: 1, startColumn: 1, endLine: 1, endColumn: 1 }], nodeCount: 0 };
 }
 
+// ../packages/runtime-node/src/local-git.ts
+var MAX_BYTES = 1024 * 1024 * 1024;
+var MAX_FILE_BYTES = 512 * 1024;
+var DEFAULT_BYTES = 250 * 1024 * 1024;
+
 // ../packages/runtime-node/src/index.ts
 var REDIRECT_HOSTS = /* @__PURE__ */ new Set(["api.github.com", "github.com", "codeload.github.com", "objects.githubusercontent.com"]);
 var NODE_ARCHIVE_LIMITS = { ...BROWSER_ARCHIVE_LIMITS, maxCompressedBytes: 100 * 1024 * 1024, maxEntries: 5e4, maxSelectedFiles: 1e4, maxSelectedTextBytes: 250 * 1024 * 1024, maxFileBytes: 4 * 1024 * 1024, maxExpandedBytes: 500 * 1024 * 1024 };
@@ -36800,11 +36806,11 @@ async function analyzePublicPullRequest(repository, number, options = {}) {
   options.onProgress?.("extract_head");
   const head = await parseZipSnapshot(headBytes, pullRequest.headSha, nodeLimits);
   options.onProgress?.("parse_base");
-  const parsedBase = await parseSourcesInNode(base.files, base.sha, 1500);
+  const parsedBase = await parseSourcesInNode(base.files, base.sha, 1500, options.signal);
   options.onProgress?.("parse_head");
-  const parsedHead = await parseSourcesInNode(head.files, head.sha, 1500);
+  const parsedHead = await parseSourcesInNode(head.files, head.sha, 1500, options.signal);
   options.onProgress?.("analyze");
-  const report = analyzeSnapshots({ repository, pullRequest, changedFiles: changed.files, base, head, parsedBase, parsedHead });
+  const report = analyzeSnapshots({ repository, pullRequest, changedFiles: changed.files, base, head, parsedBase, parsedHead, ...options.maxImpactDepth === void 0 ? {} : { maxImpactDepth: options.maxImpactDepth } });
   return { report, base, head, pullRequest };
 }
 function parseFullName(fullName) {

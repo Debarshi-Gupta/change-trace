@@ -5,6 +5,7 @@ import { renderMarkdown, serializeReport } from "@changetrace/reporting";
 import { AnalysisReportSchema, type AnalysisReport, type PullRequestMeta, type RepositoryRef } from "@changetrace/contracts";
 import type { ChangedFileInput } from "@changetrace/analysis-core";
 import { BROWSER_ARCHIVE_LIMITS } from "@changetrace/runtime-browser";
+import { clearAnalysisCache, readCachedAnalysis, writeCachedAnalysis } from "../analysis-cache.js";
 
 const demoShaBase = "8f0d74c9f37a22eecdb54801d22b7b403110cb82";
 const demoShaHead = "c1d92a3cbe90fa317d22bdc1c2d7181fda34ca81";
@@ -60,6 +61,8 @@ export function App() {
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
+  const [cacheNotice, setCacheNotice] = useState("");
+  const [cacheEnabled, setCacheEnabled] = useState(readCachePreference);
   const [selectedNode, setSelectedNode] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const abortRef = useRef<AbortController | null>(null);
@@ -81,6 +84,15 @@ export function App() {
       const client = new GitHubPublicClient();
       setProgress("Resolving the pull request and immutable commit SHAs…");
       const metadata = await client.getPullRequest(input.repository, input.number, controller.signal);
+      if (cacheEnabled) {
+        const cached = await readCachedAnalysis(input.repository, metadata.baseSha, metadata.headSha, metadata.number);
+        if (cached.report) {
+          setCacheNotice("Opened this report from the browser-local cache. No source files were stored.");
+          setReport(cached.report); setMode("live"); setScreen("overview"); setSelectedNode(null); setError("");
+          return;
+        }
+        if (cached.notice) setCacheNotice(cached.notice);
+      }
       setProgress("Loading changed-file metadata…");
       const files = await client.listPullRequestFiles(input.repository, input.number, controller.signal, 100);
       if (files.truncated) throw new ChangeTraceInputError("REPOSITORY_LIMIT_EXCEEDED", "This pull request exceeds the browser limit of 100 changed files. No partial report was created; use the CLI or repository Action.");
@@ -92,6 +104,10 @@ export function App() {
       const headArchive = await fetchArchive(proxyUrl, headRepository, metadata.headSha, controller.signal);
       setProgress("Extracting snapshots, parsing source, and building the graph in a Web Worker…");
       const result = await analyzeArchivesInWorker(baseArchive, headArchive, metadata.baseSha, metadata.headSha, input.repository, metadata, files.files, controller.signal, (worker) => { workerRef.current = worker; }, (phase) => setProgress(progressForPhase(phase)));
+      if (cacheEnabled) {
+        const cachedWrite = await writeCachedAnalysis(input.repository, result);
+        setCacheNotice(cachedWrite.notice ?? "This live report is cached in this browser profile for up to seven days; no source files are stored.");
+      } else setCacheNotice("Local report caching is disabled; source and report data were not stored for reuse.");
       setReport(result); setMode("live"); setScreen("overview"); setSelectedNode(null); setError("");
     } catch (caught) {
       const message = abortRef.current?.signal.aborted ? "Analysis cancelled. No partial report was created." : caught instanceof ChangeTraceInputError ? caught.message : caught instanceof Error ? caught.message : "The request could not be completed.";
@@ -99,6 +115,15 @@ export function App() {
     } finally { if (timeoutId !== undefined) window.clearTimeout(timeoutId); abortRef.current = null; workerRef.current = null; setBusy(false); setProgress(""); }
   }
   function cancelAnalysis() { abortRef.current?.abort(); workerRef.current?.terminate(); workerRef.current = null; }
+  async function toggleCache() {
+    const next = !cacheEnabled;
+    setCacheEnabled(next);
+    try { localStorage.setItem("changetrace-cache-enabled", String(next)); } catch { /* Keep the preference for this page session only. */ }
+    if (!next) {
+      const cleared = await clearAnalysisCache();
+      setCacheNotice(cleared.notice ?? "Browser-local report caching disabled and saved reports cleared.");
+    } else setCacheNotice("Browser-local report caching enabled. Source files are never stored.");
+  }
   function download(format: "json" | "md") {
     if (!report) return;
     const text = format === "json" ? serializeReport(report) : renderMarkdown(report);
@@ -107,9 +132,9 @@ export function App() {
   }
 
   if (!report) return <main className="shell">
-    <header className="topbar"><a className="brand" href="#home" onClick={(e) => { e.preventDefault(); setReport(null); }}><span className="brand-mark"><GitPullRequest size={19}/></span>ChangeTrace</a><div className="top-actions"><span className="privacy"><ShieldCheck size={15}/> No account or token required</span><button className="quiet-button" onClick={startSample}>Sample report <ArrowRight size={15}/></button></div></header>
+    <header className="topbar"><a className="brand" href="#home" onClick={(e) => { e.preventDefault(); setReport(null); }}><span className="brand-mark"><GitPullRequest size={19}/></span>ChangeTrace</a><div className="top-actions"><span className="privacy"><ShieldCheck size={15}/> No account or token required</span><button className="quiet-button" onClick={() => void toggleCache()}>{cacheEnabled ? "Disable local cache" : "Enable local cache"}</button><button className="quiet-button" onClick={async () => { const result = await clearAnalysisCache(); setCacheNotice(result.notice ?? "Browser-local analysis cache cleared."); }}>Clear local cache</button><button className="quiet-button" onClick={startSample}>Sample report <ArrowRight size={15}/></button></div></header>
     <section className="hero"><div className="hero-copy"><div className="eyebrow"><span className="live-dot"/> STATIC ANALYSIS FOR PULL REQUESTS</div><h1>See what your changes<br/><em>might affect.</em></h1><p className="hero-text">Connect a pull request to the contracts, dependencies, and verification evidence reviewers need to inspect.</p><div className="hero-points"><span><Check size={15}/> Evidence-linked impact</span><span><Check size={15}/> Tests to review</span><span><Check size={15}/> Honest uncertainty</span></div></div>
-      <div className="analysis-card"><div className="card-header"><div><div className="card-kicker">START AN ANALYSIS</div><h2>Public GitHub pull request</h2></div><Github size={20}/></div><label htmlFor="repo-url">Repository or pull request URL</label><div className="input-wrap"><Github size={16}/><input id="repo-url" value={repo} onChange={(e) => setRepo(e.target.value)} placeholder="https://github.com/owner/repository" autoComplete="url"/></div><label htmlFor="pr-number">Pull request number</label><div className="input-wrap"><GitPullRequest size={16}/><input id="pr-number" value={pr} onChange={(e) => setPr(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void analyze(); }} placeholder="e.g. 142" inputMode="numeric"/></div>{error && <div className="error-box" role="alert">{error}</div>}{busy && <div className="progress-box" role="status">{progress}<button onClick={cancelAnalysis}>Cancel</button></div>}<button className="primary-button" onClick={() => void analyze()} disabled={busy}>{busy ? "Analyzing…" : "Analyze public PR"}<ArrowRight size={16}/></button><div className="card-foot"><ShieldCheck size={14}/> Source is inspected locally. Repository code is never run.</div></div>
+      <div className="analysis-card"><div className="card-header"><div><div className="card-kicker">START AN ANALYSIS</div><h2>Public GitHub pull request</h2></div><Github size={20}/></div><label htmlFor="repo-url">Repository or pull request URL</label><div className="input-wrap"><Github size={16}/><input id="repo-url" value={repo} onChange={(e) => setRepo(e.target.value)} placeholder="https://github.com/owner/repository" autoComplete="url"/></div><label htmlFor="pr-number">Pull request number</label><div className="input-wrap"><GitPullRequest size={16}/><input id="pr-number" value={pr} onChange={(e) => setPr(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void analyze(); }} placeholder="e.g. 142" inputMode="numeric"/></div>{error && <div className="error-box" role="alert">{error}</div>}{cacheNotice && <div className="section-note" role="status">{cacheNotice}</div>}{busy && <div className="progress-box" role="status">{progress}<button onClick={cancelAnalysis}>Cancel</button></div>}<button className="primary-button" onClick={() => void analyze()} disabled={busy}>{busy ? "Analyzing…" : "Analyze public PR"}<ArrowRight size={16}/></button><div className="card-foot"><ShieldCheck size={14}/> Source is inspected locally. Repository code is never run.</div></div>
     </section>
     <section className="sample-banner"><div className="sample-icon"><Sparkles size={19}/></div><div className="sample-text"><strong>Want the 30-second tour?</strong><span>Open a precomputed sample to explore an API change, its consumers, and suggested tests.</span></div><button className="outline-button" onClick={startSample}>Explore sample <ArrowRight size={15}/></button></section>
     <section className="principles"><div><span className="principle-icon blue"><Braces size={18}/></span><h3>Trace the impact</h3><p>Follow evidence-backed links from changed code to potential consumers.</p></div><div><span className="principle-icon purple"><FileCode2 size={18}/></span><h3>Review the contract</h3><p>Spot supported OpenAPI compatibility changes and the evidence behind them.</p></div><div><span className="principle-icon amber"><CircleHelp size={18}/></span><h3>Know what’s missing</h3><p>See candidate tests and unsupported areas without false certainty.</p></div></section>
@@ -153,6 +178,8 @@ function LiveResults({ report, onHome, onDownload }: { report: AnalysisReport; o
     <footer className="results-footer"><span><ShieldCheck size={14}/> Actual snapshots · code was not executed</span><span>Syntax: {report.completeness.supportedLanguages.join(", ") || "none detected"} · Python and AsyncAPI are not analyzed</span><span>Engine {report.engine.version} · Schema {report.schemaVersion}</span></footer>
   </main>;
 }
+
+function readCachePreference(): boolean { try { return localStorage.getItem("changetrace-cache-enabled") === "true"; } catch { return false; } }
 
 function resolveHeadRepository(fullName: string | undefined): RepositoryRef {
   if (!fullName) throw new ChangeTraceInputError("HEAD_COMMIT_UNAVAILABLE", "GitHub did not provide a head repository for this PR. The head snapshot cannot be fetched safely.");

@@ -3,7 +3,7 @@ import { z } from "zod";
 export const ConfidenceSchema = z.enum(["CONFIRMED", "PROBABLE", "POSSIBLE", "UNKNOWN"]);
 export type Confidence = z.infer<typeof ConfidenceSchema>;
 export const RepositoryRefSchema = z.object({
-  host: z.literal("github.com"), owner: z.string().min(1), name: z.string().min(1), canonicalUrl: z.string().url()
+  host: z.enum(["github.com", "local"]), owner: z.string().min(1), name: z.string().min(1), canonicalUrl: z.string().url()
 });
 export type RepositoryRef = z.infer<typeof RepositoryRefSchema>;
 export const PullRequestMetaSchema = z.object({
@@ -34,7 +34,7 @@ export type RiskFinding = z.infer<typeof RiskFindingSchema>;
 export const AnalysisReportSchema = z.object({
   schemaVersion: z.literal("1.0"), reportId: z.string(), generatedAt: z.string().datetime(),
   engine: z.object({ version: z.string(), parserVersions: z.record(z.string()), ruleSetVersion: z.string() }),
-  repository: z.object({ host: z.literal("github.com"), owner: z.string(), name: z.string(), url: z.string().url(), visibility: z.literal("public") }),
+  repository: z.object({ host: z.enum(["github.com", "local"]), owner: z.string(), name: z.string(), url: z.string().url(), visibility: z.enum(["public", "local"]) }),
   pullRequest: z.object({ number: z.number().int().positive(), title: z.string(), url: z.string().url(), state: z.string(), draft: z.boolean(), merged: z.boolean(), baseSha: z.string(), headSha: z.string(), baseRef: z.string(), headRef: z.string() }),
   completeness: z.object({ status: z.enum(["COMPLETE", "PARTIAL", "INSUFFICIENT"]), supportedLanguages: z.array(z.string()), unsupportedFiles: z.number().int().nonnegative(), ignoredFiles: z.number().int().nonnegative(), parserErrors: z.number().int().nonnegative(), truncations: z.array(z.string()), limitations: z.array(z.string()) }),
   summary: z.object({ changedFiles: z.number().int().nonnegative(), changedSymbols: z.number().int().nonnegative(), impactedServices: z.number().int().nonnegative(), impactedNodes: z.number().int().nonnegative(), contractsChanged: z.number().int().nonnegative(), candidateTests: z.number().int().nonnegative(), findingsBySeverity: z.record(z.number().int().nonnegative()) }),

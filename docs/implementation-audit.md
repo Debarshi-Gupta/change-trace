@@ -61,22 +61,22 @@ Audit date: 2026-12-06. Primary specification: `CHANGETRACE_LLD.md`. A status of
 | CT-053 | Private repo anonymous / integration / High | FR-025 | Unverified | Private repository anonymous error scenario not tested. |
 | CT-054 | Cancel analysis / E2E / High | FR-025/031 | Unverified | Browser cancellation/worker termination not tested. |
 | CT-055 | CLI/web semantic consistency / integration / Critical | FR-027 | Pass | Browser WASM and Node runtimes produce equal canonical reports for the parity fixture. |
-| CT-056 | CLI local base/head / CLI / High | FR-027 | Unverified | Local Git CLI mode is not implemented. |
+| CT-056 | CLI local base/head / CLI / High | FR-027 | Partial | `packages/runtime-node/src/local-git.test.ts` covers same-SHA immutable report generation; manual Node 24 CLI smoke on `HEAD^` → `HEAD` wrote JSON/Markdown with exact SHAs, 7 changed files, exit 0. Add an automated changed-commit fixture and overwrite/limit/error assertions. |
 | CT-057 | GitHub Action read-only permissions / security / Critical | FR-028 | Unverified | Action workflow permission/lint integration check not run. |
 | CT-058 | Action/manual dispatch missing inputs / failure / High | FR-028 | Partial | Action input validation unit test covers missing manual PR number; no workflow dispatch test. |
 | CT-059 | Rate limit and transient retry / integration / High | FR-032 | Unverified | Rate-limit and bounded transient retry simulation not tested. |
 | CT-060 | Malicious source / security / Critical | FR-004/019/032 | Partial | Parser bounds and Markdown escaping are tested separately; malicious-source end-to-end rendering not tested. |
 | CT-061 | Migration file detection / integration / High | FR-005 | Unverified | Migration path classification is not acceptance-tested. |
 | CT-062 | AsyncAPI unsupported disclosure / capability / High | FR-030 | Partial | CLI/UI disclose AsyncAPI unsupported; an `asyncapi.yaml` report fixture is not tested. |
-| CT-063 | IndexedDB cache key and clear / integration / High | FR-026 | Unverified | IndexedDB cache is not implemented. |
+| CT-063 | IndexedDB cache key and clear / integration / High | FR-026 | Partial | `apps/web/src/analysis-cache.test.ts` checks repository/revision/PR key isolation and unavailable-storage fallback; `apps/web/e2e/home.spec.ts` exercises clear-cache in Chromium. Add IndexedDB tests for engine/schema/config isolation, TTL, quota, corrupt entries and confirming no source blobs are stored. |
 | CT-064 | Capability disclosure / UI / High | FR-030 | Partial | CLI and live UI disclose Python/AsyncAPI unsupported; dedicated capability matrix/version test absent. |
 | CT-065 | Action/CLI/web report parity / integration / Critical | FR-027/028 | Unverified | Action and CLI end-to-end parity/artifacts/step-summary fixture not run. |
 
-**Acceptance status:** 21 Pass, 16 Partial, 28 Unverified (65 cases total). Strict acceptance verification is 21/65 (32.3%); partial cases are not counted as verified. These are CT requirement statuses, not unit-test counts. The workspace currently has 55 passing unit tests and 3 passing browser E2E tests.
+**Acceptance status:** 21 Pass, 18 Partial, 26 Unverified (65 cases total). Strict acceptance verification is 21/65 (32.3%); partial cases are not counted as verified. These are CT requirement statuses, not unit-test counts. The workspace currently has 58 passing unit tests and 3 passing browser E2E tests.
 
 ## Requirement coverage summary
 
-FR-001–005 are substantially implemented but have boundary and live integration gaps. FR-006–012 remain partial. FR-013 now has explicit Maven module and heuristic directory grouping, but configuration precedence and Compose discovery remain incomplete. FR-008/009 have parser fixtures and browser/Node parity but do not establish full language semantics. FR-010–012 have bounded evidence-backed static graph behavior, not framework or runtime resolution. FR-014–016 are a deliberately narrow OpenAPI subset without source consumer mapping. FR-017–020 are partial. FR-021–023 are partial: the live report is data-driven but lacks a complete interactive graph, source diff viewer, and evidence drawer. FR-024 and FR-029 are implemented. FR-025 is implemented as a flow but unverified against an external PR. FR-026's required browser cache is absent. FR-027 lacks local Git mode. FR-028 lacks end-to-end Action parity. FR-030–032 are partial. FR-033 (P2 private access) and FR-034 (P3 runtime evidence) are deferred by the LLD.
+FR-001–005 are substantially implemented but have boundary and live integration gaps. FR-006–012 remain partial. FR-013 has Maven module declarations and heuristic directory grouping, but configuration precedence and Compose discovery remain incomplete. FR-008/009 have parser fixtures and browser/Node parity but do not establish full language semantics. FR-010–012 have bounded evidence-backed static graph behavior, not framework or runtime resolution. FR-014–016 are a deliberately narrow OpenAPI subset without source consumer mapping. FR-017–020 are partial. FR-021–023 are partial: the live report is data-driven but lacks a complete interactive graph, source diff viewer, and evidence drawer. FR-024 and FR-029 are implemented. FR-025 is implemented as a flow but unverified against an external PR. FR-026 now has a bounded report-only browser IndexedDB cache; lifecycle and failure-path acceptance coverage remains partial. FR-027 now supports immutable local Git comparisons plus public PR mode; broader CLI parity remains incomplete. FR-028 lacks end-to-end Action parity. FR-030–032 are partial. FR-033 (P2 private access) and FR-034 (P3 runtime evidence) are deferred by the LLD.
 
 ## Executed validation
 
@@ -84,12 +84,13 @@ FR-001–005 are substantially implemented but have boundary and live integratio
 |---|---|
 | Runtime versions | Node `v24.22.1`; npm `12.2.3`; pnpm `10.34.9`; Git `2.32.0.windows.2`; Java `20.0.1` installed (Java is not required by the selected LLD baseline). |
 | `pnpm typecheck` | Pass. |
-| `pnpm test` | Pass, 55 tests across packages in the current continuation run. |
-| `pnpm test:e2e` | Pass, 3 Chromium tests: offline sample, invalid host, browser/Node parser report parity. |
+| `pnpm test` | Pass, 58 tests across packages, including local Git and cache key/fallback tests. |
+| `pnpm test:e2e` | Pass, 3 Chromium tests: clear local cache/offline sample, invalid host, browser/Node parser report parity. |
 | `pnpm lint` | Pass, zero warnings. |
 | `pnpm build` | Pass; Worker build used Wrangler `--dry-run`; Vite emits upstream `eval` warnings from `web-tree-sitter`. |
 | CLI config validation smoke | Pass on a temporary version 1 YAML config. |
 | CLI capabilities smoke | Pass. |
+| Local CLI two-commit smoke | Pass: `HEAD^` to `HEAD`, JSON + Markdown, exact SHA fields, 7 changed files, exit 0; smoke outputs removed afterward. |
 | Security fuzzing / benchmarks / real PR / Action execution | Not run. |
 
 Nothing was deployed, published, staged, committed, pushed, or opened as a PR/release.

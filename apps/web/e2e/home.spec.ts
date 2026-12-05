@@ -9,6 +9,10 @@ test("offline sample is clearly separated from live analysis", async ({ page }) 
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Public GitHub pull request" })).toBeVisible();
+  await page.getByRole("button", { name: "Enable local cache" }).click();
+  await expect(page.getByRole("status").first()).toContainText(/caching enabled/i);
+  await page.getByRole("button", { name: "Clear local cache" }).click();
+  await expect(page.getByRole("status").first()).toContainText(/cache cleared/i);
   await page.context().setOffline(true);
   await page.getByRole("button", { name: "Explore sample" }).click();
   await expect(page.getByRole("heading", { name: "Remove deprecated customer identifier" })).toBeVisible();

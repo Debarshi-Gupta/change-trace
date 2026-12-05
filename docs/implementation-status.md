@@ -26,8 +26,8 @@ This status reflects the code and validation run in the current working tree. A 
 | FR-021–023 (P0 graph/diff/findings UX) | Partial | Live graph/path data is visible in its own report section; no source diff viewer, complete evidence drawer, or full accessibility/mobile audit. |
 | FR-024 (P0 offline sample) | Implemented | Synthetic precomputed sample is labelled and tested with browser offline after the app loads. |
 | FR-025 (P0 live analysis) | Partial | Actual GitHub metadata and base/head snapshots feed the browser worker when configured; no real unknown public PR has been exercised in this task. |
-| FR-026 (P1 analysis cache) | Missing | The supplied LLD requires a browser IndexedDB cache with revision/config/engine isolation and clear/TTL/quota behavior; none is implemented. |
-| FR-027 (P1 CLI) | Partial | Public PR CLI, config validation, capabilities and output exist; local Git base/head mode, full flag parity and cancellation are missing. |
+| FR-026 (P1 analysis cache) | Partial | Opt-in browser-local IndexedDB stores validated reports only, keyed by repository, PR, base/head SHAs, default-config fingerprint, schema, engine and grammar versions; seven-day TTL, 10-report/100 MiB eviction, disable/clear and unavailable/quota fallback exist. Direct quota/corruption/version-rotation browser tests remain incomplete. |
+| FR-027 (P1 CLI) | Partial | Public PR and local immutable base/head modes, config validation, capabilities, exclusive report output and AbortSignal/SIGINT/SIGTERM handling exist; config/ignore/language parity, CLI cache, richer exit-code coverage and automated changed-commit acceptance remain incomplete. |
 | FR-028 (P1 Action) | Partial | Node 24 Action input contract, report output/summary path, PR number resolution, and bundled parser assets exist; no end-to-end Action or three-runtime integration test. |
 | FR-029 (P0 report downloads) | Implemented | JSON and Markdown paths are present and validated by shared reporting tests. |
 | FR-030 (P0 capability disclosure) | Partial | CLI and live UI disclose supported syntax and unsupported Python/AsyncAPI; no dedicated complete capability matrix or version-bound reasons. |
@@ -38,12 +38,14 @@ This status reflects the code and validation run in the current working tree. A 
 
 ## Validation snapshot
 
-- Node `v24.22.1`; pnpm `10.34.9`; no engine override.
+- Node `v24.22.1`; pnpm `10.34.9`; no engine override. Java is not required by the selected LLD.
 - `pnpm typecheck`: passed.
-- `pnpm test`: passed, 55 unit tests across workspace packages.
-- `pnpm test:e2e`: passed, 3 Chromium tests including a browser WASM versus Node report-parity comparison.
-- `pnpm lint`: passed with zero warnings in the final run.
+- `pnpm test`: passed, 58 unit tests across workspace packages, including local-Git report and cache-key/fallback tests.
+- `pnpm test:e2e`: passed, 3 Chromium tests including browser cache clear, offline sample, and browser/Node report parity.
+- `pnpm lint`: passed with zero warnings after the local-Git report writer fix.
+- `pnpm typecheck`: passed across workspace packages.
 - `pnpm build`: passed; Wrangler ran only its local `--dry-run` bundling path. Vite reports two upstream `eval` warnings from `web-tree-sitter`.
+- Local CLI smoke: analyzed `HEAD^` to `HEAD`, wrote JSON and Markdown with exact commit SHAs, returned 0, and reported 7 changed files; generated smoke outputs were removed.
 - CLI config-validation and capabilities smoke checks: passed. Live GitHub ingestion, Action execution, security fuzzing, benchmark measurements, and production smoke checks were not run.
 
 ## Release and Git state
