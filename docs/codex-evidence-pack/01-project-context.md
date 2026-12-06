@@ -14,8 +14,8 @@ The product is deliberately deterministic and evidence-based. It is not intended
 
 | Document | Selected version / role | SHA-256 | Rule |
 |---|---|---|---|
-| `CHANGETRACE_LLD.md` | Version 1.0 (design baseline), dated 5 Dec 2026 | `2f575e4ad54b287b91135d0f74bd48648b1b51a426457018acd47b678a60a6b4` | Primary implementation contract. It specifies Tree-sitter WASM, 34 functional requirements and CT-001–CT-065. |
-| `CHANGETRACE_FREE_DEPLOYMENT_PLAN.md` | Companion deployment plan | `14b4964e9ad31c403608a332de8902baccd51811942030df431cadf015209397` | Informational only during implementation. May guide deployment-ready configuration; does not authorize deployment. |
+| `docs/changetrace-lld.md` | Version 1.0 (design baseline), dated 5 Dec 2026 | Original source SHA-256 `2f575e4ad54b287b91135d0f74bd48648b1b51a426457018acd47b678a60a6b4` (verified before companion-link rename) | Primary implementation contract. It specifies Tree-sitter WASM, 34 functional requirements and CT-001–CT-065. |
+| `docs/changetrace-free-deployment-plan.md` | Companion deployment plan | Original source SHA-256 `14b4964e9ad31c403608a332de8902baccd51811942030df431cadf015209397` (verified before companion-link rename) | Informational only during implementation. May guide deployment-ready configuration; does not authorize deployment. |
 
 The LLD hash above matches the exact SHA-256 reported by Codex in the latest user-supplied response. The deployment-plan hash is for the companion file materialized for this evidence-pack preparation; confirm it against the copy committed in the repository if its content has since changed.
 

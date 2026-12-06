@@ -2,7 +2,7 @@
 
 ## Source of truth and product boundaries
 
-- `CHANGETRACE_LLD.md` is the product and engineering source of truth. The free deployment plan is informational and does not authorize deployment, publishing, cloud configuration, or release creation.
+- [`docs/changetrace-lld.md`](docs/changetrace-lld.md) is the product and engineering source of truth. [`docs/changetrace-free-deployment-plan.md`](docs/changetrace-free-deployment-plan.md) is informational and does not authorize deployment, publishing, cloud configuration, or release creation.
 - ChangeTrace is a deterministic, evidence-based pull request impact analysis tool. It is not an LLM wrapper, runtime call-graph generator, test runner, security scanner, or release approver.
 - Keep one shared TypeScript analysis engine for browser, CLI, and GitHub Action. Keep contracts runtime-neutral and package dependencies one-way.
 - Never execute source code, build scripts, package installation commands, tests, migrations, containers, workflows, hooks, or other commands from an analyzed repository.

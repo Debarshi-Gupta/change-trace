@@ -62,7 +62,7 @@ The Action metadata is at [`action/action.yml`](action/action.yml), uses the Nod
 
 ## Specification source
 
-The available authoritative file is `C:\Users\Fallen Angel\Downloads\CHANGETRACE_LLD.md`, **document version 1.0 (design baseline)**, SHA-256 `2F575E4AD54B287B91135D0F74BD48648B1B51A426457018ACD47B678A60A6B4`. It defines Tree-sitter as the baseline parser and lists 65 CT-001–CT-065 cases. No LLD copy exists in the repository root. The continuation prompt also described a different v1.0.0 document and parser architecture; the user selected the supplied 1.0 LLD as the source to follow.
+The authoritative specification is [docs/changetrace-lld.md](docs/changetrace-lld.md), **document version 1.0 (design baseline)**. Its original SHA-256, verified before renaming, is `2F575E4AD54B287B91135D0F74BD48648B1B51A426457018ACD47B678A60A6B4`. It defines Tree-sitter as the baseline parser and lists 65 CT-001–CT-065 cases. The deployment companion is [docs/changetrace-free-deployment-plan.md](docs/changetrace-free-deployment-plan.md); it is informational and does not authorize deployment. The continuation prompt also described a different v1.0.0 document and parser architecture; the user selected the supplied 1.0 LLD as the source to follow.
 
 ## Safety and deployment
 

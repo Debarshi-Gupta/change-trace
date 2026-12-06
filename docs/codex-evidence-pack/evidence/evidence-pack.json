@@ -9,15 +9,17 @@
     "source": "participant-reported; not telemetry-verified"
   },
   "authoritative_lld": {
-    "path": "CHANGETRACE_LLD.md",
+    "path": "docs/changetrace-lld.md",
     "version": "1.0 (design baseline)",
-    "sha256": "2f575e4ad54b287b91135d0f74bd48648b1b51a426457018acd47b678a60a6b4",
+    "sha256": "35927063d230a301df2330ee439eece972ebe59458ca119e483f1b5c2029a3e7",
+    "original_supplied_sha256": "2f575e4ad54b287b91135d0f74bd48648b1b51a426457018acd47b678a60a6b4",
     "architecture": "Tree-sitter WASM",
     "acceptance_cases": "CT-001\u2013CT-065"
   },
   "deployment_plan": {
-    "path": "CHANGETRACE_FREE_DEPLOYMENT_PLAN.md",
-    "sha256": "14b4964e9ad31c403608a332de8902baccd51811942030df431cadf015209397",
+    "path": "docs/changetrace-free-deployment-plan.md",
+    "sha256": "85c9af66160a6c5962b7bd2a47e7981cc28aef5b85159320121fce487607a7d7",
+    "original_supplied_sha256": "14b4964e9ad31c403608a332de8902baccd51811942030df431cadf015209397",
     "role": "informational; implementation/deployment guidance only"
   },
   "latest_complete_audit": {

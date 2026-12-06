@@ -1,6 +1,6 @@
 # LLD acceptance audit
 
-Audit date: 2026-12-06. Primary specification: `CHANGETRACE_LLD.md`. A status of **Pass** means the local automated test covers the listed acceptance intent; **Partial** means only part of the acceptance condition is covered; **Unverified** means no direct acceptance-level evidence is available. This audit does not treat package builds or unrelated unit tests as acceptance coverage.
+Audit date: 2026-12-06. Primary specification: [`changetrace-lld.md`](changetrace-lld.md). A status of **Pass** means the local automated test covers the listed acceptance intent; **Partial** means only part of the acceptance condition is covered; **Unverified** means no direct acceptance-level evidence is available. This audit does not treat package builds or unrelated unit tests as acceptance coverage.
 
 ## CT-001–CT-065
 

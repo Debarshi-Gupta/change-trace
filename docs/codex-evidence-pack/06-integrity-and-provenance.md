@@ -4,8 +4,8 @@
 
 | File | SHA-256 | Status |
 |---|---|---|
-| `CHANGETRACE_LLD.md` | `2f575e4ad54b287b91135d0f74bd48648b1b51a426457018acd47b678a60a6b4` | Verified against materialized file; matches value stated by Codex |
-| `CHANGETRACE_FREE_DEPLOYMENT_PLAN.md` | `14b4964e9ad31c403608a332de8902baccd51811942030df431cadf015209397` | Hash of deployment-plan copy available during pack creation; verify against committed root copy |
+| `docs/changetrace-lld.md` | `35927063d230a301df2330ee439eece972ebe59458ca119e483f1b5c2029a3e7` | Current repository copy; original supplied SHA `2f575e4ad54b287b91135d0f74bd48648b1b51a426457018acd47b678a60a6b4` was verified before updating the companion-link filename |
+| `docs/changetrace-free-deployment-plan.md` | `85c9af66160a6c5962b7bd2a47e7981cc28aef5b85159320121fce487607a7d7` | Current repository copy; original supplied SHA `14b4964e9ad31c403608a332de8902baccd51811942030df431cadf015209397` was verified before updating the companion-link filename |
 
 The pack does not duplicate these large specifications. Keep the originals in the repository and make sure hashes match the copies used during implementation.
 
