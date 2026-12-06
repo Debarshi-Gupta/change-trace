@@ -21,6 +21,9 @@ export function renderMarkdown(report: AnalysisReport): string {
   lines.push("", "## Verification gaps");
   if (!safe.verificationGaps.length) lines.push("No indexed-scope verification gap was reported.");
   for (const gap of safe.verificationGaps) lines.push(`- ${escapeInline(gap.message)} (node ${escapeInline(gap.nodeId)}; evidence: ${gap.evidenceIds.map(escapeInline).join(", ") || "None"})`);
+  lines.push("", "## Coverage evidence");
+  if (!safe.coverageEvidence.length) lines.push("No supported LCOV or JaCoCo coverage report was found in the head snapshot.");
+  for (const coverage of safe.coverageEvidence) lines.push(`- **${coverage.revisionStatus}** — ${escapeInline(coverage.reportPath)}; revision ${coverage.revisionSha ? `\`${coverage.revisionSha}\`` : "unknown"}; changed files with matched line hits: ${coverage.changedFiles.map(escapeInline).join(", ") || "none"}; hit lines: ${coverage.hitLines}. ${escapeInline(coverage.limitation)}`);
   lines.push("", "## Risk factors");
   if (!safe.risk.factors.length) lines.push("No risk factor contribution was recorded.");
   for (const factor of safe.risk.factors) lines.push(`- ${escapeInline(factor.ruleId)}: ${factor.points > 0 ? "+" : ""}${factor.points}`);

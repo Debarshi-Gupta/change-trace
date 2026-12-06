@@ -31181,6 +31181,7 @@ var GraphEdgeSchema = external_exports.object({ id: external_exports.string(), f
 var ImpactPathSchema = external_exports.object({ id: external_exports.string(), seedNodeId: external_exports.string(), impactedNodeId: external_exports.string(), edgeIds: external_exports.array(external_exports.string()), depth: external_exports.number().int().nonnegative(), confidence: ConfidenceSchema });
 var FileChangeSchema = external_exports.object({ id: external_exports.string(), status: external_exports.enum(["ADDED", "MODIFIED", "DELETED", "RENAMED", "MOVED", "BINARY", "UNSUPPORTED"]), oldPath: external_exports.string().optional(), newPath: external_exports.string().optional(), additions: external_exports.number().optional(), deletions: external_exports.number().optional(), patchAvailable: external_exports.boolean(), isGenerated: external_exports.boolean(), category: external_exports.enum(["SOURCE", "CONFIG", "CONTRACT", "MIGRATION", "TEST", "DOC", "BINARY", "OTHER"]), symbolChanges: external_exports.array(external_exports.object({ id: external_exports.string(), kind: external_exports.string(), name: external_exports.string(), confidence: ConfidenceSchema })), limitations: external_exports.array(external_exports.string()) });
 var CandidateTestSchema = external_exports.object({ id: external_exports.string(), path: external_exports.string(), framework: external_exports.string().optional(), association: external_exports.string(), confidence: ConfidenceSchema, evidenceIds: external_exports.array(external_exports.string()) });
+var CoverageEvidenceSchema = external_exports.object({ id: external_exports.string(), reportPath: external_exports.string(), reportSha256: external_exports.string().regex(/^[0-9a-f]{64}$/i), revisionSha: external_exports.string().regex(/^[0-9a-f]{40}$/i).optional(), revisionStatus: external_exports.enum(["CURRENT", "STALE", "UNKNOWN"]), changedFiles: external_exports.array(external_exports.string()), hitLines: external_exports.number().int().nonnegative(), evidenceIds: external_exports.array(external_exports.string()), limitation: external_exports.string() });
 var RiskFindingSchema = external_exports.object({ id: external_exports.string(), ruleId: external_exports.string(), severity: external_exports.enum(["CRITICAL", "HIGH", "MEDIUM", "LOW", "UNKNOWN"]), confidence: ConfidenceSchema, title: external_exports.string(), explanation: external_exports.string(), impactedNodeIds: external_exports.array(external_exports.string()), changedNodeIds: external_exports.array(external_exports.string()), evidenceIds: external_exports.array(external_exports.string()), impactPathIds: external_exports.array(external_exports.string()), relatedContractIds: external_exports.array(external_exports.string()), candidateTestIds: external_exports.array(external_exports.string()), recommendedActions: external_exports.array(external_exports.string()), scoreContribution: external_exports.number(), limitations: external_exports.array(external_exports.string()) });
 var AnalysisReportSchema = external_exports.object({
   schemaVersion: external_exports.literal("1.0"),
@@ -31196,6 +31197,7 @@ var AnalysisReportSchema = external_exports.object({
   graph: external_exports.object({ nodes: external_exports.array(GraphNodeSchema), edges: external_exports.array(GraphEdgeSchema), impactPaths: external_exports.array(ImpactPathSchema) }),
   contracts: external_exports.array(external_exports.object({ id: external_exports.string(), ruleId: external_exports.string(), severity: external_exports.string(), confidence: ConfidenceSchema, operation: external_exports.string().optional(), schema: external_exports.string().optional(), evidenceIds: external_exports.array(external_exports.string()), consumerNodeIds: external_exports.array(external_exports.string()), consumerConfidence: ConfidenceSchema.default("UNKNOWN"), limitations: external_exports.array(external_exports.string()) })),
   candidateTests: external_exports.array(CandidateTestSchema),
+  coverageEvidence: external_exports.array(CoverageEvidenceSchema).default([]),
   verificationGaps: external_exports.array(external_exports.object({ id: external_exports.string(), nodeId: external_exports.string(), message: external_exports.string(), evidenceIds: external_exports.array(external_exports.string()) })),
   findings: external_exports.array(RiskFindingSchema),
   risk: external_exports.object({ index: external_exports.number().int().min(0).max(100), recommendation: external_exports.enum(["BLOCKED_PENDING_VERIFICATION", "CAUTION", "READY_FOR_VERIFICATION", "INSUFFICIENT_EVIDENCE"]), factors: external_exports.array(external_exports.object({ ruleId: external_exports.string(), points: external_exports.number() })), caveat: external_exports.string() }),
@@ -35536,7 +35538,10 @@ function buildSourceGraph(base, head, changedPaths) {
         if (item.dynamic || !item.source) continue;
         const targets = resolveImport(source, item.source, sources);
         if (targets.length !== 1) {
-          if (item.source.startsWith(".")) unresolvedLocalImports++;
+          if (item.source.startsWith(".")) {
+            unresolvedLocalImports++;
+            recordUnresolved(nodes, edges, evidence, source, `FILE:${source.path}`, item.startLine, item.startColumn, "IMPORT", targets.length, "AST_IMPORT");
+          }
           continue;
         }
         const from = `FILE:${source.path}`, to = `FILE:${targets[0]}`;
@@ -35565,7 +35570,10 @@ function buildSourceGraph(base, head, changedPaths) {
           if (!imported.bindings.includes(simpleName)) continue;
           for (const targetPath of resolveImport(source, imported.source, sources)) addCandidates(sources.get(targetPath));
         }
-        if (candidates.size !== 1) continue;
+        if (candidates.size !== 1) {
+          recordUnresolved(nodes, edges, evidence, source, ownerId, reference.startLine, reference.startColumn, reference.kind, candidates.size, "AST_DECLARATION");
+          continue;
+        }
         const target = [...candidates.values()][0];
         const itemEvidence = { evidenceId: `ev:${source.snapshotSha.slice(0, 12)}:${source.path}:${reference.startLine}:${reference.startColumn}:${reference.kind.toLowerCase()}`, snapshotSha: source.snapshotSha, path: source.path, startLine: reference.startLine, startColumn: reference.startColumn, endLine: reference.endLine, endColumn: reference.endColumn, evidenceKind: "AST_DECLARATION" };
         evidence.set(itemEvidence.evidenceId, itemEvidence);
@@ -35576,7 +35584,10 @@ function buildSourceGraph(base, head, changedPaths) {
         const callableKinds = /* @__PURE__ */ new Set(["METHOD", "FUNCTION", "CONSTRUCTOR"]);
         const enclosing = source.declarations.filter((item) => callableKinds.has(item.kind) && item.startLine <= reference.startLine && item.endLine >= reference.endLine && (!reference.ownerQualifiedName || item.qualifiedName === reference.ownerQualifiedName || item.qualifiedName.startsWith(`${reference.ownerQualifiedName}.`) || reference.ownerQualifiedName.startsWith(`${item.qualifiedName}.`))).sort((a, b) => a.endLine - a.startLine - (b.endLine - b.startLine) || a.id.localeCompare(b.id));
         const caller = enclosing[0];
-        if (!caller) continue;
+        if (!caller) {
+          recordUnresolved(nodes, edges, evidence, source, `FILE:${source.path}`, reference.startLine, reference.startColumn, "CALL", 0, "AST_CALL");
+          continue;
+        }
         const parentScope = caller.qualifiedName.includes(".") ? caller.qualifiedName.slice(0, caller.qualifiedName.lastIndexOf(".")) : "";
         const imported = source.language === "java" ? [] : source.imports.filter((item) => !item.dynamic && item.bindings.includes(reference.name));
         const candidates = /* @__PURE__ */ new Map();
@@ -35591,7 +35602,10 @@ function buildSourceGraph(base, head, changedPaths) {
             if (declaration.id === caller.id || declarationScope === parentScope) candidates.set(declarationNodeId(source.path, declaration), { path: source.path, declaration });
           }
         }
-        if (candidates.size !== 1) continue;
+        if (candidates.size !== 1) {
+          recordUnresolved(nodes, edges, evidence, source, declarationNodeId(source.path, caller), reference.startLine, reference.startColumn, "CALL", candidates.size, "AST_CALL");
+          continue;
+        }
         const target = [...candidates.values()][0];
         const callerId = declarationNodeId(source.path, caller), targetId = declarationNodeId(target.path, target.declaration);
         const itemEvidence = { evidenceId: `ev:${source.snapshotSha.slice(0, 12)}:${source.path}:${reference.startLine}:${reference.startColumn}:call`, snapshotSha: source.snapshotSha, path: source.path, startLine: reference.startLine, startColumn: reference.startColumn, endLine: reference.endLine, endColumn: reference.endColumn, evidenceKind: "AST_CALL" };
@@ -35660,6 +35674,15 @@ function normalizeRepositoryPath(path) {
 }
 function makeFileEvidence(sha, path, kind, key) {
   return { evidenceId: `ev:${sha.slice(0, 12)}:${path}:${key}`, snapshotSha: sha, path, evidenceKind: kind };
+}
+function recordUnresolved(nodes, edges, evidence, source, from, line, column, kind, candidateCount, evidenceKind) {
+  const key = `${source.path}:${line}:${column}:${kind.toLowerCase()}`;
+  const nodeId = `UNRESOLVED:${key}`;
+  const evidenceId = `ev:${source.snapshotSha.slice(0, 12)}:${key}:unresolved`;
+  const item = { evidenceId, snapshotSha: source.snapshotSha, path: source.path, startLine: line, startColumn: column, evidenceKind };
+  nodes.set(nodeId, { id: nodeId, type: "UNRESOLVED", label: `Unresolved ${kind.toLowerCase()}`, path: source.path, confidence: "UNKNOWN" });
+  evidence.set(evidenceId, item);
+  addEdge(edges, { id: `unresolved:${key}`, from, to: nodeId, type: "UNRESOLVED", confidence: "UNKNOWN", detector: "bounded-static-resolution", ruleVersion: "1.0", evidence: [item], limitations: [candidateCount === 0 ? "No unique in-snapshot target was found." : `${candidateCount} in-snapshot targets matched; destination remains unresolved.`] });
 }
 function resolveImport(source, specifier, sources) {
   if (source.language === "java") {
@@ -35783,6 +35806,7 @@ function calculateRisk(input) {
   add("CONFIGURATION_CHANGE", Math.min(15, (input.configChanges ?? 0) * 5));
   add("UNSUPPORTED_IMPACT_AREA", Math.min(15, (input.unsupportedIntersecting ?? 0) * 8));
   add("CHANGED_FILE_PARSER_ERROR", (input.parserErrorsOnChanges ?? 0) > 0 ? 10 : 0);
+  add("VERIFIED_CHANGED_LINE_COVERAGE", -Math.min(10, Math.max(0, input.verifiedCoverageHits ?? 0) * 3));
   const index = Math.max(0, Math.min(100, factors.reduce((sum, factor) => sum + factor.points, 0)));
   const recommendation = input.insufficientEvidence ? "INSUFFICIENT_EVIDENCE" : (input.highBreakingContracts ?? 0) > 0 && (input.confirmedConsumers ?? 0) > 0 && (input.servicesWithoutTests ?? 0) > 0 ? "BLOCKED_PENDING_VERIFICATION" : index >= 40 || (input.highBreakingContracts ?? 0) > 0 || (input.configChanges ?? 0) > 0 ? "CAUTION" : "READY_FOR_VERIFICATION";
   return { index, recommendation, factors: factors.sort((a, b) => b.points - a.points || a.ruleId.localeCompare(b.ruleId)), caveat: "This score is a deterministic review heuristic, not a calibrated probability of failure or release safety." };
@@ -36085,6 +36109,7 @@ function analyzeSnapshots(input) {
   const verificationScopePaths = [.../* @__PURE__ */ new Set([...changedSourcePaths, ...contractConsumerPaths])].sort();
   const testDiscovery = discoverTests(verificationScopePaths, input.head.files, parsedHead, sourceGraph.edges, input.head.sha, evidence);
   const candidateTests = testDiscovery.candidates;
+  const coverageEvidence = collectCoverageEvidence(input.head.files, input.head.sha, input.changedFiles, evidence);
   const graphNodeById = new Map([...sourceGraph.nodes, ...boundaryGraph.nodes].map((node) => [node.id, node]));
   const testEdges = [];
   for (const candidate of candidateTests) {
@@ -36170,7 +36195,8 @@ function analyzeSnapshots(input) {
   const unsupportedFiles = unparsedChangedSources.length + changes.filter((item) => item.category === "OTHER").length;
   const impactedConfirmed = /* @__PURE__ */ new Set([...dependencyPaths.filter((path) => path.confidence === "CONFIRMED").map((path) => path.impactedNodeId), ...contractFindings.filter((finding) => finding.consumerConfidence === "CONFIRMED").flatMap((finding) => finding.consumerNodeIds)]);
   const impactedProbable = /* @__PURE__ */ new Set([...dependencyPaths.filter((path) => path.confidence === "PROBABLE").map((path) => path.impactedNodeId), ...contractFindings.filter((finding) => finding.consumerConfidence === "POSSIBLE" || finding.consumerConfidence === "PROBABLE").flatMap((finding) => finding.consumerNodeIds)]);
-  const risk = calculateRisk({ highBreakingContracts: contractFindings.filter((item) => item.severity === "HIGH" && item.confidence === "CONFIRMED").length, probableBreakingContracts: contractFindings.filter((item) => item.severity === "HIGH" && item.confidence === "PROBABLE").length, confirmedConsumers: impactedConfirmed.size, probableConsumers: impactedProbable.size, deepPaths: dependencyPaths.filter((path) => path.depth > 2).length, servicesWithoutTests: new Set(gaps.map((gap) => serviceRoot(gap.nodeId.replace(/^FILE:/, ""))).values()).size, servicesWithCandidates: new Set([...testDiscovery.targetsByTestPath.values()].flat().map(serviceRoot)).size, configChanges: changes.filter((item) => item.category === "CONFIG" || item.category === "MIGRATION").length, unsupportedIntersecting: unsupportedFiles, parserErrorsOnChanges: unparsedChangedSources.length, insufficientEvidence: unsupportedFiles > 0 || unparsedChangedSources.length > 0 || changedSourcePaths.length > 0 && dependencyPaths.length === 0 || input.base.files.length === 0 || input.head.files.length === 0 });
+  const verifiedCoverageHits = coverageEvidence.filter((report2) => report2.revisionStatus === "CURRENT").reduce((sum, report2) => sum + report2.hitLines, 0);
+  const risk = calculateRisk({ highBreakingContracts: contractFindings.filter((item) => item.severity === "HIGH" && item.confidence === "CONFIRMED").length, probableBreakingContracts: contractFindings.filter((item) => item.severity === "HIGH" && item.confidence === "PROBABLE").length, confirmedConsumers: impactedConfirmed.size, probableConsumers: impactedProbable.size, deepPaths: dependencyPaths.filter((path) => path.depth > 2).length, servicesWithoutTests: new Set(gaps.map((gap) => serviceRoot(gap.nodeId.replace(/^FILE:/, ""))).values()).size, servicesWithCandidates: new Set([...testDiscovery.targetsByTestPath.values()].flat().map(serviceRoot)).size, configChanges: changes.filter((item) => item.category === "CONFIG" || item.category === "MIGRATION").length, unsupportedIntersecting: unsupportedFiles, parserErrorsOnChanges: unparsedChangedSources.length, verifiedCoverageHits, insufficientEvidence: unsupportedFiles > 0 || unparsedChangedSources.length > 0 || changedSourcePaths.length > 0 && dependencyPaths.length === 0 || input.base.files.length === 0 || input.head.files.length === 0 });
   const supportedLanguages = [...new Set([...parsedBase, ...parsedHead].filter((file) => file.diagnostics.length === 0).map((file) => file.language === "tsx" ? "typescript" : file.language === "javascript" ? "javascript" : file.language))].sort();
   const limitations = [input.sourceKind === "local" ? "The report was derived from immutable local Git objects; uncommitted working-tree changes are excluded." : "The report was derived from the actual downloaded base/head snapshots.", "Tree-sitter extracts syntax and unique local import links; it does not resolve compiler, framework, runtime, reflection, DI, or external-package behavior.", "Candidate tests are associated by direct import or path/name convention only; associations do not establish test execution or assertions.", "AsyncAPI and database migration semantics are not analyzed."];
   const generatedAt = input.generatedAt ?? (/* @__PURE__ */ new Date()).toISOString();
@@ -36188,6 +36214,7 @@ function analyzeSnapshots(input) {
     graph: { nodes: graphNodes, edges: graphEdges, impactPaths },
     contracts,
     candidateTests,
+    coverageEvidence,
     verificationGaps: gaps,
     findings: findings.sort((a, b) => a.severity.localeCompare(b.severity) || a.id.localeCompare(b.id)),
     risk,
@@ -36298,6 +36325,91 @@ function discoverTests(changedPaths, headFiles, parsedHead, graphEdges, sha, evi
     targetsByTestPath.set(test.path, [...heuristics].sort());
   }
   return { candidates: [...candidates.values()].sort((a, b) => a.path.localeCompare(b.path)), targetsByTestPath };
+}
+function collectCoverageEvidence(headFiles, headSha, changedFiles, evidence) {
+  const changedLines = /* @__PURE__ */ new Map();
+  for (const file of changedFiles) {
+    if (classifyChangePath(file.filename) !== "SOURCE") continue;
+    const lines = /* @__PURE__ */ new Set();
+    let currentLine = 0;
+    for (const line of (file.patch ?? "").split(/\r?\n/)) {
+      const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/.exec(line);
+      if (hunk) {
+        currentLine = Number(hunk[1]);
+        continue;
+      }
+      if (line.startsWith("\\")) continue;
+      if (line.startsWith("+") && !line.startsWith("+++")) {
+        lines.add(currentLine);
+        currentLine++;
+      } else if (line.startsWith(" ")) currentLine++;
+    }
+    if (lines.size) changedLines.set(normalizeCoveragePath(file.filename), lines);
+  }
+  const reports = [];
+  for (const file of [...headFiles].filter((item) => /(?:^|\/)(?:lcov\.info|jacoco(?:-report)?\.xml)$/i.test(item.path)).sort((a, b) => a.path.localeCompare(b.path))) {
+    if (file.bytes.byteLength > 5 * 1024 * 1024) continue;
+    const text = new TextDecoder("utf-8", { fatal: false }).decode(file.bytes);
+    const revisionMatch = /(?:changetrace[-_ ]?)?(?:head|commit|revision)(?:[-_ ]?sha)?\s*[:=]\s*([a-f0-9]{40})\b/i.exec(text);
+    const revisionSha = revisionMatch?.[1]?.toLowerCase();
+    const revisionStatus = !revisionSha ? "UNKNOWN" : revisionSha === headSha.toLowerCase() ? "CURRENT" : "STALE";
+    const hits = /* @__PURE__ */ new Map();
+    if (revisionStatus === "CURRENT") {
+      if (/^SF:/m.test(text)) {
+        let sourcePath = "";
+        for (const line of text.split(/\r?\n/).slice(0, 1e6)) {
+          if (line.startsWith("SF:")) sourcePath = normalizeCoveragePath(line.slice(3));
+          else if (line.startsWith("DA:")) {
+            const [lineText, countText] = line.slice(3).split(",");
+            const lineNumber = Number(lineText), count = Number(countText);
+            const modified = resolveChangedLines(changedLines, sourcePath);
+            if (modified?.has(lineNumber) && Number.isFinite(count) && count > 0) {
+              const set = hits.get(sourcePath) ?? /* @__PURE__ */ new Set();
+              set.add(lineNumber);
+              hits.set(sourcePath, set);
+            }
+          }
+        }
+      } else if (/<sourcefile\b/.test(text)) {
+        let packagePath = "";
+        let sourceFile = "";
+        const tags = /<package\s+name="([^"]+)"[^>]*>|<\/package>|<sourcefile\s+name="([^"]+)"[^>]*>|<\/sourcefile>|<line\s+nr="(\d+)"[^>]*mi="(\d+)"[^>]*ci="(\d+)"[^>]*\/>/g;
+        for (const match of text.matchAll(tags)) {
+          if (match[1]) packagePath = match[1].replaceAll(".", "/");
+          else if (match[0] === "</package>") packagePath = "";
+          else if (match[2]) sourceFile = normalizeCoveragePath(`${packagePath}/${match[2]}`);
+          else if (match[0] === "</sourcefile>") sourceFile = "";
+          else if (Number(match[5]) > 0) {
+            const modified = resolveChangedLines(changedLines, sourceFile);
+            const lineNumber = Number(match[3]);
+            if (modified?.has(lineNumber)) {
+              const set = hits.get(sourceFile) ?? /* @__PURE__ */ new Set();
+              set.add(lineNumber);
+              hits.set(sourceFile, set);
+            }
+          }
+        }
+      }
+    }
+    const changedPaths = [...hits.keys()].sort();
+    const hitLines = [...hits.values()].reduce((sum, lines) => sum + lines.size, 0);
+    const evidenceId = `ev:coverage:${headSha.slice(0, 12)}:${file.path}`;
+    evidence.push({ evidenceId, snapshotSha: headSha, path: file.path, evidenceKind: "COVERAGE_FILE" });
+    reports.push({ id: `coverage:${file.path}`, reportPath: file.path, reportSha256: file.sha256, ...revisionSha ? { revisionSha } : {}, revisionStatus, changedFiles: changedPaths, hitLines, evidenceIds: [evidenceId], limitation: revisionStatus === "STALE" ? "Coverage revision does not match the analyzed head SHA and was excluded from risk evidence." : revisionStatus === "UNKNOWN" ? "Coverage report does not declare a recognizable repository revision; line hits were not treated as current evidence." : "Matching report revision; line hits identify changed executable lines only and do not establish assertion quality or test success." });
+  }
+  return reports;
+}
+function normalizeCoveragePath(path) {
+  const normalized = path.replaceAll("\\", "/").replace(/^\.\//, "").replace(/^\/+/, "");
+  const parts2 = normalized.split("/");
+  if (parts2.includes("..")) return "";
+  const sourceIndex = parts2.findIndex((part) => part === "src" || part === "source");
+  return sourceIndex >= 0 ? parts2.slice(sourceIndex).join("/") : parts2.slice(-4).join("/");
+}
+function resolveChangedLines(changedLines, reportPath) {
+  if (!reportPath) return void 0;
+  const matches = [...changedLines].filter(([path]) => path === reportPath || path.endsWith(`/${reportPath}`) || reportPath.endsWith(`/${path}`));
+  return matches.length === 1 ? matches[0][1] : void 0;
 }
 function detectTestFramework(path, parsed) {
   const imports = parsed?.imports.map((item) => item.source.toLowerCase()) ?? [];
@@ -36841,8 +36953,12 @@ function isUnsafeType(attributes) {
   return type !== 0 && type !== 32768 && type !== 16384 && type !== 40960;
 }
 function classifyPath(path) {
+  if (isCoverageReportPath(path)) return "selected";
   if (path === ".git" || path.startsWith(".git/") || /(^|\/)(node_modules|vendor|target|dist|build|coverage)\//i.test(path) || /(^|\/)(\.changetraceignore)$/.test(path) || /\.(?:min\.(?:js|css)|map)$/i.test(path)) return "ignored";
   return /\.(?:java|ts|tsx|js|jsx|mjs|cjs|json|ya?ml|xml|gradle|kts|properties|sql|openapi)$/i.test(path) || /(^|\/)(?:pom\.xml|package\.json|pnpm-workspace\.yaml|docker-compose\.ya?ml|CODEOWNERS)$/.test(path) ? "selected" : "ignored";
+}
+function isCoverageReportPath(path) {
+  return /(^|\/)lcov\.info$/i.test(path) || /(^|\/)jacoco(?:-report)?\.xml$/i.test(path);
 }
 function ignoredReason(path) {
   return /node_modules|vendor|target|dist|build|coverage|\.git/i.test(path) ? "generated_or_dependency_path" : "unsupported_file_type";
@@ -37048,6 +37164,9 @@ function renderMarkdown(report) {
   lines.push("", "## Verification gaps");
   if (!safe.verificationGaps.length) lines.push("No indexed-scope verification gap was reported.");
   for (const gap of safe.verificationGaps) lines.push(`- ${escapeInline(gap.message)} (node ${escapeInline(gap.nodeId)}; evidence: ${gap.evidenceIds.map(escapeInline).join(", ") || "None"})`);
+  lines.push("", "## Coverage evidence");
+  if (!safe.coverageEvidence.length) lines.push("No supported LCOV or JaCoCo coverage report was found in the head snapshot.");
+  for (const coverage of safe.coverageEvidence) lines.push(`- **${coverage.revisionStatus}** \u2014 ${escapeInline(coverage.reportPath)}; revision ${coverage.revisionSha ? `\`${coverage.revisionSha}\`` : "unknown"}; changed files with matched line hits: ${coverage.changedFiles.map(escapeInline).join(", ") || "none"}; hit lines: ${coverage.hitLines}. ${escapeInline(coverage.limitation)}`);
   lines.push("", "## Risk factors");
   if (!safe.risk.factors.length) lines.push("No risk factor contribution was recorded.");
   for (const factor of safe.risk.factors) lines.push(`- ${escapeInline(factor.ruleId)}: ${factor.points > 0 ? "+" : ""}${factor.points}`);

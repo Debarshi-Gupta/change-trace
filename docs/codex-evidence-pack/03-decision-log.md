@@ -46,3 +46,9 @@ One earlier continuation prompt incorrectly described an alternate LLD version a
 - **Graph revision:** traverse reverse impact over head edges, while keeping base-only relationships in the union graph with base SHA evidence for change context. Report path/depth bound truncation instead of presenting a bounded traversal as complete.
 - **Unsupported impact:** any changed unsupported area contributes to `INSUFFICIENT_EVIDENCE`; a resolved path elsewhere does not erase that unknown area. Risk factors remain deterministic and carry the LLD heuristic caveat.
 - **Archive collisions:** compare NFC-normalized, lowercased paths to reject collisions across case-insensitive filesystems, while preserving original path spelling in error messages.
+
+## Session 08 decisions
+
+- **Coverage certainty:** parse only bounded LCOV/JaCoCo files from the immutable head snapshot. Use line hits only when an explicit revision marker exactly matches the head SHA and the source line is added in the PR patch. Keep stale/unknown reports visible but out of risk calculations. No configuration-declared-current shortcut was invented without a defined schema.
+- **Ambiguous graph links:** preserve unresolved/ambiguous local imports, inheritance and calls as UNKNOWN nodes/edges with source ranges and target-count limitations; do not direct impact traversal through them.
+- **Review surface:** select existing graph edges to inspect their evidence provenance. Missing patches are disclosed as metadata-only; source excerpts are not embedded into reports.

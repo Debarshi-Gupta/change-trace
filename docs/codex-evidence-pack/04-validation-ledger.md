@@ -101,3 +101,16 @@ Runtime: bundled Node `v24.22.1`; pnpm `10.34.9`. Prompt 08 is recorded verbatim
 | `pnpm build` | Pass, exit 0; Wrangler Worker used `--dry-run`; two upstream `web-tree-sitter` eval warnings; Action bundle regenerated. |
 
 No live PR, Action parity run, coverage SHA input, fuzzing, benchmark, or deployed-service check was performed.
+
+## Session 08 build — 6 December 2026
+
+Runtime: Node `v24.22.1`; pnpm `10.34.9`.
+
+| Command / check | Result |
+|---|---|
+| `pnpm build` under system Node `v26.14.0` | Rejected by the repository's `>=24 <25` engine requirement; no build ran under the wrong runtime. |
+| `pnpm build` under Node `v24.22.1` | Pass. Worker used Wrangler `--dry-run`; web, CLI and Action bundles built. Two upstream `web-tree-sitter` eval warnings appeared. |
+| `pnpm typecheck` under Node `v24.22.1` | Pass across the workspace after correcting one coverage parser input type mismatch. |
+| `pnpm lint` under Node `v24.22.1` | Pass, exit 0. |
+| Tests and E2E | Not run in this session. |
+| External PR, Action parity, coverage revision fixture | Not run. |

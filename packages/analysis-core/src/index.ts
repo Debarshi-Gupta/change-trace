@@ -52,7 +52,7 @@ export function traceReverseImpactDetailed(seedIds: readonly string[], edges: re
   return { paths: paths.sort((a, b) => a.depth - b.depth || a.seedNodeId.localeCompare(b.seedNodeId) || a.impactedNodeId.localeCompare(b.impactedNodeId) || a.id.localeCompare(b.id)), truncated };
 }
 
-export interface RiskInputs { highBreakingContracts?: number; probableBreakingContracts?: number; confirmedConsumers?: number; probableConsumers?: number; deepPaths?: number; servicesWithoutTests?: number; servicesWithCandidates?: number; configChanges?: number; unsupportedIntersecting?: number; parserErrorsOnChanges?: number; insufficientEvidence?: boolean; }
+export interface RiskInputs { highBreakingContracts?: number; probableBreakingContracts?: number; confirmedConsumers?: number; probableConsumers?: number; deepPaths?: number; servicesWithoutTests?: number; servicesWithCandidates?: number; configChanges?: number; unsupportedIntersecting?: number; parserErrorsOnChanges?: number; verifiedCoverageHits?: number; insufficientEvidence?: boolean; }
 export interface RiskResult { index: number; recommendation: "BLOCKED_PENDING_VERIFICATION" | "CAUTION" | "READY_FOR_VERIFICATION" | "INSUFFICIENT_EVIDENCE"; factors: Array<{ ruleId: string; points: number }>; caveat: string; }
 export function calculateRisk(input: RiskInputs): RiskResult {
   const factors: RiskResult["factors"] = [];
@@ -67,6 +67,7 @@ export function calculateRisk(input: RiskInputs): RiskResult {
   add("CONFIGURATION_CHANGE", Math.min(15, (input.configChanges ?? 0) * 5));
   add("UNSUPPORTED_IMPACT_AREA", Math.min(15, (input.unsupportedIntersecting ?? 0) * 8));
   add("CHANGED_FILE_PARSER_ERROR", (input.parserErrorsOnChanges ?? 0) > 0 ? 10 : 0);
+  add("VERIFIED_CHANGED_LINE_COVERAGE", -Math.min(10, Math.max(0, input.verifiedCoverageHits ?? 0) * 3));
   const index = Math.max(0, Math.min(100, factors.reduce((sum, factor) => sum + factor.points, 0)));
   const recommendation = input.insufficientEvidence ? "INSUFFICIENT_EVIDENCE" : (input.highBreakingContracts ?? 0) > 0 && (input.confirmedConsumers ?? 0) > 0 && (input.servicesWithoutTests ?? 0) > 0 ? "BLOCKED_PENDING_VERIFICATION" : index >= 40 || (input.highBreakingContracts ?? 0) > 0 || (input.configChanges ?? 0) > 0 ? "CAUTION" : "READY_FOR_VERIFICATION";
   return { index, recommendation, factors: factors.sort((a, b) => b.points - a.points || a.ruleId.localeCompare(b.ruleId)), caveat: "This score is a deterministic review heuristic, not a calibrated probability of failure or release safety." };
@@ -348,6 +349,7 @@ export function analyzeSnapshots(input: SnapshotAnalysisInput): AnalysisReport {
   const verificationScopePaths = [...new Set([...changedSourcePaths, ...contractConsumerPaths])].sort();
   const testDiscovery = discoverTests(verificationScopePaths, input.head.files, parsedHead, sourceGraph.edges, input.head.sha, evidence);
   const candidateTests = testDiscovery.candidates;
+  const coverageEvidence = collectCoverageEvidence(input.head.files, input.head.sha, input.changedFiles, evidence);
   const graphNodeById = new Map([...sourceGraph.nodes, ...boundaryGraph.nodes].map((node) => [node.id, node]));
   const testEdges: GraphEdge[] = [];
   for (const candidate of candidateTests) {
@@ -406,7 +408,8 @@ export function analyzeSnapshots(input: SnapshotAnalysisInput): AnalysisReport {
   const unsupportedFiles = unparsedChangedSources.length + changes.filter((item) => item.category === "OTHER").length;
   const impactedConfirmed = new Set([...dependencyPaths.filter((path) => path.confidence === "CONFIRMED").map((path) => path.impactedNodeId), ...contractFindings.filter((finding) => finding.consumerConfidence === "CONFIRMED").flatMap((finding) => finding.consumerNodeIds)]);
   const impactedProbable = new Set([...dependencyPaths.filter((path) => path.confidence === "PROBABLE").map((path) => path.impactedNodeId), ...contractFindings.filter((finding) => finding.consumerConfidence === "POSSIBLE" || finding.consumerConfidence === "PROBABLE").flatMap((finding) => finding.consumerNodeIds)]);
-  const risk = calculateRisk({ highBreakingContracts: contractFindings.filter((item) => item.severity === "HIGH" && item.confidence === "CONFIRMED").length, probableBreakingContracts: contractFindings.filter((item) => item.severity === "HIGH" && item.confidence === "PROBABLE").length, confirmedConsumers: impactedConfirmed.size, probableConsumers: impactedProbable.size, deepPaths: dependencyPaths.filter((path) => path.depth > 2).length, servicesWithoutTests: new Set(gaps.map((gap) => serviceRoot(gap.nodeId.replace(/^FILE:/, ""))).values()).size, servicesWithCandidates: new Set([...testDiscovery.targetsByTestPath.values()].flat().map(serviceRoot)).size, configChanges: changes.filter((item) => item.category === "CONFIG" || item.category === "MIGRATION").length, unsupportedIntersecting: unsupportedFiles, parserErrorsOnChanges: unparsedChangedSources.length, insufficientEvidence: unsupportedFiles > 0 || unparsedChangedSources.length > 0 || (changedSourcePaths.length > 0 && dependencyPaths.length === 0) || input.base.files.length === 0 || input.head.files.length === 0 });
+  const verifiedCoverageHits = coverageEvidence.filter((report) => report.revisionStatus === "CURRENT").reduce((sum, report) => sum + report.hitLines, 0);
+  const risk = calculateRisk({ highBreakingContracts: contractFindings.filter((item) => item.severity === "HIGH" && item.confidence === "CONFIRMED").length, probableBreakingContracts: contractFindings.filter((item) => item.severity === "HIGH" && item.confidence === "PROBABLE").length, confirmedConsumers: impactedConfirmed.size, probableConsumers: impactedProbable.size, deepPaths: dependencyPaths.filter((path) => path.depth > 2).length, servicesWithoutTests: new Set(gaps.map((gap) => serviceRoot(gap.nodeId.replace(/^FILE:/, ""))).values()).size, servicesWithCandidates: new Set([...testDiscovery.targetsByTestPath.values()].flat().map(serviceRoot)).size, configChanges: changes.filter((item) => item.category === "CONFIG" || item.category === "MIGRATION").length, unsupportedIntersecting: unsupportedFiles, parserErrorsOnChanges: unparsedChangedSources.length, verifiedCoverageHits, insufficientEvidence: unsupportedFiles > 0 || unparsedChangedSources.length > 0 || (changedSourcePaths.length > 0 && dependencyPaths.length === 0) || input.base.files.length === 0 || input.head.files.length === 0 });
   const supportedLanguages = [...new Set([...parsedBase, ...parsedHead].filter((file) => file.diagnostics.length === 0).map((file) => file.language === "tsx" ? "typescript" : file.language === "javascript" ? "javascript" : file.language))].sort();
   const limitations = [input.sourceKind === "local" ? "The report was derived from immutable local Git objects; uncommitted working-tree changes are excluded." : "The report was derived from the actual downloaded base/head snapshots.", "Tree-sitter extracts syntax and unique local import links; it does not resolve compiler, framework, runtime, reflection, DI, or external-package behavior.", "Candidate tests are associated by direct import or path/name convention only; associations do not establish test execution or assertions.", "AsyncAPI and database migration semantics are not analyzed."];
   const generatedAt = input.generatedAt ?? new Date().toISOString();
@@ -418,7 +421,7 @@ export function analyzeSnapshots(input: SnapshotAnalysisInput): AnalysisReport {
     completeness: { status: risk.recommendation === "INSUFFICIENT_EVIDENCE" ? "INSUFFICIENT" : "PARTIAL", supportedLanguages, unsupportedFiles, ignoredFiles: input.base.skipped.length + input.head.skipped.length, parserErrors: parserErrorCount, truncations: impactTraversal.truncated ? ["Reverse impact paths were truncated by the configured depth or path bound."] : [], limitations: [...limitations, ...input.base.skipped.slice(0, 20).map((item) => `${item.path}: ${item.reason}`), ...input.head.skipped.slice(0, 20).map((item) => `${item.path}: ${item.reason}`)] },
     summary: { changedFiles: changes.length, changedSymbols: changes.reduce((sum, change) => sum + change.symbolChanges.length, 0), impactedServices: 0, impactedNodes: impactedNodeIds.length, contractsChanged: contracts.length, candidateTests: candidateTests.length, findingsBySeverity: tallySeverities(findings) },
     changes: changes.sort((a, b) => (a.newPath ?? a.oldPath ?? "").localeCompare(b.newPath ?? b.oldPath ?? "")), evidence: uniqueEvidence(evidence),
-    graph: { nodes: graphNodes, edges: graphEdges, impactPaths }, contracts, candidateTests, verificationGaps: gaps, findings: findings.sort((a, b) => a.severity.localeCompare(b.severity) || a.id.localeCompare(b.id)), risk,
+    graph: { nodes: graphNodes, edges: graphEdges, impactPaths }, contracts, candidateTests, coverageEvidence, verificationGaps: gaps, findings: findings.sort((a, b) => a.severity.localeCompare(b.severity) || a.id.localeCompare(b.id)), risk,
     diagnostics: { durationsMs: { analysis: Math.max(0, performance.now() - startedAt) }, counters: { baseFiles: input.base.files.length, headFiles: input.head.files.length, changedFiles: changes.length, changedSymbols: changes.reduce((sum, change) => sum + change.symbolChanges.length, 0), parsedFiles: parsedAnyByPath.size, parserErrors: parserErrorCount, graphNodes: graphNodes.length, graphEdges: graphEdges.length, impactPaths: impactPaths.length, unresolvedLocalImports: sourceGraph.unresolvedLocalImports, downloadedBytes: input.base.stats.compressedBytes + input.head.stats.compressedBytes }, warnings: [...(sourceGraph.unresolvedLocalImports ? [`${sourceGraph.unresolvedLocalImports} local imports were unresolved within the indexed files.`] : []), ...(impactTraversal.truncated ? ["Reverse impact results are incomplete because a graph traversal bound was reached."] : [])] }
   };
   return AnalysisReportSchema.parse(report);
@@ -510,6 +513,84 @@ function discoverTests(changedPaths: readonly string[], headFiles: readonly Snap
     targetsByTestPath.set(test.path, [...heuristics].sort());
   }
   return { candidates: [...candidates.values()].sort((a, b) => a.path.localeCompare(b.path)), targetsByTestPath };
+}
+
+/** Reads only bounded LCOV/JaCoCo artifacts from the immutable head snapshot. Runtime hits count only for an exact head-SHA match. */
+function collectCoverageEvidence(headFiles: readonly SnapshotFileInput[], headSha: string, changedFiles: readonly ChangedFileInput[], evidence: EvidenceRef[]): AnalysisReport["coverageEvidence"] {
+  const changedLines = new Map<string, Set<number>>();
+  for (const file of changedFiles) {
+    if (classifyChangePath(file.filename) !== "SOURCE") continue;
+    const lines = new Set<number>();
+    let currentLine = 0;
+    for (const line of (file.patch ?? "").split(/\r?\n/)) {
+      const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/.exec(line);
+      if (hunk) { currentLine = Number(hunk[1]); continue; }
+      if (line.startsWith("\\")) continue;
+      if (line.startsWith("+") && !line.startsWith("+++")) { lines.add(currentLine); currentLine++; }
+      else if (line.startsWith(" ")) currentLine++;
+    }
+    if (lines.size) changedLines.set(normalizeCoveragePath(file.filename), lines);
+  }
+  const reports: AnalysisReport["coverageEvidence"] = [];
+  for (const file of [...headFiles].filter((item) => /(?:^|\/)(?:lcov\.info|jacoco(?:-report)?\.xml)$/i.test(item.path)).sort((a, b) => a.path.localeCompare(b.path))) {
+    if (file.bytes.byteLength > 5 * 1024 * 1024) continue;
+    const text = new TextDecoder("utf-8", { fatal: false }).decode(file.bytes);
+    const revisionMatch = /(?:changetrace[-_ ]?)?(?:head|commit|revision)(?:[-_ ]?sha)?\s*[:=]\s*([a-f0-9]{40})\b/i.exec(text);
+    const revisionSha = revisionMatch?.[1]?.toLowerCase();
+    const revisionStatus: "CURRENT" | "STALE" | "UNKNOWN" = !revisionSha ? "UNKNOWN" : revisionSha === headSha.toLowerCase() ? "CURRENT" : "STALE";
+    const hits = new Map<string, Set<number>>();
+    if (revisionStatus === "CURRENT") {
+      if (/^SF:/m.test(text)) {
+        let sourcePath = "";
+        for (const line of text.split(/\r?\n/).slice(0, 1_000_000)) {
+          if (line.startsWith("SF:")) sourcePath = normalizeCoveragePath(line.slice(3));
+          else if (line.startsWith("DA:")) {
+            const [lineText, countText] = line.slice(3).split(",");
+            const lineNumber = Number(lineText), count = Number(countText);
+            const modified = resolveChangedLines(changedLines, sourcePath);
+            if (modified?.has(lineNumber) && Number.isFinite(count) && count > 0) {
+              const set = hits.get(sourcePath) ?? new Set<number>(); set.add(lineNumber); hits.set(sourcePath, set);
+            }
+          }
+        }
+      } else if (/<sourcefile\b/.test(text)) {
+        let packagePath = "";
+        let sourceFile = "";
+        const tags = /<package\s+name="([^"]+)"[^>]*>|<\/package>|<sourcefile\s+name="([^"]+)"[^>]*>|<\/sourcefile>|<line\s+nr="(\d+)"[^>]*mi="(\d+)"[^>]*ci="(\d+)"[^>]*\/>/g;
+        for (const match of text.matchAll(tags)) {
+          if (match[1]) packagePath = match[1].replaceAll(".", "/");
+          else if (match[0] === "</package>") packagePath = "";
+          else if (match[2]) sourceFile = normalizeCoveragePath(`${packagePath}/${match[2]}`);
+          else if (match[0] === "</sourcefile>") sourceFile = "";
+          else if (Number(match[5]) > 0) {
+            const modified = resolveChangedLines(changedLines, sourceFile);
+            const lineNumber = Number(match[3]);
+            if (modified?.has(lineNumber)) { const set = hits.get(sourceFile) ?? new Set<number>(); set.add(lineNumber); hits.set(sourceFile, set); }
+          }
+        }
+      }
+    }
+    const changedPaths = [...hits.keys()].sort();
+    const hitLines = [...hits.values()].reduce((sum, lines) => sum + lines.size, 0);
+    const evidenceId = `ev:coverage:${headSha.slice(0, 12)}:${file.path}`;
+    evidence.push({ evidenceId, snapshotSha: headSha, path: file.path, evidenceKind: "COVERAGE_FILE" });
+    reports.push({ id: `coverage:${file.path}`, reportPath: file.path, reportSha256: file.sha256, ...(revisionSha ? { revisionSha } : {}), revisionStatus, changedFiles: changedPaths, hitLines, evidenceIds: [evidenceId], limitation: revisionStatus === "STALE" ? "Coverage revision does not match the analyzed head SHA and was excluded from risk evidence." : revisionStatus === "UNKNOWN" ? "Coverage report does not declare a recognizable repository revision; line hits were not treated as current evidence." : "Matching report revision; line hits identify changed executable lines only and do not establish assertion quality or test success." });
+  }
+  return reports;
+}
+
+function normalizeCoveragePath(path: string): string {
+  const normalized = path.replaceAll("\\", "/").replace(/^\.\//, "").replace(/^\/+/, "");
+  const parts = normalized.split("/");
+  if (parts.includes("..")) return "";
+  const sourceIndex = parts.findIndex((part) => part === "src" || part === "source");
+  return sourceIndex >= 0 ? parts.slice(sourceIndex).join("/") : parts.slice(-4).join("/");
+}
+
+function resolveChangedLines(changedLines: ReadonlyMap<string, Set<number>>, reportPath: string): Set<number> | undefined {
+  if (!reportPath) return undefined;
+  const matches = [...changedLines].filter(([path]) => path === reportPath || path.endsWith(`/${reportPath}`) || reportPath.endsWith(`/${path}`));
+  return matches.length === 1 ? matches[0]![1] : undefined;
 }
 function detectTestFramework(path: string, parsed?: ParsedSourceFile): string | undefined {
   const imports = parsed?.imports.map((item) => item.source.toLowerCase()) ?? [];

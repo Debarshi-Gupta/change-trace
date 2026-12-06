@@ -34,7 +34,10 @@ export function buildSourceGraph(base: readonly ParsedSourceFile[], head: readon
         if (item.dynamic || !item.source) continue;
         const targets = resolveImport(source, item.source, sources);
         if (targets.length !== 1) {
-          if (item.source.startsWith(".")) unresolvedLocalImports++;
+          if (item.source.startsWith(".")) {
+            unresolvedLocalImports++;
+            recordUnresolved(nodes, edges, evidence, source, `FILE:${source.path}`, item.startLine, item.startColumn, "IMPORT", targets.length, "AST_IMPORT");
+          }
           continue;
         }
         const from = `FILE:${source.path}`, to = `FILE:${targets[0]}`;
@@ -63,7 +66,10 @@ export function buildSourceGraph(base: readonly ParsedSourceFile[], head: readon
           if (!imported.bindings.includes(simpleName)) continue;
           for (const targetPath of resolveImport(source, imported.source, sources)) addCandidates(sources.get(targetPath));
         }
-        if (candidates.size !== 1) continue;
+        if (candidates.size !== 1) {
+          recordUnresolved(nodes, edges, evidence, source, ownerId, reference.startLine, reference.startColumn, reference.kind, candidates.size, "AST_DECLARATION");
+          continue;
+        }
         const target = [...candidates.values()][0]!;
         const itemEvidence: EvidenceRef = { evidenceId: `ev:${source.snapshotSha.slice(0, 12)}:${source.path}:${reference.startLine}:${reference.startColumn}:${reference.kind.toLowerCase()}`, snapshotSha: source.snapshotSha, path: source.path, startLine: reference.startLine, startColumn: reference.startColumn, endLine: reference.endLine, endColumn: reference.endColumn, evidenceKind: "AST_DECLARATION" };
         evidence.set(itemEvidence.evidenceId, itemEvidence);
@@ -74,7 +80,10 @@ export function buildSourceGraph(base: readonly ParsedSourceFile[], head: readon
         const callableKinds = new Set(["METHOD", "FUNCTION", "CONSTRUCTOR"]);
         const enclosing = source.declarations.filter((item) => callableKinds.has(item.kind) && item.startLine <= reference.startLine && item.endLine >= reference.endLine && (!reference.ownerQualifiedName || item.qualifiedName === reference.ownerQualifiedName || item.qualifiedName.startsWith(`${reference.ownerQualifiedName}.`) || reference.ownerQualifiedName.startsWith(`${item.qualifiedName}.`))).sort((a, b) => (a.endLine - a.startLine) - (b.endLine - b.startLine) || a.id.localeCompare(b.id));
         const caller = enclosing[0];
-        if (!caller) continue;
+        if (!caller) {
+          recordUnresolved(nodes, edges, evidence, source, `FILE:${source.path}`, reference.startLine, reference.startColumn, "CALL", 0, "AST_CALL");
+          continue;
+        }
         const parentScope = caller.qualifiedName.includes(".") ? caller.qualifiedName.slice(0, caller.qualifiedName.lastIndexOf(".")) : "";
         const imported = source.language === "java" ? [] : source.imports.filter((item) => !item.dynamic && item.bindings.includes(reference.name));
         const candidates = new Map<string, { path: string; declaration: ParsedDeclaration }>();
@@ -89,7 +98,10 @@ export function buildSourceGraph(base: readonly ParsedSourceFile[], head: readon
             if (declaration.id === caller.id || declarationScope === parentScope) candidates.set(declarationNodeId(source.path, declaration), { path: source.path, declaration });
           }
         }
-        if (candidates.size !== 1) continue;
+        if (candidates.size !== 1) {
+          recordUnresolved(nodes, edges, evidence, source, declarationNodeId(source.path, caller), reference.startLine, reference.startColumn, "CALL", candidates.size, "AST_CALL");
+          continue;
+        }
         const target = [...candidates.values()][0]!;
         const callerId = declarationNodeId(source.path, caller), targetId = declarationNodeId(target.path, target.declaration);
         const itemEvidence: EvidenceRef = { evidenceId: `ev:${source.snapshotSha.slice(0, 12)}:${source.path}:${reference.startLine}:${reference.startColumn}:call`, snapshotSha: source.snapshotSha, path: source.path, startLine: reference.startLine, startColumn: reference.startColumn, endLine: reference.endLine, endColumn: reference.endColumn, evidenceKind: "AST_CALL" };
@@ -159,6 +171,16 @@ function normalizeRepositoryPath(path: string): string | undefined {
   return parts.length && parts.every((part) => part !== "..") ? parts.join("/") : undefined;
 }
 function makeFileEvidence(sha: string, path: string, kind: EvidenceRef["evidenceKind"], key: string): EvidenceRef { return { evidenceId: `ev:${sha.slice(0, 12)}:${path}:${key}`, snapshotSha: sha, path, evidenceKind: kind }; }
+
+function recordUnresolved(nodes: Map<string, GraphNode>, edges: Map<string, GraphEdge>, evidence: Map<string, EvidenceRef>, source: ParsedSourceFile, from: string, line: number, column: number, kind: string, candidateCount: number, evidenceKind: EvidenceRef["evidenceKind"]): void {
+  const key = `${source.path}:${line}:${column}:${kind.toLowerCase()}`;
+  const nodeId = `UNRESOLVED:${key}`;
+  const evidenceId = `ev:${source.snapshotSha.slice(0, 12)}:${key}:unresolved`;
+  const item: EvidenceRef = { evidenceId, snapshotSha: source.snapshotSha, path: source.path, startLine: line, startColumn: column, evidenceKind };
+  nodes.set(nodeId, { id: nodeId, type: "UNRESOLVED", label: `Unresolved ${kind.toLowerCase()}`, path: source.path, confidence: "UNKNOWN" });
+  evidence.set(evidenceId, item);
+  addEdge(edges, { id: `unresolved:${key}`, from, to: nodeId, type: "UNRESOLVED", confidence: "UNKNOWN", detector: "bounded-static-resolution", ruleVersion: "1.0", evidence: [item], limitations: [candidateCount === 0 ? "No unique in-snapshot target was found." : `${candidateCount} in-snapshot targets matched; destination remains unresolved.`] });
+}
 
 function resolveImport(source: ParsedSourceFile, specifier: string, sources: ReadonlyMap<string, ParsedSourceFile>): string[] {
   if (source.language === "java") {

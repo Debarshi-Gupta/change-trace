@@ -29,6 +29,8 @@ export const FileChangeSchema = z.object({ id: z.string(), status: z.enum(["ADDE
 export type FileChange = z.infer<typeof FileChangeSchema>;
 export const CandidateTestSchema = z.object({ id: z.string(), path: z.string(), framework: z.string().optional(), association: z.string(), confidence: ConfidenceSchema, evidenceIds: z.array(z.string()) });
 export type CandidateTest = z.infer<typeof CandidateTestSchema>;
+export const CoverageEvidenceSchema = z.object({ id: z.string(), reportPath: z.string(), reportSha256: z.string().regex(/^[0-9a-f]{64}$/i), revisionSha: z.string().regex(/^[0-9a-f]{40}$/i).optional(), revisionStatus: z.enum(["CURRENT", "STALE", "UNKNOWN"]), changedFiles: z.array(z.string()), hitLines: z.number().int().nonnegative(), evidenceIds: z.array(z.string()), limitation: z.string() });
+export type CoverageEvidence = z.infer<typeof CoverageEvidenceSchema>;
 export const RiskFindingSchema = z.object({ id: z.string(), ruleId: z.string(), severity: z.enum(["CRITICAL", "HIGH", "MEDIUM", "LOW", "UNKNOWN"]), confidence: ConfidenceSchema, title: z.string(), explanation: z.string(), impactedNodeIds: z.array(z.string()), changedNodeIds: z.array(z.string()), evidenceIds: z.array(z.string()), impactPathIds: z.array(z.string()), relatedContractIds: z.array(z.string()), candidateTestIds: z.array(z.string()), recommendedActions: z.array(z.string()), scoreContribution: z.number(), limitations: z.array(z.string()) });
 export type RiskFinding = z.infer<typeof RiskFindingSchema>;
 export const AnalysisReportSchema = z.object({
@@ -40,7 +42,7 @@ export const AnalysisReportSchema = z.object({
   summary: z.object({ changedFiles: z.number().int().nonnegative(), changedSymbols: z.number().int().nonnegative(), impactedServices: z.number().int().nonnegative(), impactedNodes: z.number().int().nonnegative(), contractsChanged: z.number().int().nonnegative(), candidateTests: z.number().int().nonnegative(), findingsBySeverity: z.record(z.number().int().nonnegative()) }),
   changes: z.array(FileChangeSchema), evidence: z.array(EvidenceRefSchema), graph: z.object({ nodes: z.array(GraphNodeSchema), edges: z.array(GraphEdgeSchema), impactPaths: z.array(ImpactPathSchema) }),
   contracts: z.array(z.object({ id: z.string(), ruleId: z.string(), severity: z.string(), confidence: ConfidenceSchema, operation: z.string().optional(), schema: z.string().optional(), evidenceIds: z.array(z.string()), consumerNodeIds: z.array(z.string()), consumerConfidence: ConfidenceSchema.default("UNKNOWN"), limitations: z.array(z.string()) })),
-  candidateTests: z.array(CandidateTestSchema), verificationGaps: z.array(z.object({ id: z.string(), nodeId: z.string(), message: z.string(), evidenceIds: z.array(z.string()) })),
+  candidateTests: z.array(CandidateTestSchema), coverageEvidence: z.array(CoverageEvidenceSchema).default([]), verificationGaps: z.array(z.object({ id: z.string(), nodeId: z.string(), message: z.string(), evidenceIds: z.array(z.string()) })),
   findings: z.array(RiskFindingSchema), risk: z.object({ index: z.number().int().min(0).max(100), recommendation: z.enum(["BLOCKED_PENDING_VERIFICATION", "CAUTION", "READY_FOR_VERIFICATION", "INSUFFICIENT_EVIDENCE"]), factors: z.array(z.object({ ruleId: z.string(), points: z.number() })), caveat: z.string() }),
   diagnostics: z.object({ durationsMs: z.record(z.number()), counters: z.record(z.number()), warnings: z.array(z.string()) })
 });

@@ -56,3 +56,7 @@ The exact user continuation prompt was copied byte-for-byte to `prompts/07-conti
 ## 8. Session Record 07 provenance — 6 December 2026
 
 The exact user request is preserved in `prompts/08-remaining-p0-p1-continuation.md` with SHA-256 `45F13291A4DB95323428DD2D7DAC8920D604C53DCC2410E30F35BEEF18ECC40C`. Starting and ending HEAD were both `00f6c86721d32f22f922176a4258522e9b69e65e`. At completion the source, tests, generated Action bundle and documentation were modified but unstaged; no commit, push, deployment, publication, release, branch or PR was made. Full lint, typecheck, unit suite, E2E rerun and build results are recorded in Session Record 07. The LLD hash remained `2F575E4AD54B287B91135D0F74BD48648B1B51A426457018ACD47B678A60A6B4`.
+
+## 9. Session Record 08 provenance — 6 December 2026
+
+The exact user request is preserved in `prompts/09-remaining-p0-p1-work.md` with SHA-256 `EC56B19F6A595750242F6853139B05838DC4DF1E774F1AB6151FABDD21C882DF`. Starting and ending HEAD were both `5205def707092b5dd757e70d1827212b56c2b3b1`. Source, runtime, UI, reporting, Action bundle and documentation changes remain unstaged. Pinned Node 24 build passed; tests, typecheck and E2E were not run. No commit, push, deployment, publication, release, branch or PR occurred. The LLD hash remained `2F575E4AD54B287B91135D0F74BD48648B1B51A426457018ACD47B678A60A6B4`.

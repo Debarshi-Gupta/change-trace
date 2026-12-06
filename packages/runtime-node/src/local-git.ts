@@ -185,8 +185,9 @@ function parseBatch(output: Buffer, entries: TreeEntry[], maxBytes: number): Buf
 }
 function splitNul(bytes: Uint8Array): Uint8Array[] { const out: Uint8Array[] = []; let start = 0; for (let i = 0; i < bytes.length; i++) if (bytes[i] === 0) { out.push(bytes.subarray(start, i)); start = i + 1; } if (start !== bytes.length) throw coded("GIT_OUTPUT_INVALID", "Git returned a truncated NUL-delimited record."); return out; }
 function decodePath(bytes: Uint8Array): string { try { const path = new TextDecoder("utf-8", { fatal: true }).decode(bytes); if (!path || path.startsWith("/") || path.includes("\\") || path.split("/").some((part) => !part || part === "." || part === "..")) throw new Error(); return path; } catch { throw coded("GIT_PATH_INVALID", "Repository contains a path that cannot be safely represented as UTF-8 POSIX segments."); } }
-function isSelected(path: string): boolean { return SELECTED_FILE.test(path) || SPECIAL_FILE.test(path); }
-function isIgnoredPath(path: string): boolean { return /(^|\/)(?:node_modules|vendor|target|dist|build|coverage)(?:\/|$)/i.test(path) || /\.(?:min\.(?:js|css)|map)$/i.test(path); }
+function isSelected(path: string): boolean { return isCoverageReportPath(path) || SELECTED_FILE.test(path) || SPECIAL_FILE.test(path); }
+function isCoverageReportPath(path: string): boolean { return /(^|\/)lcov\.info$/i.test(path) || /(^|\/)jacoco(?:-report)?\.xml$/i.test(path); }
+function isIgnoredPath(path: string): boolean { return !isCoverageReportPath(path) && (/((^|\/)(?:node_modules|vendor|target|dist|build|coverage)(?:\/|$))/i.test(path) || /\.(?:min\.(?:js|css)|map)$/i.test(path)); }
 function looksBinary(bytes: Uint8Array): boolean { if (bytes.includes(0)) return true; try { new TextDecoder("utf-8", { fatal: true }).decode(bytes); return false; } catch { return true; } }
 function isLfsPointer(bytes: Uint8Array): boolean { return bytes.byteLength < 1024 && new TextDecoder().decode(bytes).startsWith("version https://git-lfs.github.com/spec/v1\n"); }
 function boundedLimit(value: number | undefined, fallback: number, min: number, max: number, name: string): number { const result = value ?? fallback; if (!Number.isSafeInteger(result) || result < min || result > max) throw coded("INVALID_INPUT", `${name} must be between ${min} and ${max}.`); return result; }

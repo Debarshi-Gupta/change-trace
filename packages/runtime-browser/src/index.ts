@@ -119,9 +119,11 @@ function extractEntry(input: Uint8Array, entry: CentralEntry): Uint8Array {
 function isSymlink(attributes: number): boolean { return ((attributes >>> 16) & 0xf000) === 0xa000; }
 function isUnsafeType(attributes: number): boolean { const type = (attributes >>> 16) & 0xf000; return type !== 0 && type !== 0x8000 && type !== 0x4000 && type !== 0xa000; }
 function classifyPath(path: string): "selected" | "ignored" {
+  if (isCoverageReportPath(path)) return "selected";
   if (path === ".git" || path.startsWith(".git/") || /(^|\/)(node_modules|vendor|target|dist|build|coverage)\//i.test(path) || /(^|\/)(\.changetraceignore)$/.test(path) || /\.(?:min\.(?:js|css)|map)$/i.test(path)) return "ignored";
   return /\.(?:java|ts|tsx|js|jsx|mjs|cjs|json|ya?ml|xml|gradle|kts|properties|sql|openapi)$/i.test(path) || /(^|\/)(?:pom\.xml|package\.json|pnpm-workspace\.yaml|docker-compose\.ya?ml|CODEOWNERS)$/.test(path) ? "selected" : "ignored";
 }
+function isCoverageReportPath(path: string): boolean { return /(^|\/)lcov\.info$/i.test(path) || /(^|\/)jacoco(?:-report)?\.xml$/i.test(path); }
 function ignoredReason(path: string): string { return /node_modules|vendor|target|dist|build|coverage|\.git/i.test(path) ? "generated_or_dependency_path" : "unsupported_file_type"; }
 function looksBinary(bytes: Uint8Array): boolean { return bytes.includes(0) || !isUtf8(bytes); }
 function isUtf8(bytes: Uint8Array): boolean { try { new TextDecoder("utf-8", { fatal: true }).decode(bytes); return true; } catch { return false; } }
