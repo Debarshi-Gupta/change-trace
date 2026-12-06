@@ -83,3 +83,21 @@ Runtime: bundled Node `v24.22.1`; pnpm `10.34.9`. Exact continuation prompt 07 h
 | `pnpm test:e2e` | Sandbox invocation stalled after Vite startup. Elevated `pnpm --filter @changetrace/web exec playwright test --reporter=line --timeout=15000` passed 3 Chromium tests in 22.3 seconds. |
 
 An initial focused test run exposed Java test filename matching that omitted `.java`; the matcher was fixed, and subsequent focused and full runs passed. No live public PR, external GitHub Action parity run, coverage-SHA test, fuzzing or benchmark measurement was performed. These are not inferred from the successful suite/build.
+
+## Session 07 validation — 6 December 2026
+
+Runtime: bundled Node `v24.22.1`; pnpm `10.34.9`. Prompt 08 is recorded verbatim and SHA-256-verified in the prompt register.
+
+| Command / check | Result |
+|---|---|
+| `pnpm --filter @changetrace/analysis-core test` | Pass, 32 tests. |
+| `pnpm --filter @changetrace/runtime-browser test` | Pass, 6 tests. |
+| `pnpm --filter @changetrace/github-client test` | Pass, 14 tests. |
+| `pnpm --filter @changetrace/reporting test` | Pass, 4 tests. |
+| `pnpm lint` | Pass, exit 0. |
+| `pnpm typecheck` | Pass across the workspace, exit 0. |
+| `pnpm test` | Pass, exit 0, 83 tests across workspace packages. |
+| `pnpm test:e2e` | Sandbox run stalled after Vite startup and was interrupted. Elevated `pnpm --filter @changetrace/web exec playwright test --reporter=line --timeout=15000`: 3 Chromium tests passed in 27.6 seconds. |
+| `pnpm build` | Pass, exit 0; Wrangler Worker used `--dry-run`; two upstream `web-tree-sitter` eval warnings; Action bundle regenerated. |
+
+No live PR, Action parity run, coverage SHA input, fuzzing, benchmark, or deployed-service check was performed.

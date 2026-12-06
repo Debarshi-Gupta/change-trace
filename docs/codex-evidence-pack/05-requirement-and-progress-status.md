@@ -58,7 +58,7 @@ A subsequent continuation added local Git analysis and opt-in IndexedDB report c
 
 ## 3. CT-001–CT-065
 
-The exact CT IDs and their FR mapping are in the selected LLD section 22. The latest supplied audit records 21 Pass, 16 Partial and 28 Unverified. The individual test names/statuses are in the local project file `docs/implementation-audit.md` as reported by Codex; that file was not provided as a byte-level attachment to this evidence-pack generation, so this pack does not invent its per-test contents.
+The exact CT IDs and their FR mapping are in selected LLD section 22. Session Record 07 re-audited the current local source/tests and records 39 Pass, 14 Partial and 12 Unverified. The per-test evidence and current FR notes are in [`implementation-audit.md`](../../implementation-audit.md); do not infer CT coverage from unrelated unit-test totals.
 
 Acceptance rule from the LLD continuation brief: at least 40 meaningful distinct automated acceptance cases should pass and all Critical/High cases must pass before calling the contest-release implementation complete. Passing unit-test count is not a substitute for CT coverage.
 
@@ -70,11 +70,13 @@ Acceptance rule from the LLD continuation brief: at least 40 meaningful distinct
 | Parser/UI pass estimate | ~54% | 20/65 pass | Tree-sitter, Web Worker and live view introduced; optimistic pass estimate |
 | Graph/OpenAPI pass estimate | ~40% | 21/65 pass | Re-audit used a different/coarser requirement weighting and revealed incomplete end-to-end integrations |
 | Latest local Git/cache modifications | No refreshed percentage | Last complete count still 21/65 | Local Git and report-cache features added, but full audit/test rerun was cut off |
+| Session 06 direct test impact | ~53% | 27/65 pass | Added import-backed JUnit/Vitest associations and exact indexed-scope gap evidence |
+| Session 07 contract/graph/report/inventory slice | ~60% | 39/65 pass | Added source-backed contract edges, head-only graph traversal/truncation evidence, compatibility and ingestion acceptance cases |
 
 Do not average 35, 54 and 40. A future assessment must establish one fixed weighting rubric at FR/P0/P1 level, inspect code, verify acceptance tests, then calculate the new number.
 
 ## Latest workspace audit — 6 December 2026
 
-The LLD v1.0 hash matches the required baseline. The latest local acceptance ledger reports **27 Pass, 18 Partial, 20 Unverified** (27/65 strict pass, 41.5%). CT-033–035 have direct OpenAPI acceptance tests. CT-039–041 now have direct tests for JUnit/Vitest import association and indexed-scope missing-test evidence. FR-017–018 remain Partial because coverage revision validation and broader mappings are incomplete. OpenAPI source consumer mapping is also incomplete, so FR-014–016 remain Partial. Other P0/P1 requirements remain as documented in [`implementation-audit.md`](../../implementation-audit.md). FR-033 (P2) and FR-034 (P3) remain Deferred. See [Session Record 06](session-records/06-phase-f-test-impact-associations.md).
+The LLD v1.0 hash matches the required baseline. Latest local acceptance status is **39 Pass, 14 Partial, 12 Unverified** (39/65 = 60.0% strict pass). CT-037–038 cover exact imported operationId calls and Possible path-name candidates; CT-043–044 cover contract/consumer/test-gap risk and unsupported changed scope; CT-047 covers report evidence sections. FR-014–016 remain partial for explicit mapping precedence, parameters and additional rules. FR-017–018 remain partial for coverage SHA validation. Other P0/P1 requirements and unverified cases are documented in [`implementation-audit.md`](../../implementation-audit.md). FR-033 (P2) and FR-034 (P3) remain deferred. See [Session Record 07](session-records/07-p0-p1-contract-graph-ingestion-and-report.md).
 
-The separate coarse implementation estimate is approximately **53% complete / 47% remaining**, with about ±10 percentage points of judgment uncertainty. It is an effort-weighted source-inspection estimate, not a measured metric, CT pass rate, or release-readiness claim.
+The separate coarse implementation estimate is approximately **60% complete / 40% remaining**, with about ±10 percentage points of judgment uncertainty. It is an effort-weighted source-inspection estimate, not a measured metric, CT pass rate, or release-readiness claim.

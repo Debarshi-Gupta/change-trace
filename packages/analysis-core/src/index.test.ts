@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { GraphEdge } from "@changetrace/contracts";
 import { parseSourcesInNode } from "@changetrace/parser-adapters/node";
-import { analyzeSnapshots, calculateRisk, compareOpenApi, traceReverseImpact } from "./index";
+import { analyzeSnapshots, calculateRisk, compareOpenApi, traceReverseImpact, traceReverseImpactDetailed } from "./index";
 import { buildRepositoryBoundaryGraph, buildSourceGraph } from "./source-graph";
 import { validateChangeTraceConfig } from "./config";
 
@@ -31,6 +31,8 @@ describe("reverse impact", () => {
     const edges = [edge("a", "b", "a"), edge("b", "c", "b"), edge("c", "d", "c")];
     expect(traceReverseImpact(["a"], edges, { maxDepth: 2 }).map((path) => path.impactedNodeId)).toEqual(["b", "c"]);
     expect(traceReverseImpact(["a"], edges, { maxPathsPerSeed: 1 })).toHaveLength(1);
+    expect(traceReverseImpactDetailed(["a"], edges, { maxDepth: 1 })).toMatchObject({ truncated: true, paths: [{ depth: 1 }] });
+    expect(traceReverseImpactDetailed(["a"], [edges[0]!], { maxPathsPerSeed: 1 }).truncated).toBe(false);
   });
 });
 describe("risk heuristic", () => {
@@ -39,6 +41,15 @@ describe("risk heuristic", () => {
     expect(first).toEqual(calculateRisk({ highBreakingContracts: 3, confirmedConsumers: 5 }));
     expect(first.index).toBe(56);
     expect(calculateRisk({ insufficientEvidence: true }).recommendation).toBe("INSUFFICIENT_EVIDENCE");
+    const full = calculateRisk({ highBreakingContracts: 2, probableBreakingContracts: 2, confirmedConsumers: 5, probableConsumers: 5, deepPaths: 1, servicesWithoutTests: 3, servicesWithCandidates: 5, configChanges: 1, unsupportedIntersecting: 2, parserErrorsOnChanges: 1 });
+    expect(full.index).toBe(100);
+    expect(full.factors).toEqual(expect.arrayContaining([
+      { ruleId: "OPENAPI_CONFIRMED_BREAKING", points: 40 }, { ruleId: "OPENAPI_PROBABLE_BREAKING", points: 25 },
+      { ruleId: "CONFIRMED_IMPACT", points: 16 }, { ruleId: "PROBABLE_IMPACT", points: 8 }, { ruleId: "DEEP_IMPACT", points: 4 },
+      { ruleId: "VERIFICATION_GAP", points: 20 }, { ruleId: "CANDIDATE_WITHOUT_EXECUTION_EVIDENCE", points: 6 },
+      { ruleId: "CONFIGURATION_CHANGE", points: 5 }, { ruleId: "UNSUPPORTED_IMPACT_AREA", points: 15 }, { ruleId: "CHANGED_FILE_PARSER_ERROR", points: 10 }
+    ]));
+    expect(full.caveat).toBe("This score is a deterministic review heuristic, not a calibrated probability of failure or release safety.");
   });
 });
 describe("OpenAPI comparison", () => {
@@ -80,6 +91,26 @@ components:
     expect(result.supported).toBe(true);
     expect(result.findings).toMatchObject([{ ruleId: "OPENAPI-RESPONSE-PROPERTY-REMOVED", severity: "HIGH", confidence: "CONFIRMED", schema: "response 200.customerId" }]);
   });
+  it.each(["3.0.3", "3.1.0"]) ("accepts OpenAPI %s JSON documents in the canonical comparison", (version) => {
+    const document = (properties: Record<string, unknown>) => JSON.stringify({
+      openapi: version,
+      paths: {
+        "/x": {
+          get: {
+            responses: {
+              "200": {
+                description: "ok",
+                content: { "application/json": { schema: { type: "object", properties } } }
+              }
+            }
+          }
+        }
+      }
+    });
+    const result = compareOpenApi(document({ id: { type: "string" }, name: { type: "string" } }), document({ id: { type: "string" } }), "openapi.json", "a".repeat(40), "b".repeat(40));
+    expect(result.supported).toBe(true);
+    expect(result.findings).toContainEqual(expect.objectContaining({ ruleId: "OPENAPI-RESPONSE-PROPERTY-REMOVED", severity: "HIGH" }));
+  });
   it("reports added required request properties and discloses external references", () => {
     const oldDoc = `openapi: 3.0.3
 paths:
@@ -108,6 +139,27 @@ paths:
     const result = compareOpenApi(oldDoc, newDoc, "api.json", "a".repeat(40), "b".repeat(40));
     expect(result.findings[0]?.ruleId).toBe("OPENAPI-REQUEST-PROPERTY-REQUIRED");
     expect(compareOpenApi(base.replace("#/components/schemas/Order", "https://example.test/order.yaml"), head, "api.yaml", "a".repeat(40), "b".repeat(40)).limitations).toContain("External OpenAPI references are not resolved; affected schema comparisons may be incomplete.");
+  });
+  it("reports removed response statuses and narrowed request types, enums and nullability", () => {
+    const before = `openapi: 3.1.0\npaths:\n  /orders:\n    post:\n      requestBody:\n        content:\n          application/json:\n            schema:\n              type: object\n              properties:\n                id: { type: string, nullable: true }\n                state: { type: string, enum: [new, paid] }\n              required: [id, state]\n      responses:\n        '200': { description: ok }\n        '201': { description: created }\n`;
+    const after = before.replace("id: { type: string, nullable: true }", "id: { type: integer, nullable: false }").replace("enum: [new, paid]", "enum: [paid]").replace("        '201': { description: created }\n", "");
+    const result = compareOpenApi(before, after, "openapi.yaml", "a".repeat(40), "b".repeat(40));
+    expect(result.findings).toEqual(expect.arrayContaining([
+      expect.objectContaining({ ruleId: "OPENAPI-REQUEST-PROPERTY-TYPE-NARROWED", severity: "HIGH", confidence: "CONFIRMED" }),
+      expect.objectContaining({ ruleId: "OPENAPI-REQUEST-ENUM-VALUE-REMOVED", severity: "HIGH", confidence: "CONFIRMED" }),
+      expect.objectContaining({ ruleId: "OPENAPI-REQUEST-NULLABILITY-NARROWED", severity: "HIGH", confidence: "CONFIRMED" }),
+      expect.objectContaining({ ruleId: "OPENAPI-RESPONSE-STATUS-REMOVED", severity: "MEDIUM", confidence: "PROBABLE" })
+    ]));
+  });
+  it("compares OpenAPI 3.1 response nullability and format changes", () => {
+    const before = `openapi: 3.1.0\npaths:\n  /orders:\n    get:\n      responses:\n        '200':\n          content:\n            application/json:\n              schema:\n                type: object\n                properties:\n                  optionalText: { type: [string, 'null'] }\n                  date: { type: string, format: date-time }\n                  maybe: { type: string }\n`;
+    const after = before.replace("type: [string, 'null']", "type: string").replace("format: date-time", "format: date").replace("maybe: { type: string }", "maybe: { type: [string, 'null'] }");
+    const result = compareOpenApi(before, after, "openapi.json", "a".repeat(40), "b".repeat(40));
+    expect(result.findings).toEqual(expect.arrayContaining([
+      expect.objectContaining({ ruleId: "OPENAPI-RESPONSE-NULLABILITY-NARROWED", severity: "HIGH", confidence: "CONFIRMED" }),
+      expect.objectContaining({ ruleId: "OPENAPI-RESPONSE-NULLABILITY-WIDENED", severity: "MEDIUM", confidence: "CONFIRMED" }),
+      expect.objectContaining({ ruleId: "OPENAPI-RESPONSE-PROPERTY-FORMAT-CHANGED", severity: "HIGH", confidence: "CONFIRMED" })
+    ]));
   });
   it("classifies optional response additions as compatible and enum additions as possible", () => {
     const before = `openapi: 3.1.0
@@ -210,6 +262,71 @@ components:
   });
 });
 describe("snapshot report generation", () => {
+  it("forces insufficient evidence when forty percent of changed files are unsupported despite a resolved path", async () => {
+    const baseSha = "9".repeat(40), headSha = "a".repeat(40), text = (value: string) => new TextEncoder().encode(value);
+    const sources = [
+      { path: "src/core.ts", value: "export const core = 1;" },
+      { path: "src/client.ts", value: "import { core } from './core'; export const result = core;" },
+      { path: "src/extra.ts", value: "export const extra = true;" }
+    ];
+    const unsupported = [{ path: "src/legacy.py", value: "print('not parsed')" }, { path: "scripts/task.py", value: "print('also not parsed')" }];
+    const baseFiles = [...sources, ...unsupported].map((item, index) => ({ path: item.path, bytes: text(item.value), sha256: `${index}` }));
+    const headFiles = baseFiles.map((file, index) => ({ ...file, bytes: text(index === 0 ? "export const core = 2;" : new TextDecoder().decode(file.bytes)), sha256: `head-${index}` }));
+    const parsedBase = await parseSourcesInNode(sources.map((item) => ({ path: item.path, bytes: text(item.value) })), baseSha);
+    const parsedHead = await parseSourcesInNode(sources.map((item, index) => ({ path: item.path, bytes: headFiles[index]!.bytes })), headSha);
+    const stats = { compressedBytes: 1, entries: 5, expandedBytes: 1, selectedBytes: 1, selectedFiles: 5 };
+    const pr = { number: 13, title: "Mixed support change", state: "open" as const, draft: false, merged: false, htmlUrl: "https://github.com/acme/app/pull/13", baseSha, headSha, baseRef: "main", headRef: "feature", baseRepository: "acme/app", headRepository: "acme/app", isFork: false, updatedAt: "2026-12-05T00:00:00Z" };
+    const report = analyzeSnapshots({ repository: { host: "github.com", owner: "acme", name: "app", canonicalUrl: "https://github.com/acme/app" }, pullRequest: pr, changedFiles: baseFiles.map((file) => ({ filename: file.path, status: "modified", additions: 1, deletions: 1, changes: 2 })), base: { sha: baseSha, files: baseFiles, skipped: [], stats }, head: { sha: headSha, files: headFiles, skipped: [], stats }, parsedBase, parsedHead, generatedAt: "2026-12-05T00:00:00.000Z" });
+    expect(report.graph.impactPaths.length).toBeGreaterThan(0);
+    expect(report.completeness.unsupportedFiles).toBe(2);
+    expect(report.risk.recommendation).toBe("INSUFFICIENT_EVIDENCE");
+  });
+
+  it("maps a breaking OpenAPI operation to an exact source call with AST evidence", async () => {
+    const baseSha = "a".repeat(40), headSha = "b".repeat(40), text = (value: string) => new TextEncoder().encode(value);
+    const specPath = "openapi.yaml", clientPath = "src/OrderClient.ts";
+    const oldSpec = `openapi: 3.1.0\npaths:\n  /orders/{id}:\n    get:\n      operationId: getOrder\n      responses:\n        '200': { description: ok }\n`;
+    const newSpec = oldSpec.replace("      responses:", "      security: [{ bearerAuth: [] }]\n      responses:");
+    const client = "import { getOrder } from './generated/orders'; export function loadOrder() { return getOrder(); }";
+    const generatedClient = "export function getOrder() { return {}; }";
+    const baseFiles = [{ path: specPath, bytes: text(oldSpec), sha256: "1" }, { path: clientPath, bytes: text(client), sha256: "2" }, { path: "src/generated/orders.ts", bytes: text(generatedClient), sha256: "4" }];
+    const headFiles = [{ path: specPath, bytes: text(newSpec), sha256: "3" }, baseFiles[1]!, baseFiles[2]!];
+    const parsedBase = await parseSourcesInNode(baseFiles.slice(1).map((file) => ({ path: file.path, bytes: file.bytes })), baseSha);
+    const parsedHead = await parseSourcesInNode(headFiles.slice(1).map((file) => ({ path: file.path, bytes: file.bytes })), headSha);
+    const stats = { compressedBytes: 1, entries: 3, expandedBytes: 1, selectedBytes: 1, selectedFiles: 3 };
+    const pr = { number: 9, title: "Require auth", state: "open" as const, draft: false, merged: false, htmlUrl: "https://github.com/acme/orders/pull/9", baseSha, headSha, baseRef: "main", headRef: "feature", baseRepository: "acme/orders", headRepository: "acme/orders", isFork: false, updatedAt: "2026-12-05T00:00:00Z" };
+    const report = analyzeSnapshots({ repository: { host: "github.com", owner: "acme", name: "orders", canonicalUrl: "https://github.com/acme/orders" }, pullRequest: pr, changedFiles: [{ filename: specPath, status: "modified", additions: 1, deletions: 0, changes: 1 }], base: { sha: baseSha, files: baseFiles, skipped: [], stats }, head: { sha: headSha, files: headFiles, skipped: [], stats }, parsedBase, parsedHead, generatedAt: "2026-12-05T00:00:00.000Z" });
+    const contract = report.contracts[0];
+    expect(contract).toMatchObject({ ruleId: "OPENAPI-SECURITY-REQUIREMENT-TIGHTENED", consumerConfidence: "CONFIRMED" });
+    expect(contract?.consumerNodeIds).toEqual([expect.stringMatching(/^FUNCTION:src\/OrderClient\.ts#.*loadOrder/)]);
+    expect(report.evidence).toContainEqual(expect.objectContaining({ path: clientPath, snapshotSha: headSha, evidenceKind: "AST_CALL", startLine: 1 }));
+    expect(report.evidence).toContainEqual(expect.objectContaining({ path: clientPath, snapshotSha: headSha, evidenceKind: "AST_IMPORT", startLine: 1 }));
+    expect(report.graph.edges).toContainEqual(expect.objectContaining({ from: contract?.consumerNodeIds[0], to: "API_OPERATION:GET /orders/{id}", type: "CONSUMES", confidence: "CONFIRMED", detector: "openapi-operationId-client-reference" }));
+    expect(report.graph.impactPaths).toContainEqual(expect.objectContaining({ seedNodeId: "API_OPERATION:GET /orders/{id}", impactedNodeId: contract?.consumerNodeIds[0], confidence: "CONFIRMED" }));
+    expect(report.findings[0]?.impactedNodeIds).toEqual(contract?.consumerNodeIds);
+    expect(report.findings[0]?.impactPathIds.length).toBeGreaterThan(0);
+    expect(report.verificationGaps).toContainEqual(expect.objectContaining({ nodeId: `FILE:${clientPath}`, message: expect.stringContaining("No matching test found in the indexed scope") }));
+    expect(report.risk.recommendation).toBe("BLOCKED_PENDING_VERIFICATION");
+  });
+
+  it("keeps source/spec name-only contract candidates at Possible confidence", async () => {
+    const baseSha = "c".repeat(40), headSha = "d".repeat(40), text = (value: string) => new TextEncoder().encode(value);
+    const specPath = "services/orders/openapi.yaml", sourcePath = "services/orders/src/OrderClient.ts";
+    const oldSpec = `openapi: 3.1.0\npaths:\n  /orders/{id}:\n    get:\n      responses: { '200': { description: ok } }\n`;
+    const newSpec = oldSpec.replace("      responses:", "      security: [{ bearerAuth: [] }]\n      responses:");
+    const source = "export function loadOrder() { return true; }";
+    const baseFiles = [{ path: specPath, bytes: text(oldSpec), sha256: "1" }, { path: sourcePath, bytes: text(source), sha256: "2" }];
+    const headFiles = [{ path: specPath, bytes: text(newSpec), sha256: "3" }, baseFiles[1]!];
+    const parsedBase = await parseSourcesInNode([{ path: sourcePath, bytes: baseFiles[1]!.bytes }], baseSha);
+    const parsedHead = await parseSourcesInNode([{ path: sourcePath, bytes: headFiles[1]!.bytes }], headSha);
+    const stats = { compressedBytes: 1, entries: 2, expandedBytes: 1, selectedBytes: 1, selectedFiles: 2 };
+    const pr = { number: 10, title: "Require auth", state: "open" as const, draft: false, merged: false, htmlUrl: "https://github.com/acme/orders/pull/10", baseSha, headSha, baseRef: "main", headRef: "feature", baseRepository: "acme/orders", headRepository: "acme/orders", isFork: false, updatedAt: "2026-12-05T00:00:00Z" };
+    const report = analyzeSnapshots({ repository: { host: "github.com", owner: "acme", name: "orders", canonicalUrl: "https://github.com/acme/orders" }, pullRequest: pr, changedFiles: [{ filename: specPath, status: "modified", additions: 1, deletions: 0, changes: 1 }], base: { sha: baseSha, files: baseFiles, skipped: [], stats }, head: { sha: headSha, files: headFiles, skipped: [], stats }, parsedBase, parsedHead, generatedAt: "2026-12-05T00:00:00.000Z" });
+    expect(report.contracts[0]).toMatchObject({ consumerNodeIds: [`FILE:${sourcePath}`], consumerConfidence: "POSSIBLE" });
+    expect(report.contracts[0]?.limitations).toContain("Possible consumer candidates are based only on source/spec path-name similarity; API usage was not confirmed.");
+    expect(report.graph.edges).toContainEqual(expect.objectContaining({ type: "CONSUMES", confidence: "POSSIBLE", detector: "contract-path-name-heuristic", limitations: ["Name/path similarity only; API usage was not confirmed."] }));
+  });
+
   it("binds output to actual SHAs and preserves unknown source analysis", () => {
     const baseSha = "a".repeat(40), headSha = "b".repeat(40);
     const pr = { number: 4, title: "Change order model", state: "open" as const, draft: false, merged: false, htmlUrl: "https://github.com/acme/orders/pull/4", baseSha, headSha, baseRef: "main", headRef: "feature", baseRepository: "acme/orders", headRepository: "acme/orders", isFork: false, updatedAt: "2026-12-05T00:00:00Z" };
@@ -391,5 +508,17 @@ describe("snapshot report generation", () => {
     expect(edge?.from).toBe("FILE:src/client.ts");
     expect(edge?.to).toBe("FILE:src/model.ts");
     expect(edge?.evidence.map((item) => item.snapshotSha)).toEqual([baseSha]);
+    expect(traceReverseImpact(["FILE:src/model.ts"], buildSourceGraph([], parsedHead, new Set()).edges)).toHaveLength(0);
+    const stats = { compressedBytes: 1, entries: 2, expandedBytes: 1, selectedBytes: 1, selectedFiles: 2 };
+    const report = analyzeSnapshots({
+      repository: { host: "github.com", owner: "acme", name: "app", canonicalUrl: "https://github.com/acme/app" },
+      pullRequest: { number: 11, title: "Remove dependency", state: "open", draft: false, merged: false, htmlUrl: "https://github.com/acme/app/pull/11", baseSha, headSha, baseRef: "main", headRef: "feature", baseRepository: "acme/app", headRepository: "acme/app", isFork: false, updatedAt: "2026-12-05T00:00:00Z" },
+      changedFiles: [{ filename: "src/model.ts", status: "modified", additions: 1, deletions: 1, changes: 2 }, { filename: "src/client.ts", status: "modified", additions: 1, deletions: 1, changes: 2 }],
+      base: { sha: baseSha, files: [{ path: "src/model.ts", bytes: text("export const value = 1;"), sha256: "1" }, { path: "src/client.ts", bytes: text("import { value } from './model'; export const result = value;"), sha256: "2" }], skipped: [], stats },
+      head: { sha: headSha, files: [{ path: "src/model.ts", bytes: text("export const value = 2;"), sha256: "3" }, { path: "src/client.ts", bytes: text("export const result = 0;"), sha256: "4" }], skipped: [], stats },
+      parsedBase, parsedHead, generatedAt: "2026-12-05T00:00:00.000Z"
+    });
+    expect(report.graph.edges).toContainEqual(expect.objectContaining({ type: "IMPORTS", evidence: [expect.objectContaining({ snapshotSha: baseSha })] }));
+    expect(report.graph.impactPaths).toHaveLength(0);
   });
 });

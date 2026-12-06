@@ -4,17 +4,17 @@
 
 1. Complete symbol resolution and graph relationship coverage for the constructs explicitly in the LLD. Retain source ranges and confidence/provenance on every relation.
 2. Complete service/module discovery according to the supported manifests and path conventions; distinguish declared, inferred and heuristic boundaries.
-3. Complete the OpenAPI compatibility matrix and link operation/schema changes to actual source consumer evidence. Name-only association stays Possible, not Confirmed.
-4. Complete JUnit/Vitest discovery, mapping evidence, test candidates and “no matching test in indexed scope” verification gaps. Do not claim tests ran.
+3. Complete the remaining OpenAPI compatibility matrix and explicit `.changetrace.yml` consumer mapping precedence. Current exact imported `operationId` calls are source-backed; name/path association stays Possible, not Confirmed.
+4. Complete JUnit/Vitest discovery and mapping edge cases, including configuration precedence and broader fixtures. Keep candidate-test associations separate from test execution and scope missing-test claims to the indexed snapshot.
 5. Complete frontend diff viewer, evidence drawer, graph interaction, accessible list alternative, error/partial/loading/cancel states and downloads.
 6. Finish cancellation from archive fetch through parsing, graph, serialization and UI; cancellation must not yield a complete-looking report.
 7. Finish browser IndexedDB report-cache tests: schema validation, cache-key isolation, opt-in, clear, quota/corruption/private-browsing fallback, TTL and eviction. Do not cache source blobs by default.
 8. Complete local Git CLI across normal, shallow, rename, symlink, submodule, output collision and Windows path cases; ensure no checkout/worktree mutation or repository-defined filters/hooks.
-9. Complete Action integration tests for PR, fork, manual dispatch, least privilege, report artifacts, step summary, and CLI/Action/browser parity. Do not use `pull_request_target` for untrusted PR analysis.
+9. Complete Action integration tests for PR, fork, manual dispatch, least privilege, report artifacts, step summary, and CLI/Action/browser parity. Do not use `pull_request_target` for untrusted PR analysis. A missing or invalid GitHub head SHA is now rejected explicitly; end-to-end Action parity remains unverified.
 10. Execute and map the CT-001–CT-065 suite; ≥40 meaningful acceptance tests should pass and all Critical/High cases must pass before calling the contest release complete.
-11. Complete adversarial archive tests (path traversal, symlink, compression ratio, entry count, truncated archive, path collisions), source parser fuzzing and SSRF/redirect/CORS checks.
+11. Complete adversarial archive tests (including broader traversal, link, and malformed archive cases), source parser fuzzing and SSRF/redirect/CORS checks. Current fixtures cover normalized case collisions, symlink rejection, expansion ratio, entry count, truncated central directory and LFS pointer disclosure.
 12. Benchmark the small/medium/boundary/adversarial fixtures and record machine/runtime, median and p95. Do not claim targets met without measurements.
-13. Re-run full validation after the latest 14-file local Git/cache changes; the last serial suite result was interrupted by the Codex usage limit.
+13. Re-run full validation after any further implementation changes. Session Record 07 records the current successful lint, typecheck, unit, E2E, and build validation.
 
 ## 2. Explicitly deferred scope
 

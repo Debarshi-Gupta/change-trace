@@ -29,7 +29,7 @@ Five prompt files are preserved verbatim in `prompts/`. They are the implementat
 
 Recorded Git restrictions were consistent across continuation prompts: no staging, commits, pushes, tags, PRs, releases or deployments. Earlier Codex reports explicitly said no deployment, publication, staging, commit, push, PR, tag or release occurred.
 
-For the latest local Git/cache continuation, Codex reported a clean tree at the start, then edited 14 files. The session was interrupted by the usage limit before a final consolidated `git status` was supplied. Thus the final state should be treated as **local changes expected; exact final status not independently verified**. The evidence pack generator itself did not access or modify the user's repository and did not stage/commit/push any project changes.
+This paragraph describes the pre-Session-05 local Git/cache continuation only; later sessions independently recorded their own final status below. The evidence pack generator itself did not stage/commit/push any project changes.
 
 Before committing this pack, the participant should run:
 
@@ -52,3 +52,7 @@ Session Record 05 independently checked the local Git state before editing (HEAD
 ## 7. Session Record 06 provenance — 6 December 2026
 
 The exact user continuation prompt was copied byte-for-byte to `prompts/07-continuation-complete-remaining-lld-scope.md`; source and copy SHA-256 both equal `0225C7D685E8E769F20D460CD77E42843BBB634D138D40C67403253D792352EA`. Starting Git HEAD was `6435b5af05cc2025c669d767ae3cc67ed1147d08` with a clean working tree. At the end, HEAD remained the same and the working tree contained unstaged source, test, generated Action bundle, audit/status and prompt changes; no files were staged. No deployment, commit, push, publication, release or PR action occurred. The LLD hash remained `2F575E4AD54B287B91135D0F74BD48648B1B51A426457018ACD47B678A60A6B4`.
+
+## 8. Session Record 07 provenance — 6 December 2026
+
+The exact user request is preserved in `prompts/08-remaining-p0-p1-continuation.md` with SHA-256 `45F13291A4DB95323428DD2D7DAC8920D604C53DCC2410E30F35BEEF18ECC40C`. Starting and ending HEAD were both `00f6c86721d32f22f922176a4258522e9b69e65e`. At completion the source, tests, generated Action bundle and documentation were modified but unstaged; no commit, push, deployment, publication, release, branch or PR was made. Full lint, typecheck, unit suite, E2E rerun and build results are recorded in Session Record 07. The LLD hash remained `2F575E4AD54B287B91135D0F74BD48648B1B51A426457018ACD47B678A60A6B4`.

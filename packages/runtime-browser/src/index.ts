@@ -18,7 +18,7 @@ export async function parseZipSnapshot(input: Uint8Array, sha: string, limits: A
   const expandedTotal = entries.reduce((sum, entry) => sum + entry.expandedSize, 0);
   if (expandedTotal > limits.maxExpandedBytes) throw new ArchiveError("ARCHIVE_TOO_LARGE", `Archive expanded size exceeded ${limits.maxExpandedBytes} bytes.`);
   const root = commonArchiveRoot(entries);
-  const seen = new Set<string>();
+  const seen = new Map<string, string>();
   const files: SnapshotFile[] = [];
   const skipped: SkippedFile[] = [];
   let selectedBytes = 0;
@@ -26,8 +26,10 @@ export async function parseZipSnapshot(input: Uint8Array, sha: string, limits: A
   for (const entry of entries) {
     const relative = root && entry.normalized.startsWith(`${root}/`) ? entry.normalized.slice(root.length + 1) : entry.normalized;
     const path = validateArchivePath(relative, limits.maxPathDepth);
-    if (seen.has(path)) throw new ArchiveError("ARCHIVE_PATH_REJECTED", `Archive contains duplicate normalized path: ${path}`);
-    seen.add(path);
+    const collisionKey = path.normalize("NFC").toLowerCase();
+    const previousPath = seen.get(collisionKey);
+    if (previousPath) throw new ArchiveError("ARCHIVE_PATH_REJECTED", `Archive contains duplicate or case-colliding paths: ${previousPath} and ${path}`);
+    seen.set(collisionKey, path);
     if (isSymlink(entry.externalAttributes)) throw new ArchiveError("ARCHIVE_PATH_REJECTED", `Archive contains a symbolic link: ${path}`);
     if (isUnsafeType(entry.externalAttributes)) throw new ArchiveError("ARCHIVE_PATH_REJECTED", `Archive contains an unsafe file type: ${path}`);
     if (entry.flags & 0x1) throw new ArchiveError("ARCHIVE_INVALID", "Encrypted archive entries are not supported.");

@@ -39,3 +39,10 @@ One earlier continuation prompt incorrectly described an alternate LLD version a
 ## Session 06 decision
 
 - **Test association evidence:** reuse the shared source graph's uniquely resolved import edges from test files rather than creating a separate resolver. Mark such a candidate `CONFIRMED` only for the observed import relation; explicitly state that this does not establish test execution or assertions. Keep same-stem/service naming matches as lower-confidence convention evidence. Missing-test claims are scoped to the indexed snapshot. This preserves provenance and avoids treating inferred test presence as execution evidence.
+
+## Session 07 decisions
+
+- **Contract consumer certainty:** confirm only a parsed call within a declaration when the caller imports the exact OpenAPI `operationId`; retain AST import and call ranges, and connect the caller to the changed API operation using dependent-to-provider edge direction. A source/spec path-name resemblance is only `POSSIBLE` with an explicit limitation. No consumer evidence yields “No consumer was confirmed in the indexed supported scope.”
+- **Graph revision:** traverse reverse impact over head edges, while keeping base-only relationships in the union graph with base SHA evidence for change context. Report path/depth bound truncation instead of presenting a bounded traversal as complete.
+- **Unsupported impact:** any changed unsupported area contributes to `INSUFFICIENT_EVIDENCE`; a resolved path elsewhere does not erase that unknown area. Risk factors remain deterministic and carry the LLD heuristic caveat.
+- **Archive collisions:** compare NFC-normalized, lowercased paths to reject collisions across case-insensitive filesystems, while preserving original path spelling in error messages.

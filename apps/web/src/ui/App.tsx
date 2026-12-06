@@ -40,7 +40,7 @@ const demo: AnalysisReport = {
       { id: "path:warehouse", seedNodeId: "API_SCHEMA:OrderResponse", impactedNodeId: "SERVICE:warehouse-worker", edgeIds: ["e:warehouse"], depth: 1, confidence: "POSSIBLE" }
     ]
   },
-  contracts: [{ id: "contract:customerId", ruleId: "OPENAPI-RESPONSE-PROPERTY-REMOVED", severity: "HIGH", confidence: "CONFIRMED", operation: "GET /orders/{id}", schema: "OrderResponse.customerId", evidenceIds: ["ev:contract-base", "ev:contract-head"], consumerNodeIds: ["SERVICE:billing-client"], limitations: [] }],
+  contracts: [{ id: "contract:customerId", ruleId: "OPENAPI-RESPONSE-PROPERTY-REMOVED", severity: "HIGH", confidence: "CONFIRMED", operation: "GET /orders/{id}", schema: "OrderResponse.customerId", evidenceIds: ["ev:contract-base", "ev:contract-head"], consumerNodeIds: ["SERVICE:billing-client"], consumerConfidence: "PROBABLE", limitations: [] }],
   candidateTests: [
     { id: "test:billing", path: "services/billing/OrderClientTest.java", framework: "JUnit", association: "Package and naming convention", confidence: "PROBABLE", evidenceIds: ["ev:test-billing"] },
     { id: "test:orders", path: "services/orders/OrderControllerTest.java", framework: "JUnit", association: "Changed service convention", confidence: "POSSIBLE", evidenceIds: ["ev:test-orders"] }

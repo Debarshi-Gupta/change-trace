@@ -33,4 +33,27 @@ describe("normalizeRepositoryInput", () => {
     expect(result.headRepository).toBe("contributor/repo");
     expect(result.isFork).toBe(true);
   });
+  it("retains closed and merged PR state and rejects an unavailable fork head explicitly", async () => {
+    const sha = "a".repeat(40);
+    const closed = { number: 8, title: "t", state: "closed", draft: false, merged: true, html_url: "https://github.com/acme/repo/pull/8", updated_at: "2026-12-05T00:00:00Z", base: { ref: "main", sha, repo: { full_name: "acme/repo" } }, head: { ref: "feature", sha: "b".repeat(40), repo: { full_name: "contributor/repo" } } };
+    const closedClient = new GitHubPublicClient({ fetcher: vi.fn().mockResolvedValue(new Response(JSON.stringify(closed), { status: 200 })) });
+    await expect(closedClient.getPullRequest({ host: "github.com", owner: "acme", name: "repo", canonicalUrl: "https://github.com/acme/repo" }, 8)).resolves.toMatchObject({ state: "closed", merged: true });
+
+    const missingHead = { ...closed, merged: false, head: { ref: "feature", sha: null, repo: null } };
+    const missingClient = new GitHubPublicClient({ fetcher: vi.fn().mockResolvedValue(new Response(JSON.stringify(missingHead), { status: 200 })) });
+    await expect(missingClient.getPullRequest({ host: "github.com", owner: "acme", name: "repo", canonicalUrl: "https://github.com/acme/repo" }, 8)).rejects.toMatchObject({ code: "HEAD_COMMIT_UNAVAILABLE" });
+  });
+  it("follows a three-page changed-file response without dropping entries", async () => {
+    const page = (start: number, count: number) => Array.from({ length: count }, (_, index) => ({ filename: `src/file-${start + index}.ts`, status: "modified", additions: 1, deletions: 0, changes: 1 }));
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify(page(0, 100)), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(page(100, 100)), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(page(200, 5)), { status: 200 }));
+    const client = new GitHubPublicClient({ fetcher });
+    const result = await client.listPullRequestFiles({ host: "github.com", owner: "acme", name: "repo", canonicalUrl: "https://github.com/acme/repo" }, 12);
+    expect(result).toMatchObject({ truncated: false });
+    expect(result.files).toHaveLength(205);
+    expect(fetcher).toHaveBeenCalledTimes(3);
+    expect(String(fetcher.mock.calls[2]?.[0])).toContain("page=3");
+  });
 });

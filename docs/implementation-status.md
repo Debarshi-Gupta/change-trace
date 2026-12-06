@@ -15,14 +15,14 @@ This status reflects the code and validation run in the current working tree. A 
 
 | Requirements | Status | Notes |
 |---|---|---|
-| FR-001–005 (P0 input, PR metadata, file list, snapshots, classification) | Partial | Core flows exist; rename/move confidence, some boundaries, and real GitHub PR integration cases are not complete. |
+| FR-001–005 (P0 input, PR metadata, file list, snapshots, classification) | Partial | Closed/merged state, missing fork-head errors and three-page changed-file pagination now have direct fixtures; archive streaming/base-head integration and broader inventory boundaries remain. |
 | FR-006–007 (P0 indexing/language inventory) | Partial | Bounded syntax inventory exists; manifest/service/module precedence, generated-file handling, and full inventory metadata are incomplete. |
 | FR-008–009 (P0 Java/TS/JS syntax) | Partial | Grammar parsing, ranges, imports, declarations and dynamic-import uncertainty are tested; extraction and symbol semantics are not full LLD coverage. |
-| FR-010–012 (P0 graph/resolution/impact) | Partial | Provenance-bearing unique import and selected inheritance links plus bounded reverse BFS exist; broad framework/call resolution is deliberately unresolved and more graph boundary cases remain untested. |
+| FR-010–012 (P0 graph/resolution/impact) | Partial | Reverse impact now follows head graph edges while the union report retains base evidence; traversal depth/path truncation is explicit in completeness and diagnostics. Overload candidate evidence, broad resolution and additional graph-boundary cases remain. |
 | FR-013 (P0 service/module discovery) | Partial | Maven module nodes and heuristic `services/*`, `apps/*`, and `packages/*` groupings now appear in the graph; explicit config precedence and Compose discovery remain incomplete. |
-| FR-014–016 (P1 OpenAPI and consumer mapping) | Partial | Same-document OpenAPI subset now reports optional response additions, enum additions/removals, response-field requiredness, and an operation-level tightened security requirement; other compatibility cases, external/multi-file refs and consumer-to-contract mapping remain incomplete. |
+| FR-014–016 (P1 OpenAPI and consumer mapping) | Partial | Exact imported operationId calls now map to source declarations with AST evidence, API operation nodes and impact paths; name/path-only matches remain `POSSIBLE`. Added JSON/YAML 3.0/3.1 fixtures, removed-status and request type/enum/nullability narrowing, and response nullability/format cases. Config precedence, parameter comparisons, broader range/format rules and multi-file refs remain incomplete. |
 | FR-017–018 (P1 test/verification mapping) | Partial | Java JUnit and TS Vitest candidates now link to uniquely resolved direct imports with AST evidence and `TESTS` graph edges; convention matches retain lower confidence. Missing-test wording is scoped to indexed content. Coverage SHA association and explicit mapping precedence remain incomplete. |
-| FR-019–020 (P1 risk/reports) | Partial | Deterministic heuristic and schema-valid reports exist; full LLD factor table and report golden coverage are incomplete. |
+| FR-019–020 (P1 risk/reports) | Partial | Risk now consumes contract consumers, head impact, indexed-scope gaps and unsupported changed areas; Markdown includes findings, contracts, paths, test candidates, gaps, risk and evidence references without source excerpts. Coverage adjustments and broader golden/schema round trips remain. |
 | FR-021–023 (P0 graph/diff/findings UX) | Partial | Live graph/path data is visible in its own report section; no source diff viewer, complete evidence drawer, or full accessibility/mobile audit. |
 | FR-024 (P0 offline sample) | Implemented | Synthetic precomputed sample is labelled and tested with browser offline after the app loads. |
 | FR-025 (P0 live analysis) | Partial | Actual GitHub metadata and base/head snapshots feed the browser worker when configured; no real unknown public PR has been exercised in this task. |
@@ -40,10 +40,10 @@ This status reflects the code and validation run in the current working tree. A 
 
 - Node `v24.22.1` (runtime selected from the Codex bundled Node installation); pnpm `10.34.9`. The system-default Node was `v26.14.0` and was not used for project commands. Java is not required by the selected LLD.
 - `pnpm install --frozen-lockfile`: first sandbox attempt failed with an `EPERM` workspace-state symlink error; elevated rerun completed, lockfile was already up to date, exit 0.
-- `pnpm lint`: passed, exit 0, before and after the OpenAPI change.
-- `pnpm typecheck`: passed across workspace packages, exit 0, before and after the OpenAPI change.
-- `pnpm test`: passed after the change, exit 0; 69 tests across workspace packages, including 25 analysis-core tests. Focused analysis-core run also passed all 25 tests.
-- `pnpm test:e2e`: sandbox invocation stalled after Vite started. Elevated `pnpm --filter @changetrace/web exec playwright test --reporter=line --timeout=15000` passed all 3 Chromium tests in 22.3 seconds.
+- `pnpm lint`: passed, exit 0.
+- `pnpm typecheck`: passed across workspace packages, exit 0.
+- `pnpm test`: passed, exit 0; 83 workspace tests, including 32 analysis-core, 6 runtime-browser, 14 GitHub-client and 4 reporting tests.
+- `pnpm test:e2e`: sandbox invocation stalled after Vite startup. Elevated `pnpm --filter @changetrace/web exec playwright test --reporter=line --timeout=15000` passed all 3 Chromium tests in 27.6 seconds.
 - `pnpm build`: passed, exit 0. Wrangler used its local `--dry-run` bundling path. Vite reports two upstream `eval` warnings from `web-tree-sitter`.
 - Local CLI smoke, Action metadata/workflow lint, live GitHub ingestion, security fuzzing, benchmark measurements, and production smoke checks were not run in this task.
 

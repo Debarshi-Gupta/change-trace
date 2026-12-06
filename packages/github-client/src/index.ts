@@ -49,6 +49,9 @@ export class GitHubPublicClient {
     const raw = data as Record<string, unknown>;
     const base = asRecord(raw.base), head = asRecord(raw.head);
     const baseRepository = asRecord(base?.repo), headRepository = asRecord(head?.repo);
+    if (typeof head?.sha !== "string" || !/^[a-f0-9]{40}$/i.test(head.sha) || typeof headRepository?.full_name !== "string") {
+      throw new ChangeTraceInputError("HEAD_COMMIT_UNAVAILABLE", "GitHub did not provide an accessible immutable head commit and repository for this pull request. No alternate commit will be substituted.");
+    }
     const mapped = {
       number: raw.number, title: raw.title, state: raw.state, draft: raw.draft, merged: raw.merged,
       htmlUrl: raw.html_url, baseSha: base?.sha, headSha: head?.sha, baseRef: base?.ref, headRef: head?.ref,
