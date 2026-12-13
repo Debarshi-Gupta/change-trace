@@ -1,0 +1,318 @@
+{
+  "schemaVersion": "1.0",
+  "reportId": "ct-acme-app-pr7-abcdef0123",
+  "generatedAt": "2026-12-09T00:00:00.000Z",
+  "engine": {
+    "version": "0.1.0",
+    "parserVersions": {
+      "web-tree-sitter": "0.27.2",
+      "tree-sitter-typescript": "0.23.2"
+    },
+    "ruleSetVersion": "1.0"
+  },
+  "repository": {
+    "host": "github.com",
+    "owner": "acme",
+    "name": "app",
+    "url": "https://github.com/acme/app",
+    "visibility": "public"
+  },
+  "pullRequest": {
+    "number": 7,
+    "title": "Update order client",
+    "url": "https://github.com/acme/app/pull/7",
+    "state": "open",
+    "draft": false,
+    "merged": false,
+    "baseSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "headSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "baseRef": "main",
+    "headRef": "feature"
+  },
+  "completeness": {
+    "status": "PARTIAL",
+    "supportedLanguages": [
+      "typescript"
+    ],
+    "unsupportedFiles": 0,
+    "ignoredFiles": 0,
+    "parserErrors": 0,
+    "truncations": [],
+    "limitations": [
+      "Static syntax analysis only; compiler and runtime semantics are not established.",
+      "Tests were discovered but not executed."
+    ]
+  },
+  "summary": {
+    "changedFiles": 1,
+    "changedSymbols": 1,
+    "impactedServices": 0,
+    "impactedNodes": 2,
+    "contractsChanged": 0,
+    "candidateTests": 2,
+    "findingsBySeverity": {
+      "MEDIUM": 1
+    }
+  },
+  "changes": [
+    {
+      "id": "change:src/order.ts",
+      "status": "MODIFIED",
+      "oldPath": "src/order.ts",
+      "newPath": "src/order.ts",
+      "additions": 1,
+      "deletions": 1,
+      "patchAvailable": true,
+      "isGenerated": false,
+      "category": "SOURCE",
+      "symbolChanges": [
+        {
+          "id": "symbol:src/order.ts#loadOrder",
+          "kind": "SIGNATURE_CHANGED",
+          "name": "loadOrder",
+          "confidence": "CONFIRMED"
+        }
+      ],
+      "limitations": []
+    }
+  ],
+  "evidence": [
+    {
+      "evidenceId": "ev:import",
+      "snapshotSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "path": "src/order.test.ts",
+      "startLine": 3,
+      "startColumn": 1,
+      "endLine": 3,
+      "endColumn": 40,
+      "excerptHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "evidenceKind": "AST_IMPORT"
+    },
+    {
+      "evidenceId": "ev:call",
+      "snapshotSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "path": "src/cart.ts",
+      "startLine": 12,
+      "startColumn": 5,
+      "evidenceKind": "AST_CALL"
+    },
+    {
+      "evidenceId": "ev:coverage:bbbbbbbbbbbb:coverage/lcov.info",
+      "snapshotSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "path": "coverage/lcov.info",
+      "evidenceKind": "COVERAGE_FILE"
+    }
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "FILE:src/order.ts",
+        "type": "FILE",
+        "label": "order.ts",
+        "path": "src/order.ts",
+        "changed": true
+      },
+      {
+        "id": "FUNCTION:src/order.ts#loadOrder",
+        "type": "FUNCTION",
+        "label": "loadOrder",
+        "path": "src/order.ts",
+        "changed": true
+      },
+      {
+        "id": "FILE:src/cart.ts",
+        "type": "FILE",
+        "label": "cart.ts",
+        "path": "src/cart.ts"
+      },
+      {
+        "id": "TEST:src/order.test.ts",
+        "type": "TEST",
+        "label": "order.test.ts",
+        "path": "src/order.test.ts",
+        "confidence": "CONFIRMED"
+      }
+    ],
+    "edges": [
+      {
+        "id": "import:src/cart.ts->FILE:src/order.ts",
+        "from": "FILE:src/cart.ts",
+        "to": "FILE:src/order.ts",
+        "type": "IMPORTS",
+        "confidence": "CONFIRMED",
+        "detector": "tree-sitter-local-import",
+        "ruleVersion": "1.0",
+        "evidence": [
+          {
+            "evidenceId": "ev:call",
+            "snapshotSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "path": "src/cart.ts",
+            "startLine": 12,
+            "startColumn": 5,
+            "evidenceKind": "AST_CALL"
+          }
+        ]
+      },
+      {
+        "id": "tests:src/order.test.ts->FILE:src/order.ts",
+        "from": "TEST:src/order.test.ts",
+        "to": "FILE:src/order.ts",
+        "type": "TESTS",
+        "confidence": "CONFIRMED",
+        "detector": "tree-sitter-test-import",
+        "ruleVersion": "1.0",
+        "evidence": [
+          {
+            "evidenceId": "ev:import",
+            "snapshotSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "path": "src/order.test.ts",
+            "startLine": 3,
+            "startColumn": 1,
+            "endLine": 3,
+            "endColumn": 40,
+            "excerptHash": "0000000000000000000000000000000000000000000000000000000000000000",
+            "evidenceKind": "AST_IMPORT"
+          }
+        ]
+      }
+    ],
+    "impactPaths": [
+      {
+        "id": "impact:FILE:src/order.ts:FILE:src/cart.ts:import:src/cart.ts->FILE:src/order.ts",
+        "seedNodeId": "FILE:src/order.ts",
+        "impactedNodeId": "FILE:src/cart.ts",
+        "edgeIds": [
+          "import:src/cart.ts->FILE:src/order.ts"
+        ],
+        "depth": 1,
+        "confidence": "CONFIRMED"
+      }
+    ]
+  },
+  "contracts": [],
+  "candidateTests": [
+    {
+      "id": "candidate:src/order.test.ts",
+      "path": "src/order.test.ts",
+      "framework": "Vitest",
+      "association": "Direct static import of changed source; this confirms the import only, not test execution or assertions.",
+      "confidence": "CONFIRMED",
+      "evidenceIds": [
+        "ev:import"
+      ]
+    },
+    {
+      "id": "candidate:src/order.spec.ts",
+      "path": "src/order.spec.ts",
+      "framework": "Vitest",
+      "association": "Matching source/test file name convention",
+      "confidence": "PROBABLE",
+      "evidenceIds": []
+    }
+  ],
+  "recommendedTests": [
+    {
+      "id": "candidate:src/order.test.ts",
+      "path": "src/order.test.ts",
+      "framework": "Vitest",
+      "association": "Direct static import of changed source; this confirms the import only, not test execution or assertions.",
+      "confidence": "CONFIRMED",
+      "evidenceIds": [
+        "ev:import"
+      ],
+      "rank": 1,
+      "reason": "DIRECT_SYMBOL_REFERENCE"
+    },
+    {
+      "id": "candidate:src/order.spec.ts",
+      "path": "src/order.spec.ts",
+      "framework": "Vitest",
+      "association": "Matching source/test file name convention",
+      "confidence": "PROBABLE",
+      "evidenceIds": [],
+      "rank": 2,
+      "reason": "PATH_CONVENTION"
+    }
+  ],
+  "testsExecuted": [],
+  "coverageEvidence": [
+    {
+      "id": "coverage:coverage/lcov.info",
+      "reportPath": "coverage/lcov.info",
+      "reportSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "revisionSha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "revisionStatus": "CURRENT",
+      "changedFiles": [
+        "src/order.ts"
+      ],
+      "hitLines": 1,
+      "evidenceIds": [
+        "ev:coverage:bbbbbbbbbbbb:coverage/lcov.info"
+      ],
+      "limitation": "Matching report revision; line hits identify changed executable lines only and do not establish assertion quality or test success."
+    }
+  ],
+  "verificationGaps": [
+    {
+      "id": "gap:src/cart.ts",
+      "nodeId": "FILE:src/cart.ts",
+      "message": "No matching test found in the indexed scope for src/cart.ts. This is not proof that no test exists outside the indexed snapshot.",
+      "evidenceIds": []
+    }
+  ],
+  "findings": [
+    {
+      "id": "finding:source-impact-unknown",
+      "ruleId": "SOURCE_IMPACT_NOT_RESOLVED",
+      "severity": "MEDIUM",
+      "confidence": "PROBABLE",
+      "title": "Changed signature reaches a local consumer",
+      "explanation": "The indexed import graph links a local consumer to the changed source.",
+      "impactedNodeIds": [
+        "FILE:src/cart.ts"
+      ],
+      "changedNodeIds": [
+        "FILE:src/order.ts"
+      ],
+      "evidenceIds": [
+        "ev:call"
+      ],
+      "impactPathIds": [
+        "impact:FILE:src/order.ts:FILE:src/cart.ts:import:src/cart.ts->FILE:src/order.ts"
+      ],
+      "relatedContractIds": [],
+      "candidateTestIds": [
+        "candidate:src/order.test.ts"
+      ],
+      "recommendedActions": [
+        "Run the recommended tests in the repository's own CI."
+      ],
+      "scoreContribution": 4,
+      "limitations": [
+        "Static import evidence does not establish runtime behavior."
+      ]
+    }
+  ],
+  "risk": {
+    "index": 4,
+    "recommendation": "READY_FOR_VERIFICATION",
+    "factors": [
+      {
+        "ruleId": "CONFIRMED_IMPACT",
+        "points": 4
+      }
+    ],
+    "caveat": "This score is a deterministic review heuristic, not a calibrated probability of failure or release safety."
+  },
+  "diagnostics": {
+    "durationsMs": {
+      "analysis": 42
+    },
+    "counters": {
+      "baseFiles": 2,
+      "headFiles": 2,
+      "changedFiles": 1
+    },
+    "warnings": []
+  }
+}

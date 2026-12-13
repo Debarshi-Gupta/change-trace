@@ -9,6 +9,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Lint workflows
+        run: |
+          curl -sSfL https://github.com/rhysd/actionlint/releases/download/v1.7.7/actionlint_1.7.7_linux_amd64.tar.gz | tar xz actionlint
+          ./actionlint -color
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -21,3 +25,5 @@ jobs:
       - run: pnpm --filter @changetrace/web exec playwright install --with-deps chromium --only-shell
       - run: pnpm test:e2e
       - run: pnpm build
+      - name: Verify tracked Action bundle
+        run: node scripts/check-action-dist.mjs

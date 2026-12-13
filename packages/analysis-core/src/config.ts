@@ -10,7 +10,7 @@ export const ChangeTraceConfigSchema = z.object({
   modules: z.record(z.string(), z.object({ roots: relativePaths.optional() }).passthrough()).optional(),
   ignore: z.object({ paths: relativePaths.optional() }).passthrough().optional(),
   analysis: z.object({ maxImpactDepth: z.number().int().min(1).max(10).optional(), includePossibleEdges: z.boolean().optional(), maxFiles: z.number().int().min(1).max(10_000).optional(), maxSourceBytes: z.number().int().min(1).max(500 * 1024 * 1024).optional() }).passthrough().optional(),
-  languageOverrides: z.record(z.string(), language).optional(), apiSpecs: relativePaths.optional(), provider: z.record(z.string(), z.unknown()).optional(), consumes: z.array(z.record(z.string(), z.unknown())).optional(), tests: z.array(z.record(z.string(), z.unknown())).optional()
+  languageOverrides: z.record(z.string(), language).optional(), apiSpecs: relativePaths.optional(), coverage: z.object({ currentReports: relativePaths.optional() }).passthrough().optional(), provider: z.record(z.string(), z.unknown()).optional(), consumes: z.array(z.record(z.string(), z.unknown())).optional(), tests: z.array(z.record(z.string(), z.unknown())).optional()
 }).passthrough();
 export type ChangeTraceConfig = z.infer<typeof ChangeTraceConfigSchema>;
 export interface ConfigValidation { config?: ChangeTraceConfig; errors: string[]; warnings: string[]; }

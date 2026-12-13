@@ -43,7 +43,7 @@ Latest complete CT audit before local-Git/cache pass:
 - N/A: 0
 - Strict pass: 21 / 65 = **32.3%**
 
-This is not the current final test status after subsequent modifications. The newest audit must be regenerated after the interrupted run completes.
+This is not the current final test status after subsequent modifications. The newest audit must be regenerated after the interrupted run completes. **Current (Session 13):** 54 Pass / 8 Partial / 3 Unverified (83.1% strict); see the Session 13 rows at the end of this file.
 
 ## Required evidence to attach later
 
@@ -114,3 +114,184 @@ Runtime: Node `v24.22.1`; pnpm `10.34.9`.
 | `pnpm lint` under Node `v24.22.1` | Pass, exit 0. |
 | Tests and E2E | Not run in this session. |
 | External PR, Action parity, coverage revision fixture | Not run. |
+
+## Session 09 validation — 6 December 2026 (assessment and planning session)
+
+Agent/model: Codex, GPT 6 Luna, High mode (participant-reported). No product code was changed; this session produced documentation only.
+
+| Command / check | Result |
+|---|---|
+| `pnpm test` (first attempt) | **Failed:** `ERR_PNPM_UNSUPPORTED_ENGINE — Expected >=24 <25, Got v26.14.0`. The machine default `D:\nodejs\node.exe` is Node v26.14.0 and no Node 24 installation was located. Recorded as roadmap task 0.6 (toolchain blocker) and Stage 1 prerequisite. |
+| `git status --short --branch`, `git log -1` | Pass/reported: `## main...origin/main`, HEAD `448a2527fa18719dd1d3912f4629658939931f18` ("Commit #9"), clean tree at session start. |
+| `Get-FileHash` on `docs/changetrace-lld.md` and `docs/changetrace-free-deployment-plan.md` | Verified: `35927063D230A301DF2330EE439EECE972EBE59458CA119E483F1B5C2029A3E7` and `85C9AF66160A6C5962B7BD2A47E7981CC28AEF5B85159320121FCE487607A7D7`, matching `06-integrity-and-provenance.md`. Supplied Downloads originals hash to `2F575E4A…A6B4` and `14B4964E…9397` as recorded. |
+| Static source inspection | Performed: package/test/workflow/doc inventory, `App.tsx` read in full, CLI flag grep, `action.yml` and package manifests read. |
+| `pnpm lint` / `pnpm typecheck` / `pnpm test` / `pnpm test:e2e` / `pnpm build` | **Not run** — blocked by the Node 24 toolchain gap. |
+| CT-001–CT-065 status | Unchanged: 39 Pass, 14 Partial, 12 Unverified (strict 60.0%). No status was upgraded because no check was executed. |
+| Percentages reported | ≈59% complete / ≈41% pending under the new fixed A–I rubric — a source-inspection estimate, not a measured metric and not release readiness. |
+
+## Session 10 validation — 6 December 2026 (Stage 0.6 + Stage 1 baseline)
+
+Agent/model: Codex, GPT 6 Luna, High mode (participant-reported). Runtime: **Node v24.23.0 (fnm-installed, satisfies `>=24 <25`)**, pnpm 10.34.9, Windows. Commands run from `D:\change-trace`.
+
+| # | Command / check | Result | Qualification |
+|---:|---|---|---|
+| 1 | `fnm list` / `fnm install 24` | Pass — Node **v24.23.0 (x64)** installed and set default; `node -v` = `v24.23.0`, `pnpm -v` = `10.34.9` | Closes roadmap task 0.6. PowerShell wrapped fnm's stderr progress output in a `NativeCommandError`; `fnm list` confirmed success. |
+| 2 | `pnpm install --frozen-lockfile` | Pass (exit 0, 4.5s), 12 workspace projects, lockfile up to date | pnpm warned about ignored build scripts (esbuild, sharp, tree-sitter grammars, workerd) — pre-existing repo condition, not introduced here; all builds/tests below still pass. |
+| 3 | `pnpm lint` | Pass (exit 0), no errors, no warnings | Earlier sessions reported 6 warnings; current tree is clean. |
+| 4 | `pnpm typecheck` | Pass (exit 0), `tsc --noEmit` green in all 11 typechecking projects | Proves type-level correctness only. |
+| 5 | `pnpm test` | Pass (exit 0): **83 tests / 13 test files / 11 projects, 0 failures** (contracts 2, archive-worker 4, parser-adapters 5, github-client 14, reporting 4, runtime-browser 6, analysis-core 32, runtime-node 6, web 5, action 2, cli 3) | First full test pass on the required Node 24 runtime. Does not by itself prove any CT acceptance case beyond the named tests listed. |
+| 6 | `pnpm test:e2e` (attempt 1) | **Fail** (exit 1): all 3 Chromium tests errored — "Playwright was just installed or updated… run `playwright install`" | Environment failure (missing browser binaries), not a code failure. Recorded as rework. |
+| 7 | `pnpm --filter @changetrace/web exec playwright install chromium` | Pass (exit 0): Chromium Headless Shell 138.0.7204.23 (build v1179) + Winldd downloaded to `ms-playwright` cache | Tooling setup, not test evidence. |
+| 8 | `pnpm test:e2e` (attempt 2) | Pass (exit 0): **3/3 in 14.7s** — offline sample separation, invalid repository host rejection, browser/Node fixture-report parity (CT-051, CT-003-adjacent, CT-055) | Chromium only; live public-PR E2E (CT-052) still not covered. |
+| 9 | `pnpm build` | Pass (exit 0): all packages, apps/web, packages/cli, regenerated Action bundle, archive-worker dry-run bundle | Bundle presence only; no deployment or publication performed. |
+| 10 | CT-001–065 re-audit vs named-test inventory | Pass (confirmation): every `Pass` row maps to a named test that exists and ran green today; every `Partial`/`Unverified` row's stated gap confirmed still open | **Status unchanged: 39 Pass / 14 Partial / 12 Unverified (60.0% strict).** No upgrade without a new acceptance check. |
+
+### Stage 1.3 — Session 08 delta acceptance tests (added 6 December 2026, Session 10)
+
+| # | Command / check | Result | Qualification |
+|---:|---|---|---|
+| 11 | `pnpm --filter @changetrace/analysis-core test` (after adding 3 tests) | **Fail** (exit 1): 34 passed, 1 failed — “emits explicit UNKNOWN unresolved-import edges…” expected `evidence` length 1, received 2 | **Rework, recorded honestly.** Assertion error, not a code defect: the unresolved edge correctly carries *two* evidence refs (base-SHA + head-SHA provenance). Temporary `debug-unresolved.test.ts` created to inspect the shape, assertion corrected to `toEqual([baseSha, headSha])`, debug file deleted. |
+| 12 | `pnpm --filter @changetrace/web test` (new `live-results.test.tsx`, 4 tests) | Pass (exit 0): web suite 9/9 (3 files) — CT-049 patch fallback, CT-050 evidence drawer, coverage UI, CT-054 cancel | jsdom interaction tests with mocked GitHub client/fetch/Worker; not Playwright E2E. |
+| 13 | `pnpm --filter @changetrace/analysis-core --filter @changetrace/web test` (after CT-042 base-SHA fixture + CT-054 `terminate()` refinements) | Pass (exit 0): analysis-core **35/35**, web **9/9** | Refinements made the fixtures literal to the LLD: stale revision = **base** SHA (CT-042 wording); worker termination now asserted (CT-054 “worker terminated”). |
+| 14 | `pnpm lint` (post-1.3) | Pass (exit 0), no errors/warnings | Includes the new test files. |
+| 15 | `pnpm typecheck` (post-1.3) | Pass (exit 0), all 11 projects | Includes `live-results.test.tsx`. |
+| 16 | `pnpm test` (full suite, post-1.3) | Pass (exit 0): **90 tests / 14 test files** (was 83/13) — contracts 2, archive-worker 4, parser-adapters 5, github-client 14, reporting 4, runtime-browser 6, analysis-core 35, runtime-node 6, web 9, action 2, cli 3 | This run is the evidence for the Stage 1.3 CT upgrades (CT-042, CT-049, CT-050 → Pass; CT-054 → Partial). It does **not** cover CT-054's E2E type or any other open case. |
+| 17 | `pnpm build` (post-1.3) | Pass (exit 0): all projects incl. Action bundle + Worker dry-run | Bundle presence only. |
+| 18 | CT status changes derived from 11–16 | CT-042 Unverified→**Pass**, CT-049 Unverified→**Pass**, CT-050 Partial→**Pass**, CT-054 Unverified→**Partial** | New matrix: **42 Pass / 14 Partial / 9 Unverified = 64.6% strict**; rubric D 68→70, E 45→48, H 55→62 → **≈60% complete / ≈40% pending**. Each upgrade maps to the named test in rows 12–16; CT-054 stops at Partial because its acceptance type is E2E and buffer-release is only implied. |
+
+## Session 11 validation — 7 December 2026 (Stage 2 ingestion)
+
+Agent/model: Codex, GPT 6 Luna, High mode (participant-reported). Runtime: **Node v24.23.0 (fnm)**, pnpm 10.34.9, Windows, `D:\change-trace`.
+
+| # | Command / check | Result | Qualification |
+|---:|---|---|---|
+| 1 | `pnpm --filter @changetrace/runtime-node test` (new `public-pr.test.ts`) | Pass: **9/9** initially — CT-011 paired snapshots, CT-012 truncated stream, CT-053 anonymous 404 | Stubbed GitHub (`fetch` mock); not a live run. |
+| 2 | `pnpm --filter @changetrace/analysis-core test` (after CT-019/020/061/010 unit tests) | Pass: **39/39** | Rename/binary/migration/file-cap classification unit coverage. |
+| 3 | `pnpm --filter @changetrace/github-client --filter @changetrace/runtime-browser --filter @changetrace/runtime-node test` | Pass: github-client **19/19**, runtime-browser **7/7** core + benchmark 4/5, runtime-node 12/12 after later additions | First caps-benchmark run: **1 of 5 failed** — see row 7 rework. |
+| 4 | `pnpm --filter @changetrace/runtime-browser test` (benchmark fixture corrected) | Pass: **12/12** (7 core + 5 benchmark), benchmark timings printed | Selected-text cap now reachable with source-like fixture. |
+| 5 | `pnpm --filter @changetrace/runtime-node test` (CT-010 integration added) | **Fail then Pass:** first CT-010 run reported `INSUFFICIENT` (fixture had no dependency edge → risk heuristic forced insufficient evidence); fixture fixed so `util.ts` imports `core.ts` in both snapshots and the file list carries an extra file | **Rework, recorded honestly.** Test-design issue, not a product defect; final run **12/12**. |
+| 6 | `pnpm --filter @changetrace/web test` (CT-010 display + NFR-004 cap tests) | Pass: **11/11** (3 files) — coverage-panel truncation display, 100-file browser-cap rejection with no partial report | jsdom interaction tests with mocked client/fetch/Worker. |
+| 7 | Caps benchmark (first attempt, inside row 3 run) | **Fail:** 20 MiB selected-text case rejected `ARCHIVE_TOO_LARGE` at ~15.8 MiB compressed | **Rework, recorded honestly.** Incompressible fixture compressed ≈1:1 so the *compressed* cap tripped first; replaced with moderate-entropy source-like text (ratio ≈4) and `zipSync` moved outside timers. No production cap changed. |
+| 8 | `pnpm --filter @changetrace/reporting test` (truncations section) | Pass: **5/5** — Markdown “## Completeness limits” renders when truncations exist and is absent otherwise | Display requirement for CT-010 in report output. |
+| 9 | `pnpm lint` | Pass (exit 0), no errors/warnings | Includes all new/changed files. |
+| 10 | `pnpm typecheck` | Pass (exit 0), all 11 projects | — |
+| 11 | `pnpm test` (full suite) | Pass (exit 0): **115 tests / 16 test files** (was 90/14) — contracts 2, archive-worker 4, parser-adapters 5, github-client 19, reporting 5, runtime-browser 12, analysis-core 40, runtime-node 12, web 11, action 2, cli 3 | Evidence for the Stage 2 CT upgrades below. Does not cover live/external cases (CT-052/057/065). |
+| 12 | `pnpm test:e2e` (attempt 1) | **Fail** (exit 1): test 1 `page.goto("/")` → `net::ERR_ABORTED` on first navigation (30 s timeout); tests 2–3 passed | Transient dev-server warm-up race (environment), not a product defect. Recorded as rework. |
+| 13 | `pnpm --filter @changetrace/web exec playwright test e2e/home.spec.ts:10` | Pass: 1/1 in 3.2 s | Same test, isolated — confirms environmental. |
+| 14 | `pnpm test:e2e` (attempt 2, full) | Pass (exit 0): **3/3 Chromium in 15.7 s** — offline sample separation, invalid host rejection, browser/Node parity (CT-051, CT-055-adjacent) | The passing re-run is the E2E evidence; the failure stays recorded above. |
+| 15 | `pnpm build` | Pass (exit 0): all packages, apps/web, CLI, regenerated Action bundle, archive-worker `--dry-run` | Bundle presence only; nothing deployed/published. |
+| 16 | CT status changes derived from rows 1–15 | CT-010, CT-011, CT-012, CT-017, CT-018, CT-019, CT-020, CT-053, CT-059, CT-061 → **Pass** (each maps to a named test in rows 1–8, 11) | New matrix: **52 Pass / 10 Partial / 3 Unverified = 80.0% strict**; rubric A 70→95, D 70→72, E 48→50, G 60→67, H 62→70 → **≈66% complete / ≈34% pending**. Stage 2 gate (all FR-001–005 CTs Pass) met. |
+
+## Session 12 validation — 8 December 2026 (Stage 3 parsing/graph)
+
+Agent/model: Codex, GPT 6 Luna, High mode (participant-reported). Runtime: **Node v24.23.0 (fnm)**, pnpm 10.34.9, Windows, `D:\change-trace`.
+
+| # | Command / check | Result | Qualification |
+|---:|---|---|---|
+| 1 | `pnpm --filter @changetrace/parser-adapters test` (after `declaredType`/`bodyHash`/`declarationHash`) | Pass: **5/5** | Parser facts only; syntax-aware, no compiler semantics. |
+| 2 | `pnpm --filter @changetrace/analysis-core test` (CT-025 candidate-set evidence) | Pass: **53/53** across 2 files after the §9.3 rework (initial run was 52/53 — see row 3) | Named test asserts zero fabricated `CALLS` edges; overload and non-`this`/`super` receiver calls produce `UNRESOLVED`/`UNKNOWN` with `AST_CALL` evidence and receiver limitation. |
+| 3 | `pnpm --filter @changetrace/analysis-core test` (first §9.3 suite run) | **Fail** (1 of 49): class-body edit did not classify as expected because the class body was included in the header hash | **Rework, recorded honestly.** Only callables had been split into body/header; corrected so any declaration with a body excludes the body from `declarationHash`. Body/header whitespace normalization added outside string literals. |
+| 4 | `pnpm --filter @changetrace/analysis-core test` (field add/remove) | **Fail** (1 of 49): removed/added Java primitive fields were not recognized | **Rework, recorded honestly.** Field names live on `variable_declarator`; added `fieldNameNode` and removed the obsolete anonymous-variable guard. Final **54/54**. |
+| 5 | `pnpm --filter @changetrace/analysis-core test` (baseline seeds, task 3.7) | **Fail then Pass:** the first seeding iteration traced `SIGNATURE_CHANGED` against base, and an earlier file-impact assertion expected only file nodes | **Rework, recorded honestly.** Removed symbols seed base; added/re-signatured symbols seed head; assertion updated to include the newly seeded symbol nodes. Final **54/54** (50 unit + 4 properties). |
+| 6 | `packages/analysis-core/src/graph-properties.test.ts` (`fast-check` 4.11.0) | Pass: **4/4** properties | First property run exposed a test bug: `maxPaths` is not an option (silent default 100); corrected to `maxPathsPerSeed` so the real budget is exercised. |
+| 7 | Stage 3 focused suites | Pass: parser-adapters **5/5**, analysis-core **54/54** | Evidence for CT-025/CT-028 and §9.3/3.7 behavior. |
+| 8 | `pnpm lint` | Pass (exit 0), no errors/warnings | Includes all new/changed files. |
+| 9 | `pnpm typecheck` | Pass (exit 0), all 11 projects | — |
+| 10 | `pnpm test` (full suite) | Pass (exit 0): **129 tests / 17 test files** (was 115/16) — contracts 2, archive-worker 4, parser-adapters 5, github-client 19, reporting 5, runtime-browser 12, analysis-core 54, runtime-node 12, web 11, action 2, cli 3 | Evidence for the Stage 3 CT upgrades. Does not cover live/external cases (CT-052/057/065). |
+| 11 | `pnpm test:e2e` (attempt 1) | **Fail** (exit 1): 2 passed, 1 failed at `page.goto("/")` (offline sample test) | Transient dev-server warm-up race (environment), same class as Session 11. Recorded as rework. |
+| 12 | `pnpm --filter @changetrace/web exec playwright test --reporter=line --timeout=15000` | Pass (exit 0): **3/3 Chromium in 15.7 s** — offline sample separation, invalid host rejection, browser/Node parity | The passing re-run is the E2E evidence; the failure stays recorded. |
+| 13 | `pnpm build` | Pass (exit 0): all packages, apps/web, CLI, regenerated Action bundle, archive-worker `--dry-run` | Bundle presence only; nothing deployed/published. |
+| 14 | CT status changes derived from rows 1–13 | CT-025 and CT-028 → **Pass** (each maps to a named test in rows 2/7) | New matrix: **54 Pass / 8 Partial / 3 Unverified = 83.1% strict**; rubric B 68→95 → **≈71% complete / ≈29% pending** (weighted 70.9%). Stage 3 gate (all FR-006–013 CTs Pass) met. |
+
+**Session 12 rework summary:** `maxPaths` → `maxPathsPerSeed` (property budget was not exercised); class/body hash split extended from callables to all body-bearing declarations; Java `variable_declarator` field names fixed; signature changes seed head while only removed symbols seed base; first E2E navigation failed transiently and passed 3/3 on re-run. No production limit or gate was loosened.
+
+## Session 13 validation — 8–9 December 2026 (Stage 4 contract completeness)
+
+Agent/model: Codex, GPT 6 Luna, High mode (participant-reported). Runtime: **Node v24.23.0 (fnm)**, pnpm 10.34.9, Windows, `D:\change-trace`.
+
+| # | Command / check | Result | Qualification |
+|---:|---|---|---|
+| 1 | `pnpm --filter @changetrace/analysis-core typecheck` (after comparator/discovery edits) | **Fail** (exit 2): `ParsedImport.path` does not exist; two `exactOptionalPropertyTypes` errors for `consumes` entries | **Rework, recorded honestly.** Parser contract exposes `import.source`; optional `operation` is now added conditionally rather than as `undefined`. Re-run passed. |
+| 2 | `pnpm --filter @changetrace/analysis-core test` (first Stage 4 rule fixture) | **Fail**: range/pattern test returned zero findings | **Rework, recorded honestly.** `String.replace` interpreted the `$'` sequence at the end of `'^[a-z]+$'` in the replacement, corrupting the fixture. Patterns no longer end with `$`; the comparator was not changed. |
+| 3 | `pnpm --filter @changetrace/analysis-core test` (rules only) | Pass: **62/62** across 2 files | 8 new tests for 4.1/4.2/4.3/4.4 pass; existing 54 stay green. |
+| 4 | `pnpm --filter @changetrace/analysis-core test` (after 4.5 degradation suite) | Pass: **65/65** (61 unit + 4 properties) | Adds invalid YAML, version mismatch, duplicate `operationId` and cyclic `$ref` fixtures. |
+| 5 | `pnpm lint` | Pass (exit 0), no errors/warnings | Includes all Stage 4 files. |
+| 6 | `pnpm typecheck` | Pass (exit 0), all 11 projects | — |
+| 7 | `pnpm test` (full suite) | Pass (exit 0): **140 tests / 17 test files** (was 129/17) — contracts 2, archive-worker 4, parser-adapters 5, github-client 19, reporting 5, runtime-browser 12, analysis-core 65, runtime-node 12, web 11, action 2, cli 3 | Evidence for Stage 4 rule/discovery/precedence re-verification. Does not cover live/external cases (CT-052/057/065). |
+| 8 | `pnpm test:e2e` | Pass (exit 0) on first run: **3/3 Chromium in 20.4 s** — offline sample separation, invalid host rejection, browser/Node parity | No transient failure this session; the previous session’s recorded race did not recur. |
+| 9 | `pnpm build` | Pass (exit 0): all packages, apps/web, CLI, regenerated Action bundle, archive-worker `--dry-run` | Bundle presence only; nothing deployed/published. |
+| 10 | `git rev-parse HEAD`, `git branch --show-current`, `git tag --list`, `git status --porcelain` (read-only) | HEAD `448a2527fa18719dd1d3912f4629658939931f18`; branch `main`; **0 tags**; **44 dirty paths** | Provenance only; nothing staged/committed/pushed. |
+| 11 | CT status check from rows 1–10 | CT-030–038 re-verified `Pass`; **no status change** → **54 Pass / 8 Partial / 3 Unverified = 83.1% strict** | Stage 4 gate (CT-030–038 Pass, contract golden suite documented) met. |
+| 12 | Rubric recomputation | C 60→95 → **≈74% complete / ≈26% pending** (weighted 74.4%) | Reported separately from the strict CT rate; never averaged. |
+
+**Session 13 rework summary:** `ParsedImport.path` → `.source`; `exactOptionalPropertyTypes`-safe `consumes` construction; fixture replacement-string `$'` bug (test-only); a spliced `compareResponseSchema` header introduced by an intermediate edit was restored before validation. No production limit, comparator rule or gate was loosened.
+
+## Session 14 validation — 9 December 2026 (Stage 5 verification/risk/report)
+
+Agent/model: Codex, GPT 6 Luna, High mode (participant-reported). Runtime: **Node v24.23.0 (fnm)**, pnpm 10.34.9, Windows, `D:\change-trace`.
+
+| # | Command / check | Result | Qualification |
+|---:|---|---|---|
+| 1 | `pnpm --filter @changetrace/reporting test` (first golden run) | **Fail**: fixture JSON contained `"0".repeat(64)` / `"1".repeat(64)` expressions and did not parse | **Rework, recorded honestly.** Replaced with actual 64-character digests; schema/tests unchanged. |
+| 2 | `pnpm --filter @changetrace/analysis-core test` (declared-current fixture) | **Fail**: expected `hitLines: 1`, got `0` | **Rework, recorded honestly.** Fixture asserted line 4 while the hunk parser correctly marks the inserted first line as line 1. Fixture changed to `DA:1,5`; no production rule changed. |
+| 3 | `pnpm --filter @changetrace/analysis-core test` (after fixes) | Pass: **69/69** (65 unit + 4 `fast-check` properties; was 65) | Adds third-SHA coverage rejection, config-declared-current coverage + missing-path warning, recommendation ranking, and risk cap/gate/recommendation parity. |
+| 4 | `pnpm --filter @changetrace/reporting test` (after fixes) | Pass: **8/8** (was 5) | Adds ranked-recommendation rendering/test-list export, golden JSON schema/round-trip, and Markdown file-snapshot (written once, then compared). |
+| 5 | `pnpm lint` | Pass (exit 0), no errors/warnings | Includes all Stage 5 files and fixtures. |
+| 6 | `pnpm typecheck` | Pass (exit 0), all 11 projects | — |
+| 7 | `pnpm test` (full suite) | Pass (exit 0): **147 tests / 17 test files** (was 140/17) — contracts 2, archive-worker 4, parser-adapters 5, github-client 19, reporting 8, runtime-browser 12, analysis-core 69, runtime-node 12, web 11, action 2, cli 3 | Evidence for Stage 5 re-verification. Does not cover live/external cases (CT-052/057/065). |
+| 8 | `pnpm test:e2e` | Pass (exit 0) on first run: **3/3 Chromium in 23.8 s** — offline sample separation, invalid host rejection, browser/Node parity | No transient failure this session. |
+| 9 | `pnpm build` | Pass (exit 0): all packages, web bundle (Vite), CLI, regenerated Action bundle, archive-worker `--dry-run` | Bundle presence only; nothing deployed/published. |
+| 10 | `git rev-parse HEAD`, `git branch --show-current`, `git tag --list`, `git status --porcelain` (read-only) | HEAD `448a2527fa18719dd1d3912f4629658939931f18`; branch `main`; **0 tags**; all changes unstaged | Provenance only; nothing staged/committed/pushed. |
+| 11 | CT status check from rows 3–10 | CT-039–047 re-verified `Pass`; **no status change** → **54 Pass / 8 Partial / 3 Unverified = 83.1% strict** | Stage 5 gate (CT-039–047 Pass, golden files committed) met. |
+| 12 | Rubric recomputation | D 72→95 → **≈77% complete / ≈23% pending** (weighted 77.4%) | Reported separately from the strict CT rate; never averaged. |
+
+**Session 14 rework summary:** the golden JSON fixture was authored with JavaScript string expressions (invalid JSON) and the declared-current coverage fixture used the wrong changed line; both were fixture-only corrections. No production limit, risk weight, schema constraint or gate was loosened.
+
+## Session 15 validation — 9 December 2026 (Stage 7 CLI/Action parity)
+
+Agent/model: Codex, GPT 6 Luna, High mode (participant-reported). Runtime: **Node v24.23.0 (fnm)**, pnpm 10.34.9, Windows, `D:\change-trace`.
+
+| # | Command / check | Result | Qualification |
+|---:|---|---|---|
+| 1 | `pnpm --filter @changetrace/runtime-node test` (first selection/cache run) | Pass: **21/21** after adding 6 selection tests and 3 local-git tests | Covers ignore/language reasons, config override, corrupt-cache recovery. |
+| 2 | `pnpm --filter @changetrace/cli test` (first subprocess run) | **Fail**: `ENOENT` writing `reports/impact.json.*.tmp` because the output directory did not exist | **Rework, recorded honestly.** `runCli` now creates `dirname(path)` before the atomic write; no assertion was weakened. |
+| 3 | `pnpm --filter @changetrace/cli test` (after fix) | Pass: **21/21** (5 options + 11 runner + 5 subprocess) | Includes exact-SHA Git fixture, overwrite/limit/revision exit codes, config/ignore forwarding and parity hash. |
+| 4 | `pnpm --filter @changetrace/action test` | Pass: **10/10** (5 inputs + 5 runner) | Missing inputs, bounds, workspace-relative config, artifact formats, fail-on and canonical parity. |
+| 5 | `pnpm --filter @changetrace/analysis-core test` | Pass: **73/73** (69 unit + 4 `fast-check` properties) | Adds config-override disclosure (3 tests) and parity-hash stability. |
+| 6 | `pnpm lint` | Pass (exit 0), no errors/warnings; `scripts/check-workflows.mjs` passed | 4 workflows, action metadata and README SHA-pin invariants. |
+| 7 | actionlint v1.7.7 (official Windows binary, repo root) | Pass: **0 issues** across all 4 workflows | Binary was not on PATH; run from `%TEMP%\actionlint-dl\actionlint.exe`. CI now pins v1.7.7. |
+| 8 | `pnpm typecheck` | Pass (exit 0), all 11 projects | Includes new CLI/Action/runtime-node sources and tests. |
+| 9 | `pnpm test` (full suite) | Pass (exit 0): **186 tests / 21 test files** (was 147/17) — contracts 2, archive-worker 4, parser-adapters 5, github-client 19, reporting 8, runtime-browser 12, analysis-core 73, runtime-node 21, web 11, action 10, cli 21 | Evidence for Stage 7. Does not cover live/external cases (CT-052/058/065). |
+| 10 | `pnpm test:e2e` | Pass (exit 0): **3/3 Chromium** (7.7 s earlier run; 16.5 s final re-run) - offline sample, invalid host, browser/Node parity | No transient failure this session. |
+| 11 | `pnpm build` | Pass (exit 0): web bundle, CLI bundle 747.8 kB, Action bundle 1.5 MB, archive-worker `--dry-run` | Bundle presence only; nothing deployed/published. |
+| 12 | `pnpm --filter @changetrace/cli pack` | Pass: tarball contains `package.json` + `dist/changetrace.cjs`, `dist/changetrace.mjs` (legacy, unreferenced), five WASM files; no `src/`, tests, `tsconfig.json`, fixtures or source maps | `files: ["dist"]` added; listing recorded in the README/session record. |
+| 13 | Three-surface parity check | Pass: browser E2E, CLI and Action canonical reports match the shared fixture; SHA-256 `478f8e2f947210f6f2c94003ac08d67ef13f30de4cd46e334a60dd0f5a4e19bf` | `durationsMs` normalized to `{}`; environment metadata may differ. |
+| 14 | `git rev-parse HEAD`, `git branch --show-current`, `git tag --list`, `git status --porcelain` (read-only) | HEAD `448a2527fa18719dd1d3912f4629658939931f18`; branch `main`; **0 tags**; 69 dirty paths, all unstaged | Provenance only; nothing staged/committed/pushed. |
+| 15 | CT status check from rows 1–13 | CT-056/057 `Pass`, CT-065 `Partial` → **56 Pass / 8 Partial / 1 Unverified = 86.2% strict** | Task 7.6 and the CT-058/065 hosted run are not credited. |
+| 16 | Rubric recomputation | F 60→90, H 70→78 → **≈81% complete / ≈19% pending** (weighted 80.99%) | Reported separately from the strict CT rate; never averaged. |
+
+**Session 15 rework summary:** output-directory creation (`ENOENT`), Action analyzer injection typing, CLI local-mode serializer fixture choice, `files: ["dist"]` packaging filter, and a temp-downloaded actionlint binary. No production limit, exit-code classification, permission rule or parity assertion was loosened.
+
+## Session 17 validation - 13 December 2026 (remediation closeout and real-PR evidence)
+
+Agent/model: OpenCode, DeepSeek V4.1 Flash (participant-directed). Runtime: **Node v24.23.0 (fnm)**, pnpm 10.34.9, Windows, `D:\change-trace`. Session Record 16 covers the preceding correctness-response pass.
+
+| # | Command / check | Result | Qualification |
+|---:|---|---|---|
+| 1 | `pnpm --filter @changetrace/cli test` after the D-12 bundle fix | Pass: **21/21** (3 files: options, runner, subprocess) | The subprocess fixture now asserts `parserErrors === 0`, `supportedLanguages` includes TypeScript, no `SYMBOL_MAPPING_UNRESOLVED`, and real symbol changes. |
+| 2 | `pnpm --filter @changetrace/action test` | Pass: **13/13** (3 files: inputs, runner, dist-smoke) | Includes the bundle-format/import.meta guard and canonical parity. |
+| 3 | `node scripts/check-action-dist.mjs` | Pass: **6 files, sha256 verified** against a fresh build | Uses the same `--define:import.meta.url=__filename` flag as the build. |
+| 4 | `pnpm verify` | Pass (exit 0): lint, 4-workflow invariants, typecheck (11 projects), **256 tests / 32 files**, Action dist fresh-build check | Full gate. Counts are not cumulative with earlier sessions. |
+| 5 | `pnpm test:e2e` | Pass (exit 0): **14/14 Chromium in 39.4 s** (final re-run 30.7 s) | Covers routes, findings, graph/list, diff, evidence, capabilities, downloads, cancellation, malicious source, cache clear, responsive and axe checks. |
+| 6 | `pnpm build` | Pass (exit 0): web, CLI, Action and Worker dry-run | Action `dist/index.js` SHA-256 `162A506596D6F0EDC0533F2CBB7A4E22495615C8299414D93A1A3477BF9394B6`; CLI `dist/changetrace.cjs` `4CF9F80673E83FD36811C014F6999F4642A97167601F8842483105BFAA11810A`. |
+| 7 | Real public PR through the shipped CLI: `sindresorhus/slugify#78` | `COMPLETE`: base `7c318bd1aa4b4affab29761f15a9604323fe2a3b`, head `9f31d620a761e3a6c5dcea2766c98d9044d1b9c1`; 4 changed / 4 parsed files, 6 changed symbols, 438 nodes, 434 edges, 1 impact path, 1 candidate test, 0 parser errors, 0 findings | No fixture identifier appears. CLI JSON SHA-256 `D63D767DEC62AC18A4EA430240614B7579F6DC35CEBF24B654B65D063C36AE07`; Markdown `9DA13FECE9772CF752C161D6F43AC65114EC1906D63E1981655EE8BE100AD32D`. |
+| 8 | Same PR through the shipped Action bundle | Same report content; artifacts written and step summary produced | Action JSON `DAA6A5AA19F8C486D7B56550846F592BF6BF58371EF6A62AD4E31F6B9A3F2B0C`; Markdown byte-identical to the CLI output. |
+| 9 | Canonical CLI/Action equality after removing `generatedAt`, `diagnostics.correlationId` and `diagnostics.durationsMs` | Pass: SHA-256 `5be392a49d19d531adb402de9ce81386f7308b08d31c2e36b3025f1fb17f069b` | Provenance/environment fields excluded exactly as documented; fixture parity hash `fdd823fc0ea9024aadb78aaaf1baf6f5d5a3515fadfa59a100feb5c3ba20a734` is unchanged. |
+| 10 | Pre-fix shipped-bundle run (same PR) | **Fail**: 8 parser errors, empty `supportedLanguages`, all changed files `SYMBOL_MAPPING_UNRESOLVED`, `INSUFFICIENT` | **D-12, recorded honestly.** Root cause: esbuild CJS shim replaced `import.meta` with `{}`; `web-tree-sitter` called `createRequire(import.meta.url)` and threw. The wrong report and its hashes were discarded, not reported as evidence. |
+| 11 | ZIP truncation fuzz (>50 truncations) and parser 120k-nesting regression | Pass | Bounded parsing, no hang/crash; stack-based traversal. |
+| 12 | Chromium axe checks on landing/capabilities/report | Pass: zero critical/serious issues | Automated only; CT-048 manual screen-reader record still needs a human. |
+| 13 | CT status check from rows 1-12 | CT-052/054/060/062/063/064 -> `Pass` -> **62 Pass / 3 Partial / 0 Unverified (95.4% strict)** | Remaining: CT-048 (manual), CT-058 and CT-065 (hosted Actions). |
+| 14 | Rubric recomputation | A96/B95/C95/D95/E85/F90/G78/H88/I15 -> **~87.8% complete / ~12.2% pending** (weighted 87.75%) | Reported separately from the strict CT rate; never averaged. |
+| 15 | `git rev-parse HEAD`, `git branch --show-current`, `git tag --list`, `git status --porcelain` (read-only) | HEAD `448a2527fa18719dd1d3912f4629658939931f18`; branch `main`; **0 tags**; all work unstaged | Provenance only; nothing staged/committed/pushed/deployed/published/released. |
+
+**Session 17 rework summary:** the first real-PR report was wrong because of D-12 and was discarded; the Action harness initially failed because `GITHUB_OUTPUT`/`GITHUB_STEP_SUMMARY` files did not exist (harness setup, not the Action); the dist-smoke guard depends on esbuild's current `createRequire3(__filename)` shim name, while the `import_meta.url` absence check is the primary assertion. No production limit, confidence rule, schema constraint or acceptance gate was loosened.

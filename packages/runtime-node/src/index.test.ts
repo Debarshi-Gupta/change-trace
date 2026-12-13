@@ -32,4 +32,28 @@ describe("Node archive runtime", () => {
     await expect(fetchGitHubArchive(repository, sha, 100, fetcher)).rejects.toMatchObject({ code: "ARCHIVE_REDIRECT_REJECTED" });
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
+
+  it("retries a transient 503 archive once before returning bounded bytes (CT-059)", async () => {
+    const bytes = new Uint8Array([7, 7, 7]);
+    const sleep = vi.fn<(ms: number) => Promise<void>>().mockResolvedValue(undefined);
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response("bad gateway", { status: 503 }))
+      .mockResolvedValueOnce(new Response(bytes, { status: 200 }));
+    await expect(fetchGitHubArchive(repository, sha, 3, fetcher, undefined, sleep)).resolves.toEqual(bytes);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([500]);
+  });
+
+  it("bounds archive retries to one attempt and never retries classified failures (CT-059)", async () => {
+    const sleep = vi.fn<(ms: number) => Promise<void>>().mockResolvedValue(undefined);
+    const persisting = vi.fn<typeof fetch>().mockResolvedValue(new Response("bad gateway", { status: 503 }));
+    await expect(fetchGitHubArchive(repository, sha, 100, persisting, undefined, sleep)).rejects.toMatchObject({ code: "GITHUB_ARCHIVE_UNAVAILABLE" });
+    expect(persisting).toHaveBeenCalledTimes(2);
+    expect(sleep).toHaveBeenCalledTimes(1);
+
+    const missing = vi.fn<typeof fetch>().mockResolvedValue(new Response("Not Found", { status: 404 }));
+    await expect(fetchGitHubArchive(repository, sha, 100, missing, undefined, sleep)).rejects.toMatchObject({ code: "HEAD_COMMIT_UNAVAILABLE" });
+    expect(missing).toHaveBeenCalledTimes(1);
+    expect(sleep).toHaveBeenCalledTimes(1);
+  });
 });

@@ -56,4 +56,66 @@ describe("normalizeRepositoryInput", () => {
     expect(fetcher).toHaveBeenCalledTimes(3);
     expect(String(fetcher.mock.calls[2]?.[0])).toContain("page=3");
   });
+  it("marks truncation at the documented 3,000-file / 30-page cap (CT-010)", async () => {
+    const page = Array.from({ length: 100 }, (_, index) => ({ filename: `src/file-${index}.ts`, status: "modified", additions: 1, deletions: 0, changes: 1 }));
+    const fetcher = vi.fn<typeof fetch>().mockImplementation(async () => Response.json(page));
+    const client = new GitHubPublicClient({ fetcher });
+    const result = await client.listPullRequestFiles({ host: "github.com", owner: "acme", name: "repo", canonicalUrl: "https://github.com/acme/repo" }, 1, undefined, 3_000);
+    expect(result.files).toHaveLength(3_000);
+    expect(result.truncated).toBe(true);
+    expect(fetcher).toHaveBeenCalledTimes(30);
+  });
+});
+
+describe("bounded transient retry policy (CT-059)", () => {
+  const repository = { host: "github.com" as const, owner: "acme", name: "repo", canonicalUrl: "https://github.com/acme/repo" };
+  const sha = "a".repeat(40);
+  const pullRequest = { number: 7, title: "t", state: "open", draft: false, merged: false, html_url: "https://github.com/acme/repo/pull/7", updated_at: "2026-12-07T00:00:00Z", base: { ref: "main", sha, repo: { full_name: "acme/repo" } }, head: { ref: "feature", sha: "b".repeat(40), repo: { full_name: "acme/repo" } } };
+
+  it("does not retry a rate-limited 403 and displays the reset time", async () => {
+    const reset = Math.floor(Date.parse("2026-12-07T12:00:00Z") / 1000);
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ message: "API rate limit exceeded" }), { status: 403, headers: { "x-ratelimit-reset": String(reset) } }));
+    const sleep = vi.fn<(ms: number) => Promise<void>>().mockResolvedValue(undefined);
+    const client = new GitHubPublicClient({ fetcher, sleep });
+    const error: unknown = await client.getPullRequest(repository, 7).catch((cause: unknown) => cause);
+    expect(error).toMatchObject({ code: "GITHUB_RATE_LIMITED" });
+    expect((error as Error).message).toContain(new Date(reset * 1000).toISOString());
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(sleep).not.toHaveBeenCalled();
+  });
+
+  it("retries 503 twice with jittered exponential backoff and then succeeds", async () => {
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response("service unavailable", { status: 503 }))
+      .mockResolvedValueOnce(new Response("service unavailable", { status: 503 }))
+      .mockResolvedValueOnce(Response.json(pullRequest));
+    const sleep = vi.fn<(ms: number) => Promise<void>>().mockResolvedValue(undefined);
+    const client = new GitHubPublicClient({ fetcher, sleep, random: () => 0.5 });
+    const result = await client.getPullRequest(repository, 7);
+    expect(result.baseSha).toBe(sha);
+    expect(fetcher).toHaveBeenCalledTimes(3);
+    expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([500, 1_500]);
+  });
+
+  it("bounds persistent 5xx at two retries and then surfaces the classified error", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response("still down", { status: 503 }));
+    const sleep = vi.fn<(ms: number) => Promise<void>>().mockResolvedValue(undefined);
+    const client = new GitHubPublicClient({ fetcher, sleep, random: () => 0.5 });
+    await expect(client.getPullRequest(repository, 7)).rejects.toMatchObject({ code: "GITHUB_API_UNAVAILABLE" });
+    expect(fetcher).toHaveBeenCalledTimes(3);
+    expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([500, 1_500]);
+  });
+
+  it("shows validation guidance for a 422 without retrying", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ message: "Validation Failed" }), { status: 422, headers: { "retry-after": "120" } }));
+    const sleep = vi.fn<(ms: number) => Promise<void>>().mockResolvedValue(undefined);
+    const client = new GitHubPublicClient({ fetcher, sleep });
+    const error: unknown = await client.getPullRequest(repository, 7).catch((cause: unknown) => cause);
+    expect(error).toMatchObject({ code: "GITHUB_API_ERROR" });
+    expect((error as Error).message).toContain("422");
+    expect((error as Error).message).toContain("instead of retrying");
+    expect((error as Error).message).toContain("Retry after 120.");
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(sleep).not.toHaveBeenCalled();
+  });
 });

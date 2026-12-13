@@ -35,14 +35,24 @@ export function normalizeRepositoryInput(input: string, prNumber?: string | numb
   return { repository, number: Number(rawNumber) };
 }
 
-export interface GitHubClientOptions { fetcher?: typeof fetch; apiVersion?: string; userAgent?: string; }
+export interface GitHubClientOptions { fetcher?: typeof fetch; apiVersion?: string; userAgent?: string; sleep?: (ms: number) => Promise<void>; random?: () => number; }
 export class GitHubPublicClient {
   private readonly fetcher: typeof fetch;
-  constructor(private readonly options: GitHubClientOptions = {}) { this.fetcher = options.fetcher ?? fetch; }
+  constructor(private readonly options: GitHubClientOptions = {}) { this.fetcher = options.fetcher ?? ((input, init) => fetch(input, init)); }
+  /** LLD §7.7: retry 5xx at most twice with exponential backoff plus jitter (500 ms, 1.5 s); classified 4xx and rate limits are never retried. */
+  private async request(url: string, signal?: AbortSignal): Promise<Response> {
+    const headers = { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": this.options.apiVersion ?? "2026-03-10", "User-Agent": this.options.userAgent ?? "ChangeTrace/0.1.0" };
+    const sleep = this.options.sleep ?? ((ms: number) => new Promise<void>((resolve) => { setTimeout(resolve, ms); }));
+    const random = this.options.random ?? Math.random;
+    for (let attempt = 0; ; attempt++) {
+      const response = await this.fetcher(url, { headers, ...(signal ? { signal } : {}) });
+      if (response.ok || response.status < 500 || attempt >= 2) return response;
+      const backoff = attempt === 0 ? 500 : 1_500;
+      await sleep(Math.round(backoff * (0.8 + random() * 0.4)));
+    }
+  }
   async getPullRequest(repository: RepositoryRef, number: number, signal?: AbortSignal): Promise<PullRequestMeta> {
-    const response = await this.fetcher(`https://api.github.com/repos/${encodeURIComponent(repository.owner)}/${encodeURIComponent(repository.name)}/pulls/${number}`, {
-      headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": this.options.apiVersion ?? "2026-03-10", "User-Agent": this.options.userAgent ?? "ChangeTrace/0.1.0" }, ...(signal ? { signal } : {})
-    });
+    const response = await this.request(`https://api.github.com/repos/${encodeURIComponent(repository.owner)}/${encodeURIComponent(repository.name)}/pulls/${number}`, signal);
     if (!response.ok) throw classifyGitHubError(response);
     const data: unknown = await response.json();
     if (!data || typeof data !== "object") throw new ChangeTraceInputError("GITHUB_API_UNAVAILABLE", "GitHub returned an invalid pull request response.");
@@ -67,9 +77,7 @@ export class GitHubPublicClient {
     if (!Number.isInteger(maxFiles) || maxFiles < 1 || maxFiles > 3_000) throw new ChangeTraceInputError("INVALID_LIMIT", "Changed-file limit must be between 1 and GitHub's 3,000-file cap.");
     const maxPages = Math.ceil(maxFiles / 100);
     for (let page = 1; page <= maxPages; page++) {
-      const response = await this.fetcher(`https://api.github.com/repos/${encodeURIComponent(repository.owner)}/${encodeURIComponent(repository.name)}/pulls/${number}/files?per_page=100&page=${page}`, {
-        headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": this.options.apiVersion ?? "2026-03-10", "User-Agent": this.options.userAgent ?? "ChangeTrace/0.1.0" }, ...(signal ? { signal } : {})
-      });
+      const response = await this.request(`https://api.github.com/repos/${encodeURIComponent(repository.owner)}/${encodeURIComponent(repository.name)}/pulls/${number}/files?per_page=100&page=${page}`, signal);
       if (!response.ok) throw classifyGitHubError(response);
       const pageFiles: unknown = await response.json();
       if (!Array.isArray(pageFiles)) throw new ChangeTraceInputError("GITHUB_API_UNAVAILABLE", "GitHub returned an invalid changed-file response.");
@@ -80,7 +88,7 @@ export class GitHubPublicClient {
       if (pageFiles.length < 100) return { files, truncated: false };
       if (files.length >= maxFiles) {
         if (page === 30) return { files, truncated: true };
-        const next = await this.fetcher(`https://api.github.com/repos/${encodeURIComponent(repository.owner)}/${encodeURIComponent(repository.name)}/pulls/${number}/files?per_page=1&page=${page + 1}`, { headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": this.options.apiVersion ?? "2026-03-10", "User-Agent": this.options.userAgent ?? "ChangeTrace/0.1.0" }, ...(signal ? { signal } : {}) });
+        const next = await this.request(`https://api.github.com/repos/${encodeURIComponent(repository.owner)}/${encodeURIComponent(repository.name)}/pulls/${number}/files?per_page=1&page=${page + 1}`, signal);
         if (!next.ok) throw classifyGitHubError(next);
         const nextFiles: unknown = await next.json();
         return { files, truncated: Array.isArray(nextFiles) && nextFiles.length > 0 };
@@ -101,6 +109,10 @@ function classifyGitHubError(response: Response): ChangeTraceInputError {
     return new ChangeTraceInputError("GITHUB_RATE_LIMITED", `GitHub's public API limit has been reached.${resetAt ? ` Retry after ${resetAt}.` : " Wait until the server's reset time before retrying."}`);
   }
   if (response.status === 404) return new ChangeTraceInputError("REPOSITORY_NOT_FOUND_OR_PRIVATE", "The repository or pull request was not found; private repositories are not supported in public mode.");
+  if (response.status === 422) {
+    const retryAfter = response.headers.get("retry-after");
+    return new ChangeTraceInputError("GITHUB_API_ERROR", `GitHub rejected the request as invalid (HTTP 422 validation error). Correct the request instead of retrying it unchanged.${retryAfter ? ` Retry after ${retryAfter}.` : ""}`);
+  }
   if (response.status >= 500) return new ChangeTraceInputError("GITHUB_API_UNAVAILABLE", "GitHub's API is temporarily unavailable.");
   return new ChangeTraceInputError("GITHUB_API_ERROR", `GitHub returned HTTP ${response.status}.`);
 }

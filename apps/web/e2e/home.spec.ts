@@ -16,7 +16,7 @@ test("offline sample is clearly separated from live analysis", async ({ page }) 
   await page.context().setOffline(true);
   await page.getByRole("button", { name: "Explore sample" }).click();
   await expect(page.getByRole("heading", { name: "Remove deprecated customer identifier" })).toBeVisible();
-  await expect(page.getByText(/precomputed sample/i)).toBeVisible();
+  await expect(page.getByText(/precomputed sample/i).first()).toBeVisible();
   await expect(page.getByText(/does not represent a live repository scan/i)).toBeVisible();
 });
 

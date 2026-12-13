@@ -46,4 +46,44 @@ describe("bounded ZIP snapshots", () => {
   it("rejects unsupported immutable SHA shape", async () => {
     await expect(parseZipSnapshot(zipSync({ "p/a.ts": strToU8("export {}") }), "abc")).rejects.toBeInstanceOf(ArchiveError);
   });
+  it("rejects every truncation of a valid archive with a typed, bounded error (CT-060/11.9)", async () => {
+    const valid = zipSync({ "project/src/Order.java": strToU8("class Order { int id; }"), "project/README.md": strToU8("docs") });
+    let rejected = 0;
+    for (let length = 0; length < valid.length; length += 3) {
+      await expect(parseZipSnapshot(valid.slice(0, length), sha)).rejects.toBeInstanceOf(ArchiveError);
+      rejected++;
+    }
+    expect(rejected).toBeGreaterThan(50);
+  });
+});
+
+/** Hand-patches a central-directory entry's external attributes, mirroring how git records file modes. */
+function patchEntryExternalAttributes(archive: Uint8Array, entryName: string, attributes: number): void {
+  const view = new DataView(archive.buffer, archive.byteOffset, archive.byteLength);
+  let offset = -1;
+  for (let index = 0; index <= archive.length - 4; index++) if (view.getUint32(index, true) === 0x02014b50) { offset = index; break; }
+  expect(offset).toBeGreaterThanOrEqual(0);
+  while (offset >= 0 && offset + 46 <= archive.length && view.getUint32(offset, true) === 0x02014b50) {
+    const nameLength = view.getUint16(offset + 28, true);
+    const extraLength = view.getUint16(offset + 30, true);
+    const commentLength = view.getUint16(offset + 32, true);
+    const name = new TextDecoder().decode(archive.subarray(offset + 46, offset + 46 + nameLength));
+    if (name === entryName) { view.setUint32(offset + 38, attributes, true); return; }
+    offset += 46 + nameLength + extraLength + commentLength;
+  }
+  throw new Error(`ZIP entry not found: ${entryName}`);
+}
+
+describe("submodule gitlink handling (CT-017)", () => {
+  it("marks an LFS pointer and a submodule gitlink as not hydrated in both snapshots with no false source content", async () => {
+    const pointer = "version https://git-lfs.github.com/spec/v1\noid sha256:" + "a".repeat(64) + "\nsize 100\n";
+    const archive = zipSync({ "project/src/Large.java": strToU8(pointer), "project/vendor/submodule": strToU8("") });
+    patchEntryExternalAttributes(archive, "project/vendor/submodule", 0xe0000000);
+    for (const snapshotSha of ["1".repeat(40), "2".repeat(40)]) {
+      const snapshot = await parseZipSnapshot(archive, snapshotSha);
+      expect(snapshot.files).toHaveLength(0);
+      expect(snapshot.skipped).toContainEqual({ path: "src/Large.java", reason: "lfs_pointer_not_hydrated" });
+      expect(snapshot.skipped).toContainEqual({ path: "vendor/submodule", reason: "submodule_not_hydrated" });
+    }
+  });
 });

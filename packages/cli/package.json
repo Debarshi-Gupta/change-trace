@@ -1,7 +1,8 @@
 {
   "name": "@changetrace/cli", "version": "0.1.0", "private": true, "type": "module",
+  "files": ["dist"],
   "bin": { "changetrace": "dist/changetrace.cjs" },
-  "scripts": { "build": "esbuild src/index.ts --bundle --platform=node --target=node24 --format=cjs --outfile=dist/changetrace.cjs && node ../../packages/parser-adapters/scripts/copy-wasm.mjs dist", "typecheck": "tsc --noEmit -p tsconfig.json", "test": "vitest run" },
+  "scripts": { "build": "esbuild src/index.ts --bundle --platform=node --target=node24 --format=cjs --define:import.meta.url=__filename --outfile=dist/changetrace.cjs && node ../../packages/parser-adapters/scripts/copy-wasm.mjs dist", "typecheck": "tsc --noEmit -p tsconfig.json", "test": "vitest run" },
   "dependencies": { "@changetrace/analysis-core": "workspace:*", "@changetrace/github-client": "workspace:*", "@changetrace/runtime-node": "workspace:*", "@changetrace/reporting": "workspace:*", "@changetrace/contracts": "workspace:*", "esbuild": "0.25.4" },
-  "devDependencies": { "typescript": "5.8.3", "vitest": "3.2.4", "@types/node": "24.0.10" }
+  "devDependencies": { "typescript": "5.8.3", "vitest": "3.2.4", "@types/node": "24.0.10", "@changetrace/parser-adapters": "workspace:*" }
 }

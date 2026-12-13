@@ -7,8 +7,12 @@ inputs:
   pull-number:
     description: Pull request number. Required for workflow_dispatch; inferred from pull_request events.
     required: false
+  config:
+    description: Workspace-relative ChangeTrace configuration file; defaults to .changetrace.yml when present.
+    required: false
+    default: .changetrace.yml
   format:
-    description: Report formats: json, md, or json,md.
+    description: Report formats json, md, or json,md.
     required: false
     default: json,md
   max-files:
@@ -16,9 +20,13 @@ inputs:
     required: false
     default: "2000"
   max-bytes:
-    description: Maximum compressed archive bytes per snapshot.
+    description: Maximum compressed archive bytes per snapshot (up to 1 GiB).
     required: false
     default: "262144000"
+  max-depth:
+    description: Maximum reverse impact depth (1–10).
+    required: false
+    default: "5"
   fail-on:
     description: Set a failing exit status for critical, high, or never.
     required: false

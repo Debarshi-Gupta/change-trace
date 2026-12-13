@@ -30,6 +30,8 @@ export async function parseZipSnapshot(input: Uint8Array, sha: string, limits: A
     const previousPath = seen.get(collisionKey);
     if (previousPath) throw new ArchiveError("ARCHIVE_PATH_REJECTED", `Archive contains duplicate or case-colliding paths: ${previousPath} and ${path}`);
     seen.set(collisionKey, path);
+    // LLD remote-ingestion rule "Mark submodules as references, not recursively fetched content" (CT-017).
+    if (isGitlink(entry.externalAttributes)) { skipped.push({ path, reason: "submodule_not_hydrated" }); continue; }
     if (isSymlink(entry.externalAttributes)) throw new ArchiveError("ARCHIVE_PATH_REJECTED", `Archive contains a symbolic link: ${path}`);
     if (isUnsafeType(entry.externalAttributes)) throw new ArchiveError("ARCHIVE_PATH_REJECTED", `Archive contains an unsafe file type: ${path}`);
     if (entry.flags & 0x1) throw new ArchiveError("ARCHIVE_INVALID", "Encrypted archive entries are not supported.");
@@ -117,6 +119,7 @@ function extractEntry(input: Uint8Array, entry: CentralEntry): Uint8Array {
   return inflated;
 }
 function isSymlink(attributes: number): boolean { return ((attributes >>> 16) & 0xf000) === 0xa000; }
+function isGitlink(attributes: number): boolean { return ((attributes >>> 16) & 0xf000) === 0xe000; }
 function isUnsafeType(attributes: number): boolean { const type = (attributes >>> 16) & 0xf000; return type !== 0 && type !== 0x8000 && type !== 0x4000 && type !== 0xa000; }
 function classifyPath(path: string): "selected" | "ignored" {
   if (isCoverageReportPath(path)) return "selected";

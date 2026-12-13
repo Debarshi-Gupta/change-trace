@@ -5,8 +5,14 @@ export type ParsedDeclarationKind = "PACKAGE" | "CLASS" | "INTERFACE" | "ENUM" |
 export interface SourceRange { startLine: number; startColumn: number; endLine: number; endColumn: number; }
 export interface ParsedDeclaration extends SourceRange {
   id: string; kind: ParsedDeclarationKind; name: string; qualifiedName: string; signature: string; visibility: "public" | "protected" | "private" | "package" | "unknown"; exported: boolean; annotations: string[];
+  /** Declared return/variable type when the grammar exposes it; never inferred. */
+  declaredType?: string;
+  /** FNV-1a hash of the trimmed callable body text, so line shifts alone are not body changes. */
+  bodyHash?: string;
+  /** FNV-1a hash of the declaration header (body excluded, whitespace normalized). */
+  declarationHash?: string;
 }
-export interface ParsedImport extends SourceRange { source: string; bindings: string[]; dynamic: boolean; typeOnly: boolean; }
+export interface ParsedImport extends SourceRange { source: string; bindings: string[]; dynamic: boolean; typeOnly: boolean; staticImport?: boolean; reExport?: boolean; }
 export interface ParsedReference extends SourceRange { name: string; kind: "CALLS" | "EXTENDS" | "IMPLEMENTS"; ownerQualifiedName?: string; receiver?: string; }
 export interface ParserDiagnostic extends SourceRange { code: "SYNTAX_ERROR" | "MISSING_SYNTAX" | "NODE_LIMIT"; }
 export interface ParsedSourceFile {
@@ -31,11 +37,13 @@ export function parseSourceFile(source: string, path: string, snapshotSha: strin
   const declarations: ParsedDeclaration[] = [], imports: ParsedImport[] = [], references: ParsedReference[] = [], diagnostics: ParserDiagnostic[] = [];
   const packageNode = findFirst(tree.rootNode, new Set(["package_declaration"]));
   const packageName = packageNode ? (packageNode.namedChildren.find((child) => child.type !== "annotation")?.text ?? "").replace(/^package\s+|;$/g, "").trim() : undefined;
-  let nodeCount = 0, hitNodeLimit = false;
-  const visit = (node: SyntaxNode, parentNames: string[], exported: boolean): void => {
-    if (hitNodeLimit) return;
+  let nodeCount = 0;
+  // Explicit stack: hostile input can nest tens of thousands of levels, which must not exhaust the JS call stack.
+  const stack: Array<{ node: SyntaxNode; parentNames: string[]; exported: boolean }> = [{ node: tree.rootNode, parentNames: [], exported: false }];
+  while (stack.length) {
+    const { node, parentNames, exported } = stack.pop()!;
     nodeCount++;
-    if (nodeCount > maxNodes) { hitNodeLimit = true; diagnostics.push({ code: "NODE_LIMIT", ...sourceRange(node) }); return; }
+    if (nodeCount > maxNodes) { diagnostics.push({ code: "NODE_LIMIT", ...sourceRange(node) }); break; }
     if (node.type === "ERROR") diagnostics.push({ code: "SYNTAX_ERROR", ...sourceRange(node) });
     else if (node.isMissing) diagnostics.push({ code: "MISSING_SYNTAX", ...sourceRange(node) });
     if (node.type === "package_declaration" && !declarations.some((item) => item.kind === "PACKAGE")) {
@@ -48,28 +56,34 @@ export function parseSourceFile(source: string, path: string, snapshotSha: strin
       const sourceNode = node.childForFieldName("source") ?? node.childForFieldName("arguments")?.namedChildren.find((child) => child.type === "string" || child.type === "string_literal") ?? node.namedChildren.find((child) => ["string", "string_literal", "scoped_identifier", "identifier"].includes(child.type));
       const raw = sourceNode?.text ?? "";
       const importSource = unquote(raw.replace(/^import\s+static\s+/, "").replace(/^import\s+/, "").replace(/;$/, "").trim());
-      imports.push({ source: importSource, bindings: importBindings(node, sourceNode ?? undefined, importSource, language), dynamic: !importSource || node.type === "import_call" || dynamicFunction?.type === "import", typeOnly: /\bimport\s+type\b/.test(node.text), ...sourceRange(node) });
+      imports.push({ source: importSource, bindings: importBindings(node, sourceNode ?? undefined, importSource, language), dynamic: !importSource || node.type === "import_call" || dynamicFunction?.type === "import", typeOnly: /\bimport\s+type\b/.test(node.text), ...(language === "java" && /^\s*import\s+static\b/.test(node.text) ? { staticImport: true } : {}), ...(isReExport ? { reExport: true } : {}), ...sourceRange(node) });
     }
     for (const reference of referencesFor(node, packageName, parentNames)) references.push({ ...reference, ...sourceRange(node) });
     const declKind = DECLARATION_TYPES[node.type];
     let childScope = parentNames;
     if (declKind) {
-      const nameNode = node.childForFieldName("name") ?? firstNameNode(node);
-      if (nameNode && !isAnonymousVariable(node, declKind)) {
+      const nameNode = declKind === "FIELD" ? fieldNameNode(node) ?? node.childForFieldName("name") : node.childForFieldName("name") ?? firstNameNode(node);
+      if (nameNode) {
         const name = nameNode.text;
         const signatureNode = node.childForFieldName("parameters") ?? node.namedChildren.find((child) => child.type === "formal_parameters" || child.type === "parameters");
         const signature = normalizeSignature(signatureNode?.text ?? "");
         const qualifiedName = [...(packageName ? [packageName] : []), ...parentNames, name].join(".");
         const modifiers = node.namedChildren.find((child) => child.type === "modifiers");
         const annotations = modifiers ? descendantNodes(modifiers).filter((child) => ["annotation", "marker_annotation", "decorator"].includes(child.type)).map((child) => child.text.slice(0, 120)) : node.namedChildren.filter((child) => ["annotation", "decorator"].includes(child.type)).map((child) => child.text.slice(0, 120));
-        declarations.push({ id: `${language}:${path}#${declKind}:${qualifiedName}${signature ? `(${signature})` : ""}`, kind: declKind, name, qualifiedName, signature, visibility: readVisibility(node.text), exported: exported || hasExportModifier(node), annotations, ...sourceRange(node) });
+        const typeNode = node.childForFieldName("type") ?? node.childForFieldName("return_type");
+        const declaredType = typeNode?.text.replace(/\s+/g, " ").trim().slice(0, 200);
+        const bodyNode = node.childForFieldName("body");
+        const bodyHash = bodyNode && ["METHOD", "FUNCTION", "CONSTRUCTOR"].includes(declKind) ? hashText(normalizeWhitespaceOutsideStrings(source.slice(bodyNode.startIndex, bodyNode.endIndex))) : undefined;
+        const headerSource = bodyNode ? `${source.slice(node.startIndex, bodyNode.startIndex)}${source.slice(bodyNode.endIndex, node.endIndex)}` : node.text;
+        const declarationHash = hashText(normalizeWhitespaceOutsideStrings(headerSource));
+        declarations.push({ id: `${language}:${path}#${declKind}:${qualifiedName}${signature ? `(${signature})` : ""}`, kind: declKind, name, qualifiedName, signature, visibility: readVisibility(node.text), exported: exported || hasExportModifier(node), annotations, ...(declaredType ? { declaredType } : {}), ...(bodyHash ? { bodyHash } : {}), declarationHash, ...sourceRange(node) });
         if (["CLASS", "INTERFACE", "ENUM", "RECORD", "FUNCTION"].includes(declKind)) childScope = [...parentNames, name];
       }
     }
     const isExported = exported || node.type === "export_statement" || hasExportModifier(node);
-    for (const child of node.namedChildren) visit(child, childScope, isExported);
-  };
-  try { visit(tree.rootNode, [], false); }
+    for (let index = node.namedChildren.length - 1; index >= 0; index--) stack.push({ node: node.namedChildren[index]!, parentNames: childScope, exported: isExported });
+  }
+  try { /* traversal completed above */ }
   finally { tree.delete(); parser.delete(); }
   return { path: normalizePath(path), snapshotSha, language, ...(packageName ? { packageName } : {}), declarations: uniqueById(declarations), imports: uniqueByKey(imports, (item) => `${item.source}:${item.startLine}:${item.startColumn}`), references: uniqueByKey(references, (item) => `${item.kind}:${item.name}:${item.startLine}:${item.startColumn}`), diagnostics, nodeCount };
 }
@@ -81,6 +95,15 @@ export function treeSitterRuntimeVersion(): string { return TREE_SITTER_RUNTIME_
 function isImportNode(type: string): boolean { return type === "import_declaration" || type === "import_statement" || type === "import_call"; }
 function importBindings(node: SyntaxNode, sourceNode: SyntaxNode | undefined, source: string, language: SourceLanguage): string[] {
   if (language === "java") return source.endsWith(".*") ? [] : [source.split(".").at(-1) ?? source];
+  if (node.type === "export_statement") {
+    // `export { a, b as c } from "./x"` names re-exported bindings; `export * from "./x"` carries no names.
+    const clause = node.namedChildren.find((child) => child.type === "export_clause");
+    if (!clause) return [];
+    return [...new Set(clause.namedChildren
+      .filter((item) => item.type === "export_specifier")
+      .map((item) => (item.childForFieldName("alias") ?? item.childForFieldName("name"))?.text)
+      .filter((name): name is string => Boolean(name)))].sort();
+  }
   const clause = node.namedChildren.find((child) => child.type === "import_clause");
   if (!clause) return [];
   const bindings: string[] = [];
@@ -116,15 +139,62 @@ function referencesFor(node: SyntaxNode, packageName: string | undefined, parent
   }
   return [];
 }
-function findFirst(node: SyntaxNode, types: ReadonlySet<string>): SyntaxNode | undefined { if (types.has(node.type)) return node; for (const child of node.namedChildren) { const found = findFirst(child, types); if (found) return found; } return undefined; }
-function descendantNodes(node: SyntaxNode): SyntaxNode[] { return node.namedChildren.flatMap((child) => [child, ...descendantNodes(child)]); }
+function findFirst(node: SyntaxNode, types: ReadonlySet<string>): SyntaxNode | undefined {
+  const stack: SyntaxNode[] = [node];
+  while (stack.length) {
+    const current = stack.pop()!;
+    if (types.has(current.type)) return current;
+    for (let index = current.namedChildren.length - 1; index >= 0; index--) stack.push(current.namedChildren[index]!);
+  }
+  return undefined;
+}
+function descendantNodes(node: SyntaxNode): SyntaxNode[] {
+  const result: SyntaxNode[] = [];
+  const stack = [...node.namedChildren].reverse();
+  while (stack.length) {
+    const current = stack.pop()!;
+    result.push(current);
+    for (let index = current.namedChildren.length - 1; index >= 0; index--) stack.push(current.namedChildren[index]!);
+  }
+  return result;
+}
 function firstNameNode(node: SyntaxNode): SyntaxNode | undefined { return node.namedChildren.find((child) => ["identifier", "type_identifier", "property_identifier", "field_identifier"].includes(child.type)); }
+function fieldNameNode(node: SyntaxNode): SyntaxNode | undefined {
+  for (const child of node.namedChildren) {
+    if (child.type === "variable_declarator") return child.childForFieldName("name") ?? firstNameNode(child);
+  }
+  return undefined;
+}
 function sourceRange(node: SyntaxNode): SourceRange { return { startLine: node.startPosition.row + 1, startColumn: node.startPosition.column + 1, endLine: node.endPosition.row + 1, endColumn: node.endPosition.column + 1 }; }
 function unquote(value: string): string { return value.replace(/^['"`]/, "").replace(/['"`]$/, ""); }
 function normalizeSignature(value: string): string { return value.replace(/\s+/g, " ").trim().slice(0, 400); }
 function readVisibility(text: string): ParsedDeclaration["visibility"] { return /\bpublic\b/.test(text) ? "public" : /\bprotected\b/.test(text) ? "protected" : /\bprivate\b/.test(text) ? "private" : /\b(?:class|interface|enum|record|fun|function|const|let|var)\b/.test(text) ? "unknown" : "package"; }
 function hasExportModifier(node: SyntaxNode): boolean { return node.type.startsWith("export") || node.namedChildren.some((child) => child.type === "export" || child.text === "export"); }
-function isAnonymousVariable(node: SyntaxNode, kind: ParsedDeclarationKind): boolean { return kind === "FIELD" && !node.childForFieldName("name") && !firstNameNode(node); }
 function normalizePath(path: string): string { return path.replaceAll("\\", "/").replace(/^\.\//, ""); }
+/** Collapses formatting whitespace outside string literals so line shifts are not semantic body changes. */
+function normalizeWhitespaceOutsideStrings(value: string): string {
+  let output = "", quote: string | undefined;
+  for (let index = 0; index < value.length; index++) {
+    const char = value[index]!;
+    if (quote) {
+      output += char;
+      if (char === "\\") { index++; if (index < value.length) output += value[index]!; continue; }
+      if (char === quote) quote = undefined;
+      continue;
+    }
+    if (char === '"' || char === "'" || char === "`") { quote = char; output += char; continue; }
+    if (/\s/.test(char)) { if (!output.endsWith(" ")) output += " "; continue; }
+    output += char;
+  }
+  return output.trim();
+}
+function hashText(value: string): string {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < value.length; index++) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, "0");
+}
 function uniqueById<T extends { id: string }>(items: T[]): T[] { return [...new Map(items.map((item) => [item.id, item])).values()].sort((a, b) => a.id.localeCompare(b.id)); }
 function uniqueByKey<T>(items: T[], key: (item: T) => string): T[] { return [...new Map(items.map((item) => [key(item), item])).values()]; }

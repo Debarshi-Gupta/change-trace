@@ -4022,8 +4022,8 @@ var require_util2 = __commonJS({
     function createDeferredPromise() {
       let res;
       let rej;
-      const promise = new Promise((resolve2, reject) => {
-        res = resolve2;
+      const promise = new Promise((resolve4, reject) => {
+        res = resolve4;
         rej = reject;
       });
       return { promise, resolve: res, reject: rej };
@@ -5527,8 +5527,8 @@ Content-Type: ${value.type || "application/octet-stream"}\r
                 });
               }
             });
-            const busboyResolve = new Promise((resolve2, reject) => {
-              busboy.on("finish", resolve2);
+            const busboyResolve = new Promise((resolve4, reject) => {
+              busboy.on("finish", resolve4);
               busboy.on("error", (err3) => reject(new TypeError(err3)));
             });
             if (this.body !== null) for await (const chunk of consumeBody(this[kState].body)) busboy.write(chunk);
@@ -6062,9 +6062,9 @@ var require_dispatcher_base = __commonJS({
       }
       close(callback) {
         if (callback === void 0) {
-          return new Promise((resolve2, reject) => {
+          return new Promise((resolve4, reject) => {
             this.close((err3, data) => {
-              return err3 ? reject(err3) : resolve2(data);
+              return err3 ? reject(err3) : resolve4(data);
             });
           });
         }
@@ -6102,12 +6102,12 @@ var require_dispatcher_base = __commonJS({
           err3 = null;
         }
         if (callback === void 0) {
-          return new Promise((resolve2, reject) => {
+          return new Promise((resolve4, reject) => {
             this.destroy(err3, (err4, data) => {
               return err4 ? (
                 /* istanbul ignore next: should never error */
                 reject(err4)
-              ) : resolve2(data);
+              ) : resolve4(data);
             });
           });
         }
@@ -7167,16 +7167,16 @@ var require_client = __commonJS({
         return this[kNeedDrain] < 2;
       }
       async [kClose]() {
-        return new Promise((resolve2) => {
+        return new Promise((resolve4) => {
           if (!this[kSize]) {
-            resolve2(null);
+            resolve4(null);
           } else {
-            this[kClosedResolve] = resolve2;
+            this[kClosedResolve] = resolve4;
           }
         });
       }
       async [kDestroy](err3) {
-        return new Promise((resolve2) => {
+        return new Promise((resolve4) => {
           const requests = this[kQueue].splice(this[kPendingIdx]);
           for (let i2 = 0; i2 < requests.length; i2++) {
             const request = requests[i2];
@@ -7187,7 +7187,7 @@ var require_client = __commonJS({
               this[kClosedResolve]();
               this[kClosedResolve] = null;
             }
-            resolve2();
+            resolve4();
           };
           if (this[kHTTP2Session] != null) {
             util2.destroy(this[kHTTP2Session], err3);
@@ -7767,7 +7767,7 @@ var require_client = __commonJS({
         });
       }
       try {
-        const socket = await new Promise((resolve2, reject) => {
+        const socket = await new Promise((resolve4, reject) => {
           client[kConnector]({
             host,
             hostname,
@@ -7779,7 +7779,7 @@ var require_client = __commonJS({
             if (err3) {
               reject(err3);
             } else {
-              resolve2(socket2);
+              resolve4(socket2);
             }
           });
         });
@@ -8403,12 +8403,12 @@ upgrade: ${upgrade}\r
           cb();
         }
       }
-      const waitForDrain = () => new Promise((resolve2, reject) => {
+      const waitForDrain = () => new Promise((resolve4, reject) => {
         assert(callback === null);
         if (socket[kError]) {
           reject(socket[kError]);
         } else {
-          callback = resolve2;
+          callback = resolve4;
         }
       });
       if (client[kHTTPConnVersion] === "h2") {
@@ -8753,8 +8753,8 @@ var require_pool_base = __commonJS({
         if (this[kQueue].isEmpty()) {
           return Promise.all(this[kClients].map((c) => c.close()));
         } else {
-          return new Promise((resolve2) => {
-            this[kClosedResolve] = resolve2;
+          return new Promise((resolve4) => {
+            this[kClosedResolve] = resolve4;
           });
         }
       }
@@ -9332,7 +9332,7 @@ var require_readable = __commonJS({
         if (this.closed) {
           return Promise.resolve(null);
         }
-        return new Promise((resolve2, reject) => {
+        return new Promise((resolve4, reject) => {
           const signalListenerCleanup = signal ? util2.addAbortListener(signal, () => {
             this.destroy();
           }) : noop;
@@ -9341,7 +9341,7 @@ var require_readable = __commonJS({
             if (signal && signal.aborted) {
               reject(signal.reason || Object.assign(new Error("The operation was aborted"), { name: "AbortError" }));
             } else {
-              resolve2(null);
+              resolve4(null);
             }
           }).on("error", noop).on("data", function(chunk) {
             limit -= chunk.length;
@@ -9363,11 +9363,11 @@ var require_readable = __commonJS({
         throw new TypeError("unusable");
       }
       assert(!stream[kConsume]);
-      return new Promise((resolve2, reject) => {
+      return new Promise((resolve4, reject) => {
         stream[kConsume] = {
           type,
           stream,
-          resolve: resolve2,
+          resolve: resolve4,
           reject,
           length: 0,
           body: []
@@ -9402,12 +9402,12 @@ var require_readable = __commonJS({
       }
     }
     function consumeEnd(consume2) {
-      const { type, body: body2, resolve: resolve2, stream, length } = consume2;
+      const { type, body: body2, resolve: resolve4, stream, length } = consume2;
       try {
         if (type === "text") {
-          resolve2(toUSVString(Buffer.concat(body2)));
+          resolve4(toUSVString(Buffer.concat(body2)));
         } else if (type === "json") {
-          resolve2(JSON.parse(Buffer.concat(body2)));
+          resolve4(JSON.parse(Buffer.concat(body2)));
         } else if (type === "arrayBuffer") {
           const dst = new Uint8Array(length);
           let pos = 0;
@@ -9415,12 +9415,12 @@ var require_readable = __commonJS({
             dst.set(buf, pos);
             pos += buf.byteLength;
           }
-          resolve2(dst.buffer);
+          resolve4(dst.buffer);
         } else if (type === "blob") {
           if (!Blob2) {
             Blob2 = require("buffer").Blob;
           }
-          resolve2(new Blob2(body2, { type: stream[kContentType] }));
+          resolve4(new Blob2(body2, { type: stream[kContentType] }));
         }
         consumeFinish(consume2);
       } catch (err3) {
@@ -9675,9 +9675,9 @@ var require_api_request = __commonJS({
     };
     function request(opts, callback) {
       if (callback === void 0) {
-        return new Promise((resolve2, reject) => {
+        return new Promise((resolve4, reject) => {
           request.call(this, opts, (err3, data) => {
-            return err3 ? reject(err3) : resolve2(data);
+            return err3 ? reject(err3) : resolve4(data);
           });
         });
       }
@@ -9850,9 +9850,9 @@ var require_api_stream = __commonJS({
     };
     function stream(opts, factory, callback) {
       if (callback === void 0) {
-        return new Promise((resolve2, reject) => {
+        return new Promise((resolve4, reject) => {
           stream.call(this, opts, factory, (err3, data) => {
-            return err3 ? reject(err3) : resolve2(data);
+            return err3 ? reject(err3) : resolve4(data);
           });
         });
       }
@@ -10133,9 +10133,9 @@ var require_api_upgrade = __commonJS({
     };
     function upgrade(opts, callback) {
       if (callback === void 0) {
-        return new Promise((resolve2, reject) => {
+        return new Promise((resolve4, reject) => {
           upgrade.call(this, opts, (err3, data) => {
-            return err3 ? reject(err3) : resolve2(data);
+            return err3 ? reject(err3) : resolve4(data);
           });
         });
       }
@@ -10224,9 +10224,9 @@ var require_api_connect = __commonJS({
     };
     function connect(opts, callback) {
       if (callback === void 0) {
-        return new Promise((resolve2, reject) => {
+        return new Promise((resolve4, reject) => {
           connect.call(this, opts, (err3, data) => {
-            return err3 ? reject(err3) : resolve2(data);
+            return err3 ? reject(err3) : resolve4(data);
           });
         });
       }
@@ -13848,7 +13848,7 @@ var require_fetch = __commonJS({
       async function dispatch({ body: body2 }) {
         const url = requestCurrentURL(request);
         const agent = fetchParams.controller.dispatcher;
-        return new Promise((resolve2, reject) => agent.dispatch(
+        return new Promise((resolve4, reject) => agent.dispatch(
           {
             path: url.pathname + url.search,
             origin: url.origin,
@@ -13924,7 +13924,7 @@ var require_fetch = __commonJS({
                   }
                 }
               }
-              resolve2({
+              resolve4({
                 status,
                 statusText,
                 headersList: headers[kHeadersList],
@@ -13967,7 +13967,7 @@ var require_fetch = __commonJS({
                 const val = headersList[n + 1].toString("latin1");
                 headers[kHeadersList].append(key, val);
               }
-              resolve2({
+              resolve4({
                 status,
                 statusText: STATUS_CODES[status],
                 headersList: headers[kHeadersList],
@@ -17321,11 +17321,11 @@ var require_lib = __commonJS({
     };
     var __awaiter = exports2 && exports2.__awaiter || function(thisArg, _arguments, P, generator) {
       function adopt(value) {
-        return value instanceof P ? value : new P(function(resolve2) {
-          resolve2(value);
+        return value instanceof P ? value : new P(function(resolve4) {
+          resolve4(value);
         });
       }
-      return new (P || (P = Promise))(function(resolve2, reject) {
+      return new (P || (P = Promise))(function(resolve4, reject) {
         function fulfilled(value) {
           try {
             step(generator.next(value));
@@ -17341,7 +17341,7 @@ var require_lib = __commonJS({
           }
         }
         function step(result) {
-          result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
+          result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
       });
@@ -17427,26 +17427,26 @@ var require_lib = __commonJS({
       }
       readBody() {
         return __awaiter(this, void 0, void 0, function* () {
-          return new Promise((resolve2) => __awaiter(this, void 0, void 0, function* () {
+          return new Promise((resolve4) => __awaiter(this, void 0, void 0, function* () {
             let output = Buffer.alloc(0);
             this.message.on("data", (chunk) => {
               output = Buffer.concat([output, chunk]);
             });
             this.message.on("end", () => {
-              resolve2(output.toString());
+              resolve4(output.toString());
             });
           }));
         });
       }
       readBodyBuffer() {
         return __awaiter(this, void 0, void 0, function* () {
-          return new Promise((resolve2) => __awaiter(this, void 0, void 0, function* () {
+          return new Promise((resolve4) => __awaiter(this, void 0, void 0, function* () {
             const chunks = [];
             this.message.on("data", (chunk) => {
               chunks.push(chunk);
             });
             this.message.on("end", () => {
-              resolve2(Buffer.concat(chunks));
+              resolve4(Buffer.concat(chunks));
             });
           }));
         });
@@ -17655,14 +17655,14 @@ var require_lib = __commonJS({
        */
       requestRaw(info3, data) {
         return __awaiter(this, void 0, void 0, function* () {
-          return new Promise((resolve2, reject) => {
+          return new Promise((resolve4, reject) => {
             function callbackForResult(err3, res) {
               if (err3) {
                 reject(err3);
               } else if (!res) {
                 reject(new Error("Unknown error"));
               } else {
-                resolve2(res);
+                resolve4(res);
               }
             }
             this.requestRawWithCallback(info3, data, callbackForResult);
@@ -17844,12 +17844,12 @@ var require_lib = __commonJS({
         return __awaiter(this, void 0, void 0, function* () {
           retryNumber = Math.min(ExponentialBackoffCeiling, retryNumber);
           const ms = ExponentialBackoffTimeSlice * Math.pow(2, retryNumber);
-          return new Promise((resolve2) => setTimeout(() => resolve2(), ms));
+          return new Promise((resolve4) => setTimeout(() => resolve4(), ms));
         });
       }
       _processResponse(res, options) {
         return __awaiter(this, void 0, void 0, function* () {
-          return new Promise((resolve2, reject) => __awaiter(this, void 0, void 0, function* () {
+          return new Promise((resolve4, reject) => __awaiter(this, void 0, void 0, function* () {
             const statusCode = res.message.statusCode || 0;
             const response = {
               statusCode,
@@ -17857,7 +17857,7 @@ var require_lib = __commonJS({
               headers: {}
             };
             if (statusCode === HttpCodes.NotFound) {
-              resolve2(response);
+              resolve4(response);
             }
             function dateTimeDeserializer(key, value) {
               if (typeof value === "string") {
@@ -17896,7 +17896,7 @@ var require_lib = __commonJS({
               err3.result = response.result;
               reject(err3);
             } else {
-              resolve2(response);
+              resolve4(response);
             }
           }));
         });
@@ -17913,11 +17913,11 @@ var require_auth = __commonJS({
     "use strict";
     var __awaiter = exports2 && exports2.__awaiter || function(thisArg, _arguments, P, generator) {
       function adopt(value) {
-        return value instanceof P ? value : new P(function(resolve2) {
-          resolve2(value);
+        return value instanceof P ? value : new P(function(resolve4) {
+          resolve4(value);
         });
       }
-      return new (P || (P = Promise))(function(resolve2, reject) {
+      return new (P || (P = Promise))(function(resolve4, reject) {
         function fulfilled(value) {
           try {
             step(generator.next(value));
@@ -17933,7 +17933,7 @@ var require_auth = __commonJS({
           }
         }
         function step(result) {
-          result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
+          result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
       });
@@ -18017,11 +18017,11 @@ var require_oidc_utils = __commonJS({
     "use strict";
     var __awaiter = exports2 && exports2.__awaiter || function(thisArg, _arguments, P, generator) {
       function adopt(value) {
-        return value instanceof P ? value : new P(function(resolve2) {
-          resolve2(value);
+        return value instanceof P ? value : new P(function(resolve4) {
+          resolve4(value);
         });
       }
-      return new (P || (P = Promise))(function(resolve2, reject) {
+      return new (P || (P = Promise))(function(resolve4, reject) {
         function fulfilled(value) {
           try {
             step(generator.next(value));
@@ -18037,7 +18037,7 @@ var require_oidc_utils = __commonJS({
           }
         }
         function step(result) {
-          result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
+          result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
       });
@@ -18115,11 +18115,11 @@ var require_summary = __commonJS({
     "use strict";
     var __awaiter = exports2 && exports2.__awaiter || function(thisArg, _arguments, P, generator) {
       function adopt(value) {
-        return value instanceof P ? value : new P(function(resolve2) {
-          resolve2(value);
+        return value instanceof P ? value : new P(function(resolve4) {
+          resolve4(value);
         });
       }
-      return new (P || (P = Promise))(function(resolve2, reject) {
+      return new (P || (P = Promise))(function(resolve4, reject) {
         function fulfilled(value) {
           try {
             step(generator.next(value));
@@ -18135,7 +18135,7 @@ var require_summary = __commonJS({
           }
         }
         function step(result) {
-          result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
+          result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
       });
@@ -18144,7 +18144,7 @@ var require_summary = __commonJS({
     exports2.summary = exports2.markdownSummary = exports2.SUMMARY_DOCS_URL = exports2.SUMMARY_ENV_VAR = void 0;
     var os_1 = require("os");
     var fs_1 = require("fs");
-    var { access, appendFile: appendFile2, writeFile: writeFile2 } = fs_1.promises;
+    var { access, appendFile: appendFile2, writeFile } = fs_1.promises;
     exports2.SUMMARY_ENV_VAR = "GITHUB_STEP_SUMMARY";
     exports2.SUMMARY_DOCS_URL = "https://docs.github.com/actions/using-workflows/workflow-commands-for-github-actions#adding-a-job-summary";
     var Summary = class {
@@ -18202,7 +18202,7 @@ var require_summary = __commonJS({
         return __awaiter(this, void 0, void 0, function* () {
           const overwrite = !!(options === null || options === void 0 ? void 0 : options.overwrite);
           const filePath = yield this.filePath();
-          const writeFunc = overwrite ? writeFile2 : appendFile2;
+          const writeFunc = overwrite ? writeFile : appendFile2;
           yield writeFunc(filePath, this._buffer, { encoding: "utf8" });
           return this.emptyBuffer();
         });
@@ -18481,11 +18481,11 @@ var require_io_util = __commonJS({
     };
     var __awaiter = exports2 && exports2.__awaiter || function(thisArg, _arguments, P, generator) {
       function adopt(value) {
-        return value instanceof P ? value : new P(function(resolve2) {
-          resolve2(value);
+        return value instanceof P ? value : new P(function(resolve4) {
+          resolve4(value);
         });
       }
-      return new (P || (P = Promise))(function(resolve2, reject) {
+      return new (P || (P = Promise))(function(resolve4, reject) {
         function fulfilled(value) {
           try {
             step(generator.next(value));
@@ -18501,7 +18501,7 @@ var require_io_util = __commonJS({
           }
         }
         function step(result) {
-          result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
+          result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
       });
@@ -18654,11 +18654,11 @@ var require_io = __commonJS({
     };
     var __awaiter = exports2 && exports2.__awaiter || function(thisArg, _arguments, P, generator) {
       function adopt(value) {
-        return value instanceof P ? value : new P(function(resolve2) {
-          resolve2(value);
+        return value instanceof P ? value : new P(function(resolve4) {
+          resolve4(value);
         });
       }
-      return new (P || (P = Promise))(function(resolve2, reject) {
+      return new (P || (P = Promise))(function(resolve4, reject) {
         function fulfilled(value) {
           try {
             step(generator.next(value));
@@ -18674,7 +18674,7 @@ var require_io = __commonJS({
           }
         }
         function step(result) {
-          result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
+          result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
       });
@@ -18775,9 +18775,9 @@ var require_io = __commonJS({
           }
           return result;
         }
-        const matches = yield findInPath(tool);
-        if (matches && matches.length > 0) {
-          return matches[0];
+        const matches2 = yield findInPath(tool);
+        if (matches2 && matches2.length > 0) {
+          return matches2[0];
         }
         return "";
       });
@@ -18814,14 +18814,14 @@ var require_io = __commonJS({
             }
           }
         }
-        const matches = [];
+        const matches2 = [];
         for (const directory of directories) {
           const filePath = yield ioUtil.tryGetExecutablePath(path.join(directory, tool), extensions);
           if (filePath) {
-            matches.push(filePath);
+            matches2.push(filePath);
           }
         }
-        return matches;
+        return matches2;
       });
     }
     exports2.findInPath = findInPath;
@@ -18902,11 +18902,11 @@ var require_toolrunner = __commonJS({
     };
     var __awaiter = exports2 && exports2.__awaiter || function(thisArg, _arguments, P, generator) {
       function adopt(value) {
-        return value instanceof P ? value : new P(function(resolve2) {
-          resolve2(value);
+        return value instanceof P ? value : new P(function(resolve4) {
+          resolve4(value);
         });
       }
-      return new (P || (P = Promise))(function(resolve2, reject) {
+      return new (P || (P = Promise))(function(resolve4, reject) {
         function fulfilled(value) {
           try {
             step(generator.next(value));
@@ -18922,7 +18922,7 @@ var require_toolrunner = __commonJS({
           }
         }
         function step(result) {
-          result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
+          result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
       });
@@ -19150,7 +19150,7 @@ var require_toolrunner = __commonJS({
             this.toolPath = path.resolve(process.cwd(), this.options.cwd || process.cwd(), this.toolPath);
           }
           this.toolPath = yield io.which(this.toolPath, true);
-          return new Promise((resolve2, reject) => __awaiter(this, void 0, void 0, function* () {
+          return new Promise((resolve4, reject) => __awaiter(this, void 0, void 0, function* () {
             this._debug(`exec tool: ${this.toolPath}`);
             this._debug("arguments:");
             for (const arg of this.args) {
@@ -19233,7 +19233,7 @@ var require_toolrunner = __commonJS({
               if (error) {
                 reject(error);
               } else {
-                resolve2(exitCode);
+                resolve4(exitCode);
               }
             });
             if (this.options.input) {
@@ -19386,11 +19386,11 @@ var require_exec = __commonJS({
     };
     var __awaiter = exports2 && exports2.__awaiter || function(thisArg, _arguments, P, generator) {
       function adopt(value) {
-        return value instanceof P ? value : new P(function(resolve2) {
-          resolve2(value);
+        return value instanceof P ? value : new P(function(resolve4) {
+          resolve4(value);
         });
       }
-      return new (P || (P = Promise))(function(resolve2, reject) {
+      return new (P || (P = Promise))(function(resolve4, reject) {
         function fulfilled(value) {
           try {
             step(generator.next(value));
@@ -19406,7 +19406,7 @@ var require_exec = __commonJS({
           }
         }
         function step(result) {
-          result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
+          result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
       });
@@ -19497,11 +19497,11 @@ var require_platform = __commonJS({
     };
     var __awaiter = exports2 && exports2.__awaiter || function(thisArg, _arguments, P, generator) {
       function adopt(value) {
-        return value instanceof P ? value : new P(function(resolve2) {
-          resolve2(value);
+        return value instanceof P ? value : new P(function(resolve4) {
+          resolve4(value);
         });
       }
-      return new (P || (P = Promise))(function(resolve2, reject) {
+      return new (P || (P = Promise))(function(resolve4, reject) {
         function fulfilled(value) {
           try {
             step(generator.next(value));
@@ -19517,7 +19517,7 @@ var require_platform = __commonJS({
           }
         }
         function step(result) {
-          result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
+          result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
       });
@@ -19616,11 +19616,11 @@ var require_core = __commonJS({
     };
     var __awaiter = exports2 && exports2.__awaiter || function(thisArg, _arguments, P, generator) {
       function adopt(value) {
-        return value instanceof P ? value : new P(function(resolve2) {
-          resolve2(value);
+        return value instanceof P ? value : new P(function(resolve4) {
+          resolve4(value);
         });
       }
-      return new (P || (P = Promise))(function(resolve2, reject) {
+      return new (P || (P = Promise))(function(resolve4, reject) {
         function fulfilled(value) {
           try {
             step(generator.next(value));
@@ -19636,7 +19636,7 @@ var require_core = __commonJS({
           }
         }
         function step(result) {
-          result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
+          result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
       });
@@ -19739,10 +19739,10 @@ Support boolean input list: \`true | True | TRUE | false | False | FALSE\``);
       (0, command_1.issueCommand)("error", (0, utils_1.toCommandProperties)(properties), message instanceof Error ? message.toString() : message);
     }
     exports2.error = error;
-    function warning(message, properties = {}) {
+    function warning2(message, properties = {}) {
       (0, command_1.issueCommand)("warning", (0, utils_1.toCommandProperties)(properties), message instanceof Error ? message.toString() : message);
     }
-    exports2.warning = warning;
+    exports2.warning = warning2;
     function notice(message, properties = {}) {
       (0, command_1.issueCommand)("notice", (0, utils_1.toCommandProperties)(properties), message instanceof Error ? message.toString() : message);
     }
@@ -21452,12 +21452,12 @@ var require_log = __commonJS({
       if (logLevel === "debug")
         console.log(...messages);
     }
-    function warn(logLevel, warning) {
+    function warn(logLevel, warning2) {
       if (logLevel === "debug" || logLevel === "warn") {
         if (typeof node_process.emitWarning === "function")
-          node_process.emitWarning(warning);
+          node_process.emitWarning(warning2);
         else
-          console.warn(warning);
+          console.warn(warning2);
       }
     }
     exports2.debug = debug;
@@ -24910,9 +24910,9 @@ var require_composer = __commonJS({
         this.prelude = [];
         this.errors = [];
         this.warnings = [];
-        this.onError = (source, code, message, warning) => {
+        this.onError = (source, code, message, warning2) => {
           const pos = getErrorPos(source);
-          if (warning)
+          if (warning2)
             this.warnings.push(new errors.YAMLWarning(pos, code, message));
           else
             this.errors.push(new errors.YAMLParseError(pos, code, message));
@@ -24983,10 +24983,10 @@ ${cb}` : comment;
           console.dir(token, { depth: null });
         switch (token.type) {
           case "directive":
-            this.directives.add(token.source, (offset, message, warning) => {
+            this.directives.add(token.source, (offset, message, warning2) => {
               const pos = getErrorPos(token);
               pos[0] += offset;
-              this.onError(pos, "BAD_DIRECTIVE", message, warning);
+              this.onError(pos, "BAD_DIRECTIVE", message, warning2);
             });
             this.prelude.push(token.source);
             this.atDirectives = true;
@@ -26982,7 +26982,7 @@ var require_public_api = __commonJS({
         return docs;
       return Object.assign([], { empty: true }, composer$1.streamInfo());
     }
-    function parseDocument3(source, options = {}) {
+    function parseDocument4(source, options = {}) {
       const { lineCounter: lineCounter2, prettyErrors } = parseOptions(options);
       const parser$1 = new parser.Parser(lineCounter2?.addNewLine);
       const composer$1 = new composer.Composer(options);
@@ -27008,10 +27008,10 @@ var require_public_api = __commonJS({
       } else if (options === void 0 && reviver && typeof reviver === "object") {
         options = reviver;
       }
-      const doc = parseDocument3(src, options);
+      const doc = parseDocument4(src, options);
       if (!doc)
         return null;
-      doc.warnings.forEach((warning) => log.warn(doc.options.logLevel, warning));
+      doc.warnings.forEach((warning2) => log.warn(doc.options.logLevel, warning2));
       if (doc.errors.length > 0) {
         if (doc.options.logLevel !== "silent")
           throw doc.errors[0];
@@ -27044,7 +27044,7 @@ var require_public_api = __commonJS({
     }
     exports2.parse = parse;
     exports2.parseAllDocuments = parseAllDocuments;
-    exports2.parseDocument = parseDocument3;
+    exports2.parseDocument = parseDocument4;
     exports2.stringify = stringify;
   }
 });
@@ -27102,8 +27102,9 @@ var require_dist = __commonJS({
 });
 
 // src/index.ts
-var core = __toESM(require_core(), 1);
-var import_promises = require("node:fs/promises");
+var core = __toESM(require_core());
+var import_promises2 = require("node:fs/promises");
+var import_node_path3 = require("node:path");
 
 // ../node_modules/.pnpm/zod@3.25.67/node_modules/zod/dist/esm/v3/external.js
 var external_exports = {};
@@ -31141,6 +31142,66 @@ var coerce = {
 };
 var NEVER = INVALID;
 
+// ../packages/contracts/src/errors.ts
+var ERROR_TAXONOMY = {
+  INVALID_INPUT: { retryable: false, guidance: "Correct the command or form input and run the analysis again." },
+  INVALID_REPOSITORY_URL: { retryable: false, guidance: "Use a clean HTTPS github.com repository or pull request URL." },
+  INVALID_PR_NUMBER: { retryable: false, guidance: "Enter a positive whole-number pull request number." },
+  INVALID_LIMIT: { retryable: false, guidance: "Use a limit inside the documented range." },
+  INVALID_REVISION: { retryable: false, guidance: "Use an existing commit revision from the analyzed repository." },
+  GIT_COMMAND_FAILED: { retryable: false, guidance: "Check the local repository path and Git availability; ChangeTrace does not run repository commands." },
+  REPOSITORY_LIMIT: { retryable: false, guidance: "Reduce the requested scope or use the CLI with an explicit bounded limit." },
+  REPOSITORY_LIMIT_EXCEEDED: { retryable: false, guidance: "Use the CLI or repository Action for pull requests above the browser limit." },
+  ARCHIVE_TOO_LARGE: { retryable: false, guidance: "Analyze a smaller pull request or raise the bounded archive limit in an authorized deployment." },
+  ARCHIVE_INVALID: { retryable: false, guidance: "The snapshot could not be validated; no partial report was created." },
+  GITHUB_ARCHIVE_UNAVAILABLE: { retryable: true, guidance: "Retry after the archive proxy is reachable; no alternate commit is substituted." },
+  GITHUB_API_UNAVAILABLE: { retryable: true, guidance: "Retry after GitHub's API recovers." },
+  GITHUB_API_ERROR: { retryable: false, guidance: "Correct the request; repeating it unchanged will not help." },
+  GITHUB_RATE_LIMITED: { retryable: true, guidance: "Wait for the reset time or authenticate in an authorized deployment." },
+  REPOSITORY_NOT_FOUND_OR_PRIVATE: { retryable: false, guidance: "Use a public repository and pull request; private repositories are unsupported in public mode." },
+  HEAD_COMMIT_UNAVAILABLE: { retryable: false, guidance: "The immutable head snapshot is unavailable; no alternate commit is substituted." },
+  ARCHIVE_PROXY_UNCONFIGURED: { retryable: false, guidance: "Configure the archive Worker URL for this build or use the CLI/Action." },
+  OUTPUT_EXISTS: { retryable: false, guidance: "Choose a new output prefix or remove the existing report deliberately." },
+  CANCELLED: { retryable: true, guidance: "Run the analysis again when ready." },
+  ABORT_ERR: { retryable: true, guidance: "Run the analysis again when ready." },
+  REPORT_INVALID: { retryable: false, guidance: "The report did not match the supported schema; no result was displayed." },
+  WORKER_CRASHED: { retryable: true, guidance: "Retry the analysis; if it repeats, use the CLI or Action." },
+  ANALYSIS_FAILED: { retryable: true, guidance: "Retry the analysis; no partial report is retained." },
+  INTERNAL_ERROR: { retryable: false, guidance: "Record the correlation ID and report the failure without including repository source." }
+};
+var SECRET_PATTERNS = [
+  /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b/g,
+  /\bgithub_pat_[A-Za-z0-9_]{20,}\b/g,
+  /\bBearer\s+[A-Za-z0-9._~+/-]{12,}=*/gi,
+  /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g,
+  /\b(?:token|password|secret|api[_-]?key)\s*[:=]\s*[^\s,;]{6,}/gi
+];
+function sanitizeErrorMessage(message, limit = 400) {
+  let safe = message.replace(/\r?\n\s*at\s+.*$/gm, " ").replace(/\r?\n\t?/g, " ");
+  for (const pattern of SECRET_PATTERNS) safe = safe.replace(pattern, "[redacted]");
+  return safe.replace(/[\r\n\t]/g, " ").replace(/\s{2,}/g, " ").trim().slice(0, limit);
+}
+function errorCode(error) {
+  if (error && typeof error === "object" && "code" in error && typeof error.code === "string") return error.code;
+  if (error instanceof Error && error.name === "AbortError") return "ABORT_ERR";
+  return void 0;
+}
+function toSafeError(error, fallbackCode = "INTERNAL_ERROR", correlationId) {
+  const code = errorCode(error) ?? fallbackCode;
+  const known = ERROR_TAXONOMY[code] ?? ERROR_TAXONOMY[fallbackCode] ?? ERROR_TAXONOMY.INTERNAL_ERROR;
+  const raw = error instanceof Error ? error.message : typeof error === "string" ? error : "The request could not be completed.";
+  return {
+    code,
+    message: sanitizeErrorMessage(raw),
+    retryable: known.retryable,
+    guidance: known.guidance,
+    ...correlationId ? { correlationId } : {}
+  };
+}
+function formatSafeError(error) {
+  return `${error.code}: ${error.message} (retryable: ${error.retryable ? "yes" : "no"}) ${error.guidance}${error.correlationId ? ` correlation-id: ${error.correlationId}` : ""}`;
+}
+
 // ../packages/contracts/src/index.ts
 var ConfidenceSchema = external_exports.enum(["CONFIRMED", "PROBABLE", "POSSIBLE", "UNKNOWN"]);
 var RepositoryRefSchema = external_exports.object({
@@ -31176,11 +31237,12 @@ var EvidenceRefSchema = external_exports.object({
   excerptHash: external_exports.string().optional(),
   evidenceKind: external_exports.enum(["AST_IMPORT", "AST_DECLARATION", "AST_CALL", "MANIFEST", "ANNOTATION", "OPENAPI", "TEST_CONVENTION", "COVERAGE_FILE", "CHANGE_METADATA", "HEURISTIC"])
 });
-var GraphNodeSchema = external_exports.object({ id: external_exports.string(), type: external_exports.string(), label: external_exports.string(), path: external_exports.string().optional(), confidence: ConfidenceSchema.optional(), changed: external_exports.boolean().optional() });
+var GraphNodeSchema = external_exports.object({ id: external_exports.string(), type: external_exports.string(), label: external_exports.string(), path: external_exports.string().optional(), confidence: ConfidenceSchema.optional(), changed: external_exports.boolean().optional(), detectionMethod: external_exports.string().optional() });
 var GraphEdgeSchema = external_exports.object({ id: external_exports.string(), from: external_exports.string(), to: external_exports.string(), type: external_exports.string(), confidence: ConfidenceSchema, detector: external_exports.string(), ruleVersion: external_exports.string(), evidence: external_exports.array(EvidenceRefSchema), limitations: external_exports.array(external_exports.string()).optional() });
 var ImpactPathSchema = external_exports.object({ id: external_exports.string(), seedNodeId: external_exports.string(), impactedNodeId: external_exports.string(), edgeIds: external_exports.array(external_exports.string()), depth: external_exports.number().int().nonnegative(), confidence: ConfidenceSchema });
-var FileChangeSchema = external_exports.object({ id: external_exports.string(), status: external_exports.enum(["ADDED", "MODIFIED", "DELETED", "RENAMED", "MOVED", "BINARY", "UNSUPPORTED"]), oldPath: external_exports.string().optional(), newPath: external_exports.string().optional(), additions: external_exports.number().optional(), deletions: external_exports.number().optional(), patchAvailable: external_exports.boolean(), isGenerated: external_exports.boolean(), category: external_exports.enum(["SOURCE", "CONFIG", "CONTRACT", "MIGRATION", "TEST", "DOC", "BINARY", "OTHER"]), symbolChanges: external_exports.array(external_exports.object({ id: external_exports.string(), kind: external_exports.string(), name: external_exports.string(), confidence: ConfidenceSchema })), limitations: external_exports.array(external_exports.string()) });
+var FileChangeSchema = external_exports.object({ id: external_exports.string(), status: external_exports.enum(["ADDED", "MODIFIED", "DELETED", "RENAMED", "MOVED", "BINARY", "UNSUPPORTED"]), oldPath: external_exports.string().optional(), newPath: external_exports.string().optional(), additions: external_exports.number().optional(), deletions: external_exports.number().optional(), patchAvailable: external_exports.boolean(), isGenerated: external_exports.boolean(), category: external_exports.enum(["SOURCE", "CONFIG", "CONTRACT", "MIGRATION", "TEST", "DOC", "BINARY", "OTHER"]), symbolChanges: external_exports.array(external_exports.object({ id: external_exports.string(), kind: external_exports.string(), name: external_exports.string(), confidence: ConfidenceSchema })), limitations: external_exports.array(external_exports.string()), confidence: ConfidenceSchema.optional() });
 var CandidateTestSchema = external_exports.object({ id: external_exports.string(), path: external_exports.string(), framework: external_exports.string().optional(), association: external_exports.string(), confidence: ConfidenceSchema, evidenceIds: external_exports.array(external_exports.string()) });
+var RecommendedTestSchema = CandidateTestSchema.extend({ rank: external_exports.number().int().positive(), reason: external_exports.enum(["DIRECT_SYMBOL_REFERENCE", "SERVICE_MAPPING", "PATH_CONVENTION", "LEXICAL"]) });
 var CoverageEvidenceSchema = external_exports.object({ id: external_exports.string(), reportPath: external_exports.string(), reportSha256: external_exports.string().regex(/^[0-9a-f]{64}$/i), revisionSha: external_exports.string().regex(/^[0-9a-f]{40}$/i).optional(), revisionStatus: external_exports.enum(["CURRENT", "STALE", "UNKNOWN"]), changedFiles: external_exports.array(external_exports.string()), hitLines: external_exports.number().int().nonnegative(), evidenceIds: external_exports.array(external_exports.string()), limitation: external_exports.string() });
 var RiskFindingSchema = external_exports.object({ id: external_exports.string(), ruleId: external_exports.string(), severity: external_exports.enum(["CRITICAL", "HIGH", "MEDIUM", "LOW", "UNKNOWN"]), confidence: ConfidenceSchema, title: external_exports.string(), explanation: external_exports.string(), impactedNodeIds: external_exports.array(external_exports.string()), changedNodeIds: external_exports.array(external_exports.string()), evidenceIds: external_exports.array(external_exports.string()), impactPathIds: external_exports.array(external_exports.string()), relatedContractIds: external_exports.array(external_exports.string()), candidateTestIds: external_exports.array(external_exports.string()), recommendedActions: external_exports.array(external_exports.string()), scoreContribution: external_exports.number(), limitations: external_exports.array(external_exports.string()) });
 var AnalysisReportSchema = external_exports.object({
@@ -31195,146 +31257,18 @@ var AnalysisReportSchema = external_exports.object({
   changes: external_exports.array(FileChangeSchema),
   evidence: external_exports.array(EvidenceRefSchema),
   graph: external_exports.object({ nodes: external_exports.array(GraphNodeSchema), edges: external_exports.array(GraphEdgeSchema), impactPaths: external_exports.array(ImpactPathSchema) }),
-  contracts: external_exports.array(external_exports.object({ id: external_exports.string(), ruleId: external_exports.string(), severity: external_exports.string(), confidence: ConfidenceSchema, operation: external_exports.string().optional(), schema: external_exports.string().optional(), evidenceIds: external_exports.array(external_exports.string()), consumerNodeIds: external_exports.array(external_exports.string()), consumerConfidence: ConfidenceSchema.default("UNKNOWN"), limitations: external_exports.array(external_exports.string()) })),
+  contracts: external_exports.array(external_exports.object({ id: external_exports.string(), ruleId: external_exports.string(), severity: external_exports.string(), confidence: ConfidenceSchema, operation: external_exports.string().optional(), schema: external_exports.string().optional(), specPath: external_exports.string().optional(), evidenceIds: external_exports.array(external_exports.string()), consumerNodeIds: external_exports.array(external_exports.string()), consumerConfidence: ConfidenceSchema.default("UNKNOWN"), limitations: external_exports.array(external_exports.string()) })),
   candidateTests: external_exports.array(CandidateTestSchema),
+  recommendedTests: external_exports.array(RecommendedTestSchema).default([]),
+  testsExecuted: external_exports.array(external_exports.never()).default([]),
   coverageEvidence: external_exports.array(CoverageEvidenceSchema).default([]),
   verificationGaps: external_exports.array(external_exports.object({ id: external_exports.string(), nodeId: external_exports.string(), message: external_exports.string(), evidenceIds: external_exports.array(external_exports.string()) })),
   findings: external_exports.array(RiskFindingSchema),
   risk: external_exports.object({ index: external_exports.number().int().min(0).max(100), recommendation: external_exports.enum(["BLOCKED_PENDING_VERIFICATION", "CAUTION", "READY_FOR_VERIFICATION", "INSUFFICIENT_EVIDENCE"]), factors: external_exports.array(external_exports.object({ ruleId: external_exports.string(), points: external_exports.number() })), caveat: external_exports.string() }),
-  diagnostics: external_exports.object({ durationsMs: external_exports.record(external_exports.number()), counters: external_exports.record(external_exports.number()), warnings: external_exports.array(external_exports.string()) })
+  diagnostics: external_exports.object({ correlationId: external_exports.string().min(1).optional(), configFingerprint: external_exports.string().regex(/^[0-9a-f]{64}$/).optional(), durationsMs: external_exports.record(external_exports.number()), counters: external_exports.record(external_exports.number()), warnings: external_exports.array(external_exports.string()) })
 });
 
-// ../packages/github-client/src/index.ts
-var ChangeTraceInputError = class extends Error {
-  constructor(code, message) {
-    super(message);
-    this.code = code;
-    this.name = "ChangeTraceInputError";
-  }
-};
-function normalizeRepositoryInput(input, prNumber) {
-  let url;
-  try {
-    url = new URL(input.trim());
-  } catch {
-    throw new ChangeTraceInputError("INVALID_REPOSITORY_URL", "Enter an HTTPS github.com repository URL.");
-  }
-  if (url.protocol !== "https:" || url.hostname.toLowerCase() !== "github.com" || url.username || url.password || url.search || url.hash || url.port) {
-    throw new ChangeTraceInputError("INVALID_REPOSITORY_URL", "Only clean HTTPS github.com repository or pull request URLs are supported.");
-  }
-  const rawPath = url.pathname;
-  const parts2 = rawPath.split("/").slice(1);
-  if (parts2.at(-1) === "") parts2.pop();
-  if (parts2.length === 0 || parts2.some((part) => !part)) throw new ChangeTraceInputError("INVALID_REPOSITORY_URL", "Empty path segments are not allowed.");
-  try {
-    if (parts2.some((part) => decodeURIComponent(part) !== part || /[%\\]/.test(part))) throw new ChangeTraceInputError("INVALID_REPOSITORY_URL", "Encoded separators and path escapes are not allowed.");
-  } catch (error) {
-    if (error instanceof ChangeTraceInputError) throw error;
-    throw new ChangeTraceInputError("INVALID_REPOSITORY_URL", "Malformed URL encoding is not allowed.");
-  }
-  const owner = parts2[0];
-  let name2 = parts2[1];
-  if (!owner || !name2 || !/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/.test(owner)) throw new ChangeTraceInputError("INVALID_REPOSITORY_URL", "The repository URL must include a valid owner and repository name.");
-  if (name2.endsWith(".git")) name2 = name2.slice(0, -4);
-  if (!/^[A-Za-z0-9_.-]{1,100}$/.test(name2) || name2 === "." || name2 === "..") throw new ChangeTraceInputError("INVALID_REPOSITORY_URL", "The repository name is invalid.");
-  let extracted;
-  if (parts2.length === 4 && parts2[2] === "pull") extracted = parts2[3];
-  else if (!(parts2.length === 2 || parts2.length === 2 && url.pathname.endsWith("/"))) throw new ChangeTraceInputError("INVALID_REPOSITORY_URL", "Use a repository URL or a /pull/{number} URL.");
-  if (extracted && prNumber !== void 0 && String(prNumber) !== extracted) throw new ChangeTraceInputError("INVALID_PR_NUMBER", "The PR number conflicts with the pull request URL.");
-  const rawNumber = extracted ?? (prNumber === void 0 ? "" : String(prNumber));
-  if (!/^[1-9]\d*$/.test(rawNumber) || !Number.isSafeInteger(Number(rawNumber))) throw new ChangeTraceInputError("INVALID_PR_NUMBER", "Enter a positive whole-number pull request number.");
-  const repository = { host: "github.com", owner, name: name2, canonicalUrl: `https://github.com/${owner}/${name2}` };
-  return { repository, number: Number(rawNumber) };
-}
-var GitHubPublicClient = class {
-  constructor(options = {}) {
-    this.options = options;
-    this.fetcher = options.fetcher ?? fetch;
-  }
-  fetcher;
-  async getPullRequest(repository, number, signal) {
-    const response = await this.fetcher(`https://api.github.com/repos/${encodeURIComponent(repository.owner)}/${encodeURIComponent(repository.name)}/pulls/${number}`, {
-      headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": this.options.apiVersion ?? "2026-03-10", "User-Agent": this.options.userAgent ?? "ChangeTrace/0.1.0" },
-      ...signal ? { signal } : {}
-    });
-    if (!response.ok) throw classifyGitHubError(response);
-    const data = await response.json();
-    if (!data || typeof data !== "object") throw new ChangeTraceInputError("GITHUB_API_UNAVAILABLE", "GitHub returned an invalid pull request response.");
-    const raw = data;
-    const base = asRecord(raw.base), head = asRecord(raw.head);
-    const baseRepository = asRecord(base?.repo), headRepository = asRecord(head?.repo);
-    if (typeof head?.sha !== "string" || !/^[a-f0-9]{40}$/i.test(head.sha) || typeof headRepository?.full_name !== "string") {
-      throw new ChangeTraceInputError("HEAD_COMMIT_UNAVAILABLE", "GitHub did not provide an accessible immutable head commit and repository for this pull request. No alternate commit will be substituted.");
-    }
-    const mapped = {
-      number: raw.number,
-      title: raw.title,
-      state: raw.state,
-      draft: raw.draft,
-      merged: raw.merged,
-      htmlUrl: raw.html_url,
-      baseSha: base?.sha,
-      headSha: head?.sha,
-      baseRef: base?.ref,
-      headRef: head?.ref,
-      baseRepository: baseRepository?.full_name,
-      headRepository: headRepository?.full_name ?? void 0,
-      isFork: headRepository?.full_name !== baseRepository?.full_name,
-      updatedAt: raw.updated_at
-    };
-    const parsed = PullRequestMetaSchema.safeParse(mapped);
-    if (!parsed.success) throw new ChangeTraceInputError("GITHUB_API_UNAVAILABLE", "GitHub's pull request response was missing required metadata.");
-    return parsed.data;
-  }
-  async listPullRequestFiles(repository, number, signal, maxFiles = 3e3) {
-    const files = [];
-    if (!Number.isInteger(maxFiles) || maxFiles < 1 || maxFiles > 3e3) throw new ChangeTraceInputError("INVALID_LIMIT", "Changed-file limit must be between 1 and GitHub's 3,000-file cap.");
-    const maxPages = Math.ceil(maxFiles / 100);
-    for (let page = 1; page <= maxPages; page++) {
-      const response = await this.fetcher(`https://api.github.com/repos/${encodeURIComponent(repository.owner)}/${encodeURIComponent(repository.name)}/pulls/${number}/files?per_page=100&page=${page}`, {
-        headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": this.options.apiVersion ?? "2026-03-10", "User-Agent": this.options.userAgent ?? "ChangeTrace/0.1.0" },
-        ...signal ? { signal } : {}
-      });
-      if (!response.ok) throw classifyGitHubError(response);
-      const pageFiles = await response.json();
-      if (!Array.isArray(pageFiles)) throw new ChangeTraceInputError("GITHUB_API_UNAVAILABLE", "GitHub returned an invalid changed-file response.");
-      const validFiles = pageFiles.filter((file) => Boolean(file) && typeof file === "object" && typeof file.filename === "string");
-      const remaining = maxFiles - files.length;
-      for (const file of validFiles.slice(0, remaining)) files.push({ filename: String(file.filename), status: String(file.status ?? "unknown"), additions: finiteNonNegative(file.additions), deletions: finiteNonNegative(file.deletions), changes: finiteNonNegative(file.changes), ...typeof file.patch === "string" ? { patch: file.patch } : {}, ...typeof file.previous_filename === "string" ? { previous_filename: file.previous_filename } : {} });
-      if (validFiles.length > remaining) return { files, truncated: true };
-      if (pageFiles.length < 100) return { files, truncated: false };
-      if (files.length >= maxFiles) {
-        if (page === 30) return { files, truncated: true };
-        const next = await this.fetcher(`https://api.github.com/repos/${encodeURIComponent(repository.owner)}/${encodeURIComponent(repository.name)}/pulls/${number}/files?per_page=1&page=${page + 1}`, { headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": this.options.apiVersion ?? "2026-03-10", "User-Agent": this.options.userAgent ?? "ChangeTrace/0.1.0" }, ...signal ? { signal } : {} });
-        if (!next.ok) throw classifyGitHubError(next);
-        const nextFiles = await next.json();
-        return { files, truncated: Array.isArray(nextFiles) && nextFiles.length > 0 };
-      }
-    }
-    return { files, truncated: files.length >= maxFiles };
-  }
-};
-function asRecord(value) {
-  return value !== null && typeof value === "object" && !Array.isArray(value) ? value : void 0;
-}
-function finiteNonNegative(value) {
-  const numeric = Number(value ?? 0);
-  return Number.isFinite(numeric) && numeric >= 0 ? numeric : 0;
-}
-function classifyGitHubError(response) {
-  if ((response.status === 403 || response.status === 429) && (response.headers.has("x-ratelimit-reset") || response.status === 429)) {
-    const resetSeconds = Number(response.headers.get("x-ratelimit-reset"));
-    const retryAfter = response.headers.get("retry-after");
-    const resetAt = Number.isFinite(resetSeconds) && resetSeconds > 0 ? new Date(resetSeconds * 1e3).toISOString() : retryAfter ? retryAfter : void 0;
-    return new ChangeTraceInputError("GITHUB_RATE_LIMITED", `GitHub's public API limit has been reached.${resetAt ? ` Retry after ${resetAt}.` : " Wait until the server's reset time before retrying."}`);
-  }
-  if (response.status === 404) return new ChangeTraceInputError("REPOSITORY_NOT_FOUND_OR_PRIVATE", "The repository or pull request was not found; private repositories are not supported in public mode.");
-  if (response.status >= 500) return new ChangeTraceInputError("GITHUB_API_UNAVAILABLE", "GitHub's API is temporarily unavailable.");
-  return new ChangeTraceInputError("GITHUB_API_ERROR", `GitHub returned HTTP ${response.status}.`);
-}
-
 // ../node_modules/.pnpm/web-tree-sitter@0.27.2/node_modules/web-tree-sitter/web-tree-sitter.js
-var import_meta = {};
 var __defProp2 = Object.defineProperty;
 var __name = (target, value) => __defProp2(target, "name", { value, configurable: true });
 var Edit = class {
@@ -32864,7 +32798,7 @@ async function Module2(moduleArg = {}) {
   var ENVIRONMENT_IS_NODE = typeof process == "object" && process.versions?.node && process.type != "renderer";
   if (ENVIRONMENT_IS_NODE) {
     const { createRequire: createRequire3 } = await import("module");
-    var require = createRequire3(import_meta.url);
+    var require = createRequire3(__filename);
   }
   Module.currentQueryProgressCallback = null;
   Module.currentProgressCallback = null;
@@ -32875,7 +32809,7 @@ async function Module2(moduleArg = {}) {
   var quit_ = /* @__PURE__ */ __name((status, toThrow) => {
     throw toThrow;
   }, "quit_");
-  var _scriptName = import_meta.url;
+  var _scriptName = __filename;
   var scriptDirectory = "";
   function locateFile(path) {
     if (Module["locateFile"]) {
@@ -32928,13 +32862,13 @@ async function Module2(moduleArg = {}) {
       }
       readAsync = /* @__PURE__ */ __name(async (url) => {
         if (isFileURI(url)) {
-          return new Promise((resolve2, reject) => {
+          return new Promise((resolve4, reject) => {
             var xhr = new XMLHttpRequest();
             xhr.open("GET", url, true);
             xhr.responseType = "arraybuffer";
             xhr.onload = () => {
               if (xhr.status == 200 || xhr.status == 0 && xhr.response) {
-                resolve2(xhr.response);
+                resolve4(xhr.response);
                 return;
               }
               reject(xhr.status);
@@ -33048,7 +32982,7 @@ async function Module2(moduleArg = {}) {
     if (Module["locateFile"]) {
       return locateFile("web-tree-sitter.wasm");
     }
-    return new URL("web-tree-sitter.wasm", import_meta.url).href;
+    return new URL("web-tree-sitter.wasm", __filename).href;
   }
   __name(findWasmBinary, "findWasmBinary");
   function getBinarySync(file) {
@@ -33130,9 +33064,9 @@ async function Module2(moduleArg = {}) {
     __name(receiveInstantiationResult, "receiveInstantiationResult");
     var info22 = getWasmImports();
     if (Module["instantiateWasm"]) {
-      return new Promise((resolve2, reject) => {
+      return new Promise((resolve4, reject) => {
         Module["instantiateWasm"](info22, (mod, inst) => {
-          resolve2(receiveInstance(mod, inst));
+          resolve4(receiveInstance(mod, inst));
         });
       });
     }
@@ -34465,8 +34399,8 @@ async function Module2(moduleArg = {}) {
   if (runtimeInitialized) {
     moduleRtn = Module;
   } else {
-    moduleRtn = new Promise((resolve2, reject) => {
-      readyPromiseResolve = resolve2;
+    moduleRtn = new Promise((resolve4, reject) => {
+      readyPromiseResolve = resolve4;
       readyPromiseReject = reject;
     });
   }
@@ -34764,14 +34698,14 @@ function parseAnyPredicate(steps, index, operator, textPredicates) {
   } else {
     const captureName = steps[1].name;
     const stringValue = steps[2].value;
-    const matches = /* @__PURE__ */ __name((n) => n.text === stringValue, "matches");
+    const matches2 = /* @__PURE__ */ __name((n) => n.text === stringValue, "matches");
     const doesNotMatch = /* @__PURE__ */ __name((n) => n.text !== stringValue, "doesNotMatch");
     textPredicates[index].push((captures) => {
       const nodes = [];
       for (const c of captures) {
         if (c.name === captureName) nodes.push(c.node);
       }
-      const test = isPositive ? matches : doesNotMatch;
+      const test = isPositive ? matches2 : doesNotMatch;
       return matchAll ? nodes.every(test) : nodes.some(test);
     });
   }
@@ -35380,14 +35314,14 @@ function parseSourceFile(source, path, snapshotSha, language2, grammar, maxNodes
   const declarations = [], imports = [], references = [], diagnostics = [];
   const packageNode = findFirst(tree.rootNode, /* @__PURE__ */ new Set(["package_declaration"]));
   const packageName = packageNode ? (packageNode.namedChildren.find((child) => child.type !== "annotation")?.text ?? "").replace(/^package\s+|;$/g, "").trim() : void 0;
-  let nodeCount = 0, hitNodeLimit = false;
-  const visit = (node, parentNames, exported) => {
-    if (hitNodeLimit) return;
+  let nodeCount = 0;
+  const stack = [{ node: tree.rootNode, parentNames: [], exported: false }];
+  while (stack.length) {
+    const { node, parentNames, exported } = stack.pop();
     nodeCount++;
     if (nodeCount > maxNodes) {
-      hitNodeLimit = true;
       diagnostics.push({ code: "NODE_LIMIT", ...sourceRange(node) });
-      return;
+      break;
     }
     if (node.type === "ERROR") diagnostics.push({ code: "SYNTAX_ERROR", ...sourceRange(node) });
     else if (node.isMissing) diagnostics.push({ code: "MISSING_SYNTAX", ...sourceRange(node) });
@@ -35401,29 +35335,34 @@ function parseSourceFile(source, path, snapshotSha, language2, grammar, maxNodes
       const sourceNode = node.childForFieldName("source") ?? node.childForFieldName("arguments")?.namedChildren.find((child) => child.type === "string" || child.type === "string_literal") ?? node.namedChildren.find((child) => ["string", "string_literal", "scoped_identifier", "identifier"].includes(child.type));
       const raw = sourceNode?.text ?? "";
       const importSource = unquote(raw.replace(/^import\s+static\s+/, "").replace(/^import\s+/, "").replace(/;$/, "").trim());
-      imports.push({ source: importSource, bindings: importBindings(node, sourceNode ?? void 0, importSource, language2), dynamic: !importSource || node.type === "import_call" || dynamicFunction?.type === "import", typeOnly: /\bimport\s+type\b/.test(node.text), ...sourceRange(node) });
+      imports.push({ source: importSource, bindings: importBindings(node, sourceNode ?? void 0, importSource, language2), dynamic: !importSource || node.type === "import_call" || dynamicFunction?.type === "import", typeOnly: /\bimport\s+type\b/.test(node.text), ...language2 === "java" && /^\s*import\s+static\b/.test(node.text) ? { staticImport: true } : {}, ...isReExport ? { reExport: true } : {}, ...sourceRange(node) });
     }
     for (const reference of referencesFor(node, packageName, parentNames)) references.push({ ...reference, ...sourceRange(node) });
     const declKind = DECLARATION_TYPES[node.type];
     let childScope = parentNames;
     if (declKind) {
-      const nameNode = node.childForFieldName("name") ?? firstNameNode(node);
-      if (nameNode && !isAnonymousVariable(node, declKind)) {
+      const nameNode = declKind === "FIELD" ? fieldNameNode(node) ?? node.childForFieldName("name") : node.childForFieldName("name") ?? firstNameNode(node);
+      if (nameNode) {
         const name2 = nameNode.text;
         const signatureNode = node.childForFieldName("parameters") ?? node.namedChildren.find((child) => child.type === "formal_parameters" || child.type === "parameters");
         const signature = normalizeSignature(signatureNode?.text ?? "");
         const qualifiedName = [...packageName ? [packageName] : [], ...parentNames, name2].join(".");
         const modifiers = node.namedChildren.find((child) => child.type === "modifiers");
         const annotations = modifiers ? descendantNodes(modifiers).filter((child) => ["annotation", "marker_annotation", "decorator"].includes(child.type)).map((child) => child.text.slice(0, 120)) : node.namedChildren.filter((child) => ["annotation", "decorator"].includes(child.type)).map((child) => child.text.slice(0, 120));
-        declarations.push({ id: `${language2}:${path}#${declKind}:${qualifiedName}${signature ? `(${signature})` : ""}`, kind: declKind, name: name2, qualifiedName, signature, visibility: readVisibility(node.text), exported: exported || hasExportModifier(node), annotations, ...sourceRange(node) });
+        const typeNode = node.childForFieldName("type") ?? node.childForFieldName("return_type");
+        const declaredType = typeNode?.text.replace(/\s+/g, " ").trim().slice(0, 200);
+        const bodyNode = node.childForFieldName("body");
+        const bodyHash = bodyNode && ["METHOD", "FUNCTION", "CONSTRUCTOR"].includes(declKind) ? hashText(normalizeWhitespaceOutsideStrings(source.slice(bodyNode.startIndex, bodyNode.endIndex))) : void 0;
+        const headerSource = bodyNode ? `${source.slice(node.startIndex, bodyNode.startIndex)}${source.slice(bodyNode.endIndex, node.endIndex)}` : node.text;
+        const declarationHash = hashText(normalizeWhitespaceOutsideStrings(headerSource));
+        declarations.push({ id: `${language2}:${path}#${declKind}:${qualifiedName}${signature ? `(${signature})` : ""}`, kind: declKind, name: name2, qualifiedName, signature, visibility: readVisibility(node.text), exported: exported || hasExportModifier(node), annotations, ...declaredType ? { declaredType } : {}, ...bodyHash ? { bodyHash } : {}, declarationHash, ...sourceRange(node) });
         if (["CLASS", "INTERFACE", "ENUM", "RECORD", "FUNCTION"].includes(declKind)) childScope = [...parentNames, name2];
       }
     }
     const isExported = exported || node.type === "export_statement" || hasExportModifier(node);
-    for (const child of node.namedChildren) visit(child, childScope, isExported);
-  };
+    for (let index = node.namedChildren.length - 1; index >= 0; index--) stack.push({ node: node.namedChildren[index], parentNames: childScope, exported: isExported });
+  }
   try {
-    visit(tree.rootNode, [], false);
   } finally {
     tree.delete();
     parser.delete();
@@ -35437,6 +35376,11 @@ function isImportNode(type) {
 }
 function importBindings(node, sourceNode, source, language2) {
   if (language2 === "java") return source.endsWith(".*") ? [] : [source.split(".").at(-1) ?? source];
+  if (node.type === "export_statement") {
+    const clause2 = node.namedChildren.find((child) => child.type === "export_clause");
+    if (!clause2) return [];
+    return [...new Set(clause2.namedChildren.filter((item) => item.type === "export_specifier").map((item) => (item.childForFieldName("alias") ?? item.childForFieldName("name"))?.text).filter((name2) => Boolean(name2)))].sort();
+  }
   const clause = node.namedChildren.find((child) => child.type === "import_clause");
   if (!clause) return [];
   const bindings = [];
@@ -35473,18 +35417,32 @@ function referencesFor(node, packageName, parents) {
   return [];
 }
 function findFirst(node, types) {
-  if (types.has(node.type)) return node;
-  for (const child of node.namedChildren) {
-    const found = findFirst(child, types);
-    if (found) return found;
+  const stack = [node];
+  while (stack.length) {
+    const current = stack.pop();
+    if (types.has(current.type)) return current;
+    for (let index = current.namedChildren.length - 1; index >= 0; index--) stack.push(current.namedChildren[index]);
   }
   return void 0;
 }
 function descendantNodes(node) {
-  return node.namedChildren.flatMap((child) => [child, ...descendantNodes(child)]);
+  const result = [];
+  const stack = [...node.namedChildren].reverse();
+  while (stack.length) {
+    const current = stack.pop();
+    result.push(current);
+    for (let index = current.namedChildren.length - 1; index >= 0; index--) stack.push(current.namedChildren[index]);
+  }
+  return result;
 }
 function firstNameNode(node) {
   return node.namedChildren.find((child) => ["identifier", "type_identifier", "property_identifier", "field_identifier"].includes(child.type));
+}
+function fieldNameNode(node) {
+  for (const child of node.namedChildren) {
+    if (child.type === "variable_declarator") return child.childForFieldName("name") ?? firstNameNode(child);
+  }
+  return void 0;
 }
 function sourceRange(node) {
   return { startLine: node.startPosition.row + 1, startColumn: node.startPosition.column + 1, endLine: node.endPosition.row + 1, endColumn: node.endPosition.column + 1 };
@@ -35501,11 +35459,43 @@ function readVisibility(text) {
 function hasExportModifier(node) {
   return node.type.startsWith("export") || node.namedChildren.some((child) => child.type === "export" || child.text === "export");
 }
-function isAnonymousVariable(node, kind) {
-  return kind === "FIELD" && !node.childForFieldName("name") && !firstNameNode(node);
-}
 function normalizePath(path) {
   return path.replaceAll("\\", "/").replace(/^\.\//, "");
+}
+function normalizeWhitespaceOutsideStrings(value) {
+  let output = "", quote;
+  for (let index = 0; index < value.length; index++) {
+    const char = value[index];
+    if (quote) {
+      output += char;
+      if (char === "\\") {
+        index++;
+        if (index < value.length) output += value[index];
+        continue;
+      }
+      if (char === quote) quote = void 0;
+      continue;
+    }
+    if (char === '"' || char === "'" || char === "`") {
+      quote = char;
+      output += char;
+      continue;
+    }
+    if (/\s/.test(char)) {
+      if (!output.endsWith(" ")) output += " ";
+      continue;
+    }
+    output += char;
+  }
+  return output.trim();
+}
+function hashText(value) {
+  let hash = 2166136261;
+  for (let index = 0; index < value.length; index++) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(16).padStart(8, "0");
 }
 function uniqueById(items) {
   return [...new Map(items.map((item) => [item.id, item])).values()].sort((a, b) => a.id.localeCompare(b.id));
@@ -35515,12 +35505,62 @@ function uniqueByKey(items, key) {
 }
 
 // ../packages/analysis-core/src/source-graph.ts
-function buildSourceGraph(base, head, changedPaths) {
+var import_yaml2 = __toESM(require_dist(), 1);
+
+// ../packages/analysis-core/src/config.ts
+var import_yaml = __toESM(require_dist(), 1);
+var relativePaths = external_exports.array(external_exports.string().min(1).refine((value) => !value.startsWith("/") && !value.includes("\\") && !value.split("/").includes(".."), "Paths must be repository-relative and cannot traverse upward."));
+var language = external_exports.enum(["java", "typescript", "javascript", "tsx"]);
+var mapping = external_exports.object({ roots: relativePaths.optional(), language: external_exports.array(language).optional(), apiSpecs: relativePaths.optional(), consumes: external_exports.array(external_exports.object({ service: external_exports.string().min(1), operation: external_exports.string().optional() }).strict()).optional() }).passthrough();
+var ChangeTraceConfigSchema = external_exports.object({
+  version: external_exports.literal(1),
+  services: external_exports.record(external_exports.string(), mapping).optional(),
+  modules: external_exports.record(external_exports.string(), external_exports.object({ roots: relativePaths.optional() }).passthrough()).optional(),
+  ignore: external_exports.object({ paths: relativePaths.optional() }).passthrough().optional(),
+  analysis: external_exports.object({ maxImpactDepth: external_exports.number().int().min(1).max(10).optional(), includePossibleEdges: external_exports.boolean().optional(), maxFiles: external_exports.number().int().min(1).max(1e4).optional(), maxSourceBytes: external_exports.number().int().min(1).max(500 * 1024 * 1024).optional() }).passthrough().optional(),
+  languageOverrides: external_exports.record(external_exports.string(), language).optional(),
+  apiSpecs: relativePaths.optional(),
+  coverage: external_exports.object({ currentReports: relativePaths.optional() }).passthrough().optional(),
+  provider: external_exports.record(external_exports.string(), external_exports.unknown()).optional(),
+  consumes: external_exports.array(external_exports.record(external_exports.string(), external_exports.unknown())).optional(),
+  tests: external_exports.array(external_exports.record(external_exports.string(), external_exports.unknown())).optional()
+}).passthrough();
+function validateChangeTraceConfig(text) {
+  const document = (0, import_yaml.parseDocument)(text, { uniqueKeys: true });
+  const errors = document.errors.map((error) => error.message);
+  if (errors.length) return { errors, warnings: [] };
+  const raw = document.toJS({ maxAliasCount: 0 });
+  const parsed = ChangeTraceConfigSchema.safeParse(raw);
+  if (!parsed.success) return { errors: parsed.error.issues.map((issue) => `${issue.path.join(".") || "config"}: ${issue.message}`), warnings: [] };
+  return { config: parsed.data, errors: [], warnings: collectUnknownKeys(raw, ChangeTraceConfigSchema, "") };
+}
+function collectUnknownKeys(value, schema, path) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return [];
+  const shape = "shape" in schema && typeof schema.shape === "object" ? schema.shape : void 0;
+  if (!shape) return [];
+  const object = value, warnings = [];
+  for (const [key, child] of Object.entries(object)) {
+    const childPath = path ? `${path}.${key}` : key;
+    const childSchema = shape[key];
+    if (!childSchema) warnings.push(`Unknown config key: ${childPath}`);
+    else warnings.push(...collectUnknownKeys(child, unwrap(childSchema), childPath));
+  }
+  return warnings;
+}
+function unwrap(schema) {
+  let current = schema;
+  while ("unwrap" in current && typeof current.unwrap === "function") current = current.unwrap();
+  return current;
+}
+
+// ../packages/analysis-core/src/source-graph.ts
+function buildSourceGraph(base, head, changedPaths, hintsBySnapshot = /* @__PURE__ */ new Map()) {
   const nodes = /* @__PURE__ */ new Map(), edges = /* @__PURE__ */ new Map(), evidence = /* @__PURE__ */ new Map();
   const declarationsByPath = /* @__PURE__ */ new Map();
   let unresolvedLocalImports = 0;
   for (const snapshot of [base, head]) {
     const sources = new Map(snapshot.map((source) => [source.path, source]));
+    const emptyHints = { aliases: [] };
     for (const source of [...sources.values()].sort((a, b) => a.path.localeCompare(b.path))) {
       const fileId = `FILE:${source.path}`;
       nodes.set(fileId, { id: fileId, type: "FILE", label: source.path.split("/").at(-1) ?? source.path, path: source.path, changed: changedPaths.has(source.path) });
@@ -35534,20 +35574,22 @@ function buildSourceGraph(base, head, changedPaths) {
       }
     }
     for (const source of [...sources.values()].sort((a, b) => a.path.localeCompare(b.path))) {
+      const hints = hintsBySnapshot.get(source.snapshotSha) ?? emptyHints;
       for (const item of source.imports) {
         if (item.dynamic || !item.source) continue;
-        const targets = resolveImport(source, item.source, sources);
-        if (targets.length !== 1) {
-          if (item.source.startsWith(".")) {
-            unresolvedLocalImports++;
-            recordUnresolved(nodes, edges, evidence, source, `FILE:${source.path}`, item.startLine, item.startColumn, "IMPORT", targets.length, "AST_IMPORT");
+        const resolution = resolveImport(source, item.source, sources, hints);
+        if (resolution.paths.length !== 1) {
+          if (item.source.startsWith(".")) unresolvedLocalImports++;
+          if (item.source.startsWith(".") || resolution.aliasMatched) {
+            recordUnresolved(nodes, edges, evidence, source, `FILE:${source.path}`, item.startLine, item.startColumn, "IMPORT", resolution.paths.length, "AST_IMPORT", resolution.aliasMatched ? `tsconfig paths alias matched "${item.source}" but ${resolution.paths.length === 0 ? "no indexed file resolved" : `${resolution.paths.length} indexed files resolved`}; the destination remains unresolved.` : void 0);
           }
           continue;
         }
-        const from = `FILE:${source.path}`, to = `FILE:${targets[0]}`;
+        const from = `FILE:${source.path}`, to = `FILE:${resolution.paths[0]}`;
         const itemEvidence = { evidenceId: `ev:${source.snapshotSha.slice(0, 12)}:${source.path}:${item.startLine}:${item.startColumn}:import`, snapshotSha: source.snapshotSha, path: source.path, startLine: item.startLine, startColumn: item.startColumn, endLine: item.endLine, endColumn: item.endColumn, evidenceKind: "AST_IMPORT" };
         evidence.set(itemEvidence.evidenceId, itemEvidence);
-        addEdge(edges, { id: `import:${from}->${to}`, from, to, type: "IMPORTS", confidence: "CONFIRMED", detector: "tree-sitter-local-import", ruleVersion: "1.0", evidence: [itemEvidence] });
+        const detector = source.language === "java" ? "tree-sitter-java-import" : resolution.aliasMatched ? "tree-sitter-tsconfig-path-import" : "tree-sitter-local-import";
+        addEdge(edges, { id: `import:${from}->${to}`, from, to, type: "IMPORTS", confidence: "CONFIRMED", detector, ruleVersion: "1.0", evidence: [itemEvidence], ...item.staticImport ? { limitations: ["Java static import resolved to the declaring type's file; the imported member itself is not resolved separately."] } : {} });
       }
       for (const reference of source.references.filter((item) => item.kind === "EXTENDS" || item.kind === "IMPLEMENTS")) {
         const simpleName = reference.name.replace(/<.*$/, "").split(".").at(-1) ?? reference.name;
@@ -35555,20 +35597,17 @@ function buildSourceGraph(base, head, changedPaths) {
         if (!owner) continue;
         const ownerId = declarationNodeId(source.path, owner);
         const candidates = /* @__PURE__ */ new Map();
-        const addCandidates = (candidateSource) => {
-          for (const declaration of candidateSource?.declarations ?? []) {
-            if (declaration.name === simpleName && ["CLASS", "INTERFACE", "ENUM", "RECORD"].includes(declaration.kind)) candidates.set(declarationNodeId(candidateSource.path, declaration), { path: candidateSource.path, declaration });
-          }
-        };
+        const classKinds = /* @__PURE__ */ new Set(["CLASS", "INTERFACE", "ENUM", "RECORD"]);
         const fullyQualified = reference.name.replace(/<.*$/, "");
         if (fullyQualified.includes(".")) {
           for (const candidateSource of sources.values()) for (const declaration of candidateSource.declarations) if (declaration.qualifiedName === fullyQualified) candidates.set(declarationNodeId(candidateSource.path, declaration), { path: candidateSource.path, declaration });
         } else if (source.packageName) {
           for (const candidateSource of sources.values()) for (const declaration of candidateSource.declarations) if (declaration.qualifiedName === `${source.packageName}.${simpleName}`) candidates.set(declarationNodeId(candidateSource.path, declaration), { path: candidateSource.path, declaration });
         }
-        for (const imported of source.imports.filter((candidate) => !candidate.dynamic)) {
-          if (!imported.bindings.includes(simpleName)) continue;
-          for (const targetPath of resolveImport(source, imported.source, sources)) addCandidates(sources.get(targetPath));
+        for (const imported of source.imports.filter((candidate) => !candidate.dynamic && candidate.bindings.includes(simpleName))) {
+          for (const targetPath of resolveImport(source, imported.source, sources, hints).paths) {
+            for (const [nodeId, candidate] of collectExportedDeclarations(sources, targetPath, simpleName, classKinds, false, hints)) candidates.set(nodeId, candidate);
+          }
         }
         if (candidates.size !== 1) {
           recordUnresolved(nodes, edges, evidence, source, ownerId, reference.startLine, reference.startColumn, reference.kind, candidates.size, "AST_DECLARATION");
@@ -35580,20 +35619,26 @@ function buildSourceGraph(base, head, changedPaths) {
         addEdge(edges, { id: `${reference.kind.toLowerCase()}:${ownerId}->${declarationNodeId(target.path, target.declaration)}`, from: ownerId, to: declarationNodeId(target.path, target.declaration), type: reference.kind, confidence: "CONFIRMED", detector: "tree-sitter-inheritance-resolution", ruleVersion: "1.0", evidence: [itemEvidence] });
       }
       for (const reference of source.references.filter((item) => item.kind === "CALLS")) {
-        if (reference.receiver && !["this", "super"].includes(reference.receiver)) continue;
         const callableKinds = /* @__PURE__ */ new Set(["METHOD", "FUNCTION", "CONSTRUCTOR"]);
         const enclosing = source.declarations.filter((item) => callableKinds.has(item.kind) && item.startLine <= reference.startLine && item.endLine >= reference.endLine && (!reference.ownerQualifiedName || item.qualifiedName === reference.ownerQualifiedName || item.qualifiedName.startsWith(`${reference.ownerQualifiedName}.`) || reference.ownerQualifiedName.startsWith(`${item.qualifiedName}.`))).sort((a, b) => a.endLine - a.startLine - (b.endLine - b.startLine) || a.id.localeCompare(b.id));
         const caller = enclosing[0];
+        if (reference.receiver && !["this", "super"].includes(reference.receiver)) {
+          const sameNameCandidates = [...sources.values()].flatMap((candidateSource) => candidateSource.declarations.filter((declaration) => declaration.name === reference.name && callableKinds.has(declaration.kind)).map((declaration) => declarationNodeId(candidateSource.path, declaration)));
+          const from = caller ? declarationNodeId(source.path, caller) : `FILE:${source.path}`;
+          recordUnresolved(nodes, edges, evidence, source, from, reference.startLine, reference.startColumn, "CALL", sameNameCandidates.length, "AST_CALL", `Runtime receiver \`${reference.receiver}\` has no statically resolved type in the indexed snapshots; ${sameNameCandidates.length} same-name callable declaration(s) remain the candidate set and no Confirmed call target was created.`);
+          continue;
+        }
         if (!caller) {
           recordUnresolved(nodes, edges, evidence, source, `FILE:${source.path}`, reference.startLine, reference.startColumn, "CALL", 0, "AST_CALL");
           continue;
         }
         const parentScope = caller.qualifiedName.includes(".") ? caller.qualifiedName.slice(0, caller.qualifiedName.lastIndexOf(".")) : "";
-        const imported = source.language === "java" ? [] : source.imports.filter((item) => !item.dynamic && item.bindings.includes(reference.name));
+        const imported = source.imports.filter((item) => !item.dynamic && item.bindings.includes(reference.name));
         const candidates = /* @__PURE__ */ new Map();
         if (imported.length) {
-          for (const binding of imported) for (const targetPath of resolveImport(source, binding.source, sources)) {
-            for (const declaration of sources.get(targetPath)?.declarations ?? []) if (declaration.name === reference.name && declaration.exported && callableKinds.has(declaration.kind)) candidates.set(declarationNodeId(targetPath, declaration), { path: targetPath, declaration });
+          const exportedOnly = source.language !== "java";
+          for (const binding of imported) for (const targetPath of resolveImport(source, binding.source, sources, hints).paths) {
+            for (const [nodeId, candidate] of collectExportedDeclarations(sources, targetPath, reference.name, callableKinds, exportedOnly, hints)) candidates.set(nodeId, candidate);
           }
         } else {
           for (const declaration of source.declarations) {
@@ -35620,33 +35665,61 @@ function declarationNodeId(path, declaration) {
   const signature = declaration.signature ? `(${declaration.signature})` : "";
   return `${declaration.kind}:${path}#${declaration.qualifiedName}${signature}`;
 }
-function buildRepositoryBoundaryGraph(base, head, changedPaths) {
-  const nodes = /* @__PURE__ */ new Map(), edges = /* @__PURE__ */ new Map(), evidence = /* @__PURE__ */ new Map();
+function buildRepositoryBoundaryGraph(base, head, changedPaths, configOverride) {
+  const nodes = /* @__PURE__ */ new Map(), edges = /* @__PURE__ */ new Map(), evidence = /* @__PURE__ */ new Map(), warnings = /* @__PURE__ */ new Set();
   for (const snapshot of [base, head]) {
     const files = [...snapshot.files].sort((a, b) => a.path.localeCompare(b.path));
+    for (const file of files) nodes.set(`FILE:${file.path}`, { id: `FILE:${file.path}`, type: "FILE", label: file.path.split("/").at(-1) ?? file.path, path: file.path, changed: changedPaths.has(file.path) });
+    const claimedServiceIds = /* @__PURE__ */ new Set(), claimedModuleIds = /* @__PURE__ */ new Set(), claimedRoots = [];
+    const configFile = files.find((file) => file.path === ".changetrace.yml" || file.path === ".changetrace.yaml");
+    const overrideText = configOverride && configOverride.text.length <= 64 * 1024 ? configOverride.text : void 0;
+    const configText = overrideText ?? (configFile && configFile.bytes.byteLength <= 64 * 1024 ? new TextDecoder("utf-8", { fatal: false }).decode(configFile.bytes) : void 0);
+    if (configText !== void 0) {
+      const configPath = configFile?.path ?? ".changetrace.yml";
+      const validated = validateChangeTraceConfig(configText);
+      if (overrideText !== void 0) warnings.add(`Service/module boundaries used the explicit ${configOverride?.source ?? "config"} override instead of the analyzed snapshot's configuration file.`);
+      if (validated.config) {
+        const keyLine = (key) => {
+          const match = configText.match(new RegExp(`^[ \\t]*${escapeRegExp(key)}:[ \\t]*(?:#.*)?$`, "m"));
+          return match?.index === void 0 ? void 0 : configText.slice(0, match.index).split("\n").length;
+        };
+        const addDeclared = (type, name2, roots, detector, claimedIds) => {
+          for (const root of roots) {
+            const id = `${type}:${root}`;
+            claimedIds.add(id);
+            claimedRoots.push(root);
+            if (!nodes.has(id)) nodes.set(id, { id, type, label: name2, path: root, confidence: "CONFIRMED", detectionMethod: "explicit-config" });
+            const line = keyLine(name2);
+            const item = { evidenceId: `ev:${snapshot.sha.slice(0, 12)}:${configPath}:${type.toLowerCase()}:${name2}:${root}`, snapshotSha: snapshot.sha, path: configPath, ...line === void 0 ? {} : { startLine: line }, evidenceKind: "MANIFEST" };
+            evidence.set(item.evidenceId, item);
+            let matched = 0;
+            for (const file of files) {
+              if (!file.path.startsWith(`${root}/`)) continue;
+              matched++;
+              addEdge(edges, { id: `${detector}:${id}->FILE:${file.path}`, from: id, to: `FILE:${file.path}`, type: "CONTAINS", confidence: "CONFIRMED", detector, ruleVersion: "1.0", evidence: [item] });
+            }
+            if (!matched) warnings.add(`Configured ${type === "SERVICE" ? "service" : "module"} root "${root}" (${name2}) matched no files in the analyzed snapshot.`);
+          }
+        };
+        for (const [name2, mapping2] of Object.entries(validated.config.services ?? {}).sort(([a], [b]) => a.localeCompare(b))) addDeclared("SERVICE", name2, mapping2.roots ?? [], "changetrace-config-services", claimedServiceIds);
+        for (const [name2, mapping2] of Object.entries(validated.config.modules ?? {}).sort(([a], [b]) => a.localeCompare(b))) addDeclared("MODULE", name2, mapping2.roots ?? [], "changetrace-config-modules", claimedModuleIds);
+      } else if (validated.errors.length) warnings.add(".changetrace.yml failed schema validation; explicit service/module mappings were not applied.");
+    }
     for (const file of files) {
-      nodes.set(`FILE:${file.path}`, { id: `FILE:${file.path}`, type: "FILE", label: file.path.split("/").at(-1) ?? file.path, path: file.path, changed: changedPaths.has(file.path) });
-      const parts2 = file.path.split("/");
-      if (["services", "apps", "packages"].includes(parts2[0] ?? "") && parts2.length > 2) {
-        const directory = parts2.slice(0, 2).join("/"), serviceId = `SERVICE:${directory}`;
-        nodes.set(serviceId, { id: serviceId, type: "SERVICE", label: parts2[1], path: directory, confidence: "PROBABLE" });
-        const item = makeFileEvidence(snapshot.sha, file.path, "HEURISTIC", `service:${directory}`);
-        evidence.set(item.evidenceId, item);
-        addEdge(edges, { id: `service-contains:${serviceId}->FILE:${file.path}`, from: serviceId, to: `FILE:${file.path}`, type: "CONTAINS", confidence: "PROBABLE", detector: "directory-service-convention", ruleVersion: "1.0", evidence: [item], limitations: ["Directory grouping only; this is not proof of a separately deployable service."] });
-      }
       if (!file.path.endsWith("pom.xml") || file.bytes.byteLength > 1024 * 1024) continue;
       const text = new TextDecoder("utf-8", { fatal: false }).decode(file.bytes);
       const parent = file.path.includes("/") ? file.path.slice(0, file.path.lastIndexOf("/")) : "";
       const rootId = `MODULE:${parent || "."}`;
       const moduleMatches = [...text.matchAll(/<module>\s*([^<]+?)\s*<\/module>/g)];
       if (!moduleMatches.length) continue;
-      nodes.set(rootId, { id: rootId, type: "MODULE", label: parent.split("/").at(-1) || "root", path: parent || ".", confidence: "CONFIRMED" });
+      if (!nodes.has(rootId)) nodes.set(rootId, { id: rootId, type: "MODULE", label: parent.split("/").at(-1) || "root", path: parent || ".", confidence: "CONFIRMED", detectionMethod: "maven-pom-modules" });
       for (const match of moduleMatches) {
         const raw = match[1].trim().replaceAll("\\", "/");
         const target = normalizeRepositoryPath(parent ? `${parent}/${raw}` : raw);
         if (!target) continue;
         const targetId = `MODULE:${target}`;
-        nodes.set(targetId, { id: targetId, type: "MODULE", label: target.split("/").at(-1), path: target, confidence: "CONFIRMED" });
+        if (claimedModuleIds.has(targetId)) continue;
+        if (!nodes.has(targetId)) nodes.set(targetId, { id: targetId, type: "MODULE", label: target.split("/").at(-1), path: target, confidence: "CONFIRMED", detectionMethod: "maven-pom-modules" });
         const offset = match.index ?? 0;
         const line = text.slice(0, offset).split("\n").length;
         const item = { evidenceId: `ev:${snapshot.sha.slice(0, 12)}:${file.path}:${line}:maven-module`, snapshotSha: snapshot.sha, path: file.path, startLine: line, evidenceKind: "MANIFEST" };
@@ -35658,8 +35731,64 @@ function buildRepositoryBoundaryGraph(base, head, changedPaths) {
         }
       }
     }
+    for (const file of files) {
+      const filename = file.path.split("/").at(-1) ?? "";
+      if (!COMPOSE_FILENAMES.has(filename) || file.bytes.byteLength > 256 * 1024) continue;
+      const composeText = new TextDecoder("utf-8", { fatal: false }).decode(file.bytes);
+      const composeDir = file.path.includes("/") ? file.path.slice(0, file.path.lastIndexOf("/")) : "";
+      for (const service of readComposeServices(composeText).sort((a, b) => a.name.localeCompare(b.name))) {
+        const contextDir = service.context ? normalizeRepositoryPath(composeDir ? `${composeDir}/${service.context}` : service.context) : void 0;
+        const id = contextDir ? `SERVICE:${contextDir}` : `SERVICE:${composeDir ? `${composeDir}/${service.name}` : service.name}`;
+        if (nodes.has(id)) continue;
+        claimedServiceIds.add(id);
+        if (contextDir) claimedRoots.push(contextDir);
+        nodes.set(id, { id, type: "SERVICE", label: service.name, path: contextDir ?? (composeDir || "."), confidence: "CONFIRMED", detectionMethod: "docker-compose" });
+        const line = composeKeyLine(composeText, service.name);
+        const item = { evidenceId: `ev:${snapshot.sha.slice(0, 12)}:${file.path}:compose:${service.name}`, snapshotSha: snapshot.sha, path: file.path, ...line === void 0 ? {} : { startLine: line }, evidenceKind: "MANIFEST" };
+        evidence.set(item.evidenceId, item);
+        if (!contextDir) continue;
+        for (const candidate of files) {
+          if (!candidate.path.startsWith(`${contextDir}/`)) continue;
+          addEdge(edges, { id: `compose-service:${id}->FILE:${candidate.path}`, from: id, to: `FILE:${candidate.path}`, type: "CONTAINS", confidence: "PROBABLE", detector: "docker-compose-services", ruleVersion: "1.0", evidence: [item], limitations: ["File containment follows the declared compose build context; no build, image or runtime inspection was performed."] });
+        }
+      }
+    }
+    for (const file of files) {
+      const parts2 = file.path.split("/");
+      if (!["services", "apps", "packages"].includes(parts2[0] ?? "") || parts2.length <= 2) continue;
+      const directory = parts2.slice(0, 2).join("/"), serviceId = `SERVICE:${directory}`;
+      if (claimedServiceIds.has(serviceId) || claimedRoots.some((root) => file.path.startsWith(`${root}/`))) continue;
+      if (!nodes.has(serviceId)) nodes.set(serviceId, { id: serviceId, type: "SERVICE", label: parts2[1], path: directory, confidence: "PROBABLE", detectionMethod: "directory-heuristic" });
+      const item = makeFileEvidence(snapshot.sha, file.path, "HEURISTIC", `service:${directory}`);
+      evidence.set(item.evidenceId, item);
+      addEdge(edges, { id: `service-contains:${serviceId}->FILE:${file.path}`, from: serviceId, to: `FILE:${file.path}`, type: "CONTAINS", confidence: "PROBABLE", detector: "directory-service-convention", ruleVersion: "1.0", evidence: [item], limitations: ["Directory grouping only; this is not proof of a separately deployable service."] });
+    }
   }
-  return { nodes: [...nodes.values()].sort((a, b) => a.id.localeCompare(b.id)), edges: [...edges.values()].sort((a, b) => a.id.localeCompare(b.id)), evidence: [...evidence.values()].sort((a, b) => a.evidenceId.localeCompare(b.evidenceId)) };
+  return { nodes: [...nodes.values()].sort((a, b) => a.id.localeCompare(b.id)), edges: [...edges.values()].sort((a, b) => a.id.localeCompare(b.id)), evidence: [...evidence.values()].sort((a, b) => a.evidenceId.localeCompare(b.evidenceId)), warnings: [...warnings].sort() };
+}
+var COMPOSE_FILENAMES = /* @__PURE__ */ new Set(["docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml"]);
+function readComposeServices(text) {
+  const document = (0, import_yaml2.parseDocument)(text, { uniqueKeys: true });
+  if (document.errors.length) return [];
+  const raw = document.toJS({ maxAliasCount: 0 });
+  const services = raw?.services;
+  if (!services || typeof services !== "object" || Array.isArray(services)) return [];
+  return Object.entries(services).map(([name2, value]) => {
+    const definition = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+    const build = definition.build;
+    const context = typeof build === "string" ? build : build && typeof build === "object" && !Array.isArray(build) && typeof build.context === "string" ? build.context : void 0;
+    return { name: name2, ...context ? { context } : {} };
+  });
+}
+function composeKeyLine(text, name2) {
+  const servicesMatch = text.match(/^[ \t]*services:[ \t]*(?:#.*)?$/m);
+  if (!servicesMatch || servicesMatch.index === void 0) return void 0;
+  const start2 = servicesMatch.index;
+  const match = text.slice(start2).match(new RegExp(`^[ \\t]*${escapeRegExp(name2)}:[ \\t]*(?:#.*)?$`, "m"));
+  return match?.index === void 0 ? void 0 : text.slice(0, start2 + match.index).split("\n").length;
+}
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 function normalizeRepositoryPath(path) {
   const parts2 = [];
@@ -35675,43 +35804,187 @@ function normalizeRepositoryPath(path) {
 function makeFileEvidence(sha, path, kind, key) {
   return { evidenceId: `ev:${sha.slice(0, 12)}:${path}:${key}`, snapshotSha: sha, path, evidenceKind: kind };
 }
-function recordUnresolved(nodes, edges, evidence, source, from, line, column, kind, candidateCount, evidenceKind) {
+function recordUnresolved(nodes, edges, evidence, source, from, line, column, kind, candidateCount, evidenceKind, limitation) {
   const key = `${source.path}:${line}:${column}:${kind.toLowerCase()}`;
   const nodeId = `UNRESOLVED:${key}`;
   const evidenceId = `ev:${source.snapshotSha.slice(0, 12)}:${key}:unresolved`;
   const item = { evidenceId, snapshotSha: source.snapshotSha, path: source.path, startLine: line, startColumn: column, evidenceKind };
   nodes.set(nodeId, { id: nodeId, type: "UNRESOLVED", label: `Unresolved ${kind.toLowerCase()}`, path: source.path, confidence: "UNKNOWN" });
   evidence.set(evidenceId, item);
-  addEdge(edges, { id: `unresolved:${key}`, from, to: nodeId, type: "UNRESOLVED", confidence: "UNKNOWN", detector: "bounded-static-resolution", ruleVersion: "1.0", evidence: [item], limitations: [candidateCount === 0 ? "No unique in-snapshot target was found." : `${candidateCount} in-snapshot targets matched; destination remains unresolved.`] });
+  addEdge(edges, { id: `unresolved:${key}`, from, to: nodeId, type: "UNRESOLVED", confidence: "UNKNOWN", detector: "bounded-static-resolution", ruleVersion: "1.0", evidence: [item], limitations: [limitation ?? (candidateCount === 0 ? "No unique in-snapshot target was found." : `${candidateCount} in-snapshot targets matched; destination remains unresolved.`)] });
 }
-function resolveImport(source, specifier, sources) {
-  if (source.language === "java") {
-    if (specifier.endsWith(".*")) return [];
-    const matchingPaths = /* @__PURE__ */ new Set();
-    for (const candidate of sources.values()) {
-      if (candidate.language !== "java") continue;
-      if (candidate.declarations.some((item) => item.qualifiedName === specifier || item.kind === "CLASS" && specifier.startsWith(`${item.qualifiedName}.`))) matchingPaths.add(candidate.path);
+var SOURCE_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"];
+var TS_CONFIG_FILE = /(^|\/)tsconfig(?:\.[^/]+)?\.json$/;
+function readTsconfigHints(files) {
+  const aliases = [];
+  const configs = files.filter((file) => TS_CONFIG_FILE.test(file.path) && !file.path.split("/").includes("node_modules") && file.bytes.byteLength <= 64 * 1024).sort((a, b) => pathDepth(a.path) - pathDepth(b.path) || a.path.localeCompare(b.path)).slice(0, 20);
+  for (const file of configs) {
+    const text = new TextDecoder("utf-8", { fatal: false }).decode(file.bytes);
+    const parsed = parseJsonc(text);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) continue;
+    const compilerOptions = parsed.compilerOptions;
+    if (!compilerOptions || typeof compilerOptions !== "object" || Array.isArray(compilerOptions)) continue;
+    const baseUrl = typeof compilerOptions.baseUrl === "string" ? compilerOptions.baseUrl : ".";
+    const paths = compilerOptions.paths;
+    if (!paths || typeof paths !== "object" || Array.isArray(paths)) continue;
+    const configDir = file.path.includes("/") ? file.path.slice(0, file.path.lastIndexOf("/")) : "";
+    const baseDir = normalizePathSegments(`${configDir}/${baseUrl}`);
+    for (const [pattern, targets] of Object.entries(paths).sort(([a], [b]) => a.localeCompare(b))) {
+      if (!Array.isArray(targets) || !targets.every((target) => typeof target === "string")) continue;
+      aliases.push({ pattern, targets: targets.map((target) => normalizePathSegments(`${baseDir}/${target}`)), scopeDir: configDir });
     }
-    return [...matchingPaths].sort();
   }
-  if (!specifier.startsWith(".")) return [];
-  const base = source.path.split("/").slice(0, -1);
-  const joined = [...base, ...specifier.replaceAll("\\", "/").split("/")];
+  return { aliases };
+}
+function resolveImport(source, specifier, sources, hints) {
+  if (source.language === "java") return { paths: resolveJavaImport(specifier, sources), aliasMatched: false };
+  if (specifier.startsWith(".")) {
+    const base = source.path.split("/").slice(0, -1);
+    const stem = normalizePathSegments([...base, specifier.replaceAll("\\", "/")].join("/"));
+    return { paths: stem ? resolveStem(stem, sources) : [], aliasMatched: false };
+  }
+  const alias = resolveAliasImport(source.path, specifier, sources, hints);
+  return { paths: alias.paths, aliasMatched: alias.matched };
+}
+function resolveJavaImport(specifier, sources) {
+  if (specifier.endsWith(".*")) return [];
+  const matchingPaths = /* @__PURE__ */ new Set();
+  for (const candidate of sources.values()) {
+    if (candidate.language !== "java") continue;
+    if (candidate.declarations.some((item) => item.qualifiedName === specifier || item.kind === "CLASS" && specifier.startsWith(`${item.qualifiedName}.`))) matchingPaths.add(candidate.path);
+  }
+  return [...matchingPaths].sort();
+}
+function collectExportedDeclarations(sources, targetPath, name2, kinds, exportedOnly, hints, visited = /* @__PURE__ */ new Set()) {
+  const found = /* @__PURE__ */ new Map();
+  if (visited.has(targetPath) || visited.size >= 16) return found;
+  visited.add(targetPath);
+  const target = sources.get(targetPath);
+  if (!target) return found;
+  for (const declaration of target.declarations) {
+    if (declaration.name !== name2 || !kinds.has(declaration.kind)) continue;
+    if (exportedOnly && !declaration.exported) continue;
+    found.set(declarationNodeId(target.path, declaration), { path: target.path, declaration });
+  }
+  for (const reExport of target.imports) {
+    if (reExport.dynamic || !reExport.reExport || !reExport.source) continue;
+    if (reExport.bindings.length > 0 && !reExport.bindings.includes(name2)) continue;
+    for (const nestedPath of resolveImport(target, reExport.source, sources, hints).paths) {
+      for (const [nodeId, candidate] of collectExportedDeclarations(sources, nestedPath, name2, kinds, exportedOnly, hints, visited)) found.set(nodeId, candidate);
+    }
+  }
+  return found;
+}
+function resolveAliasImport(sourcePath, specifier, sources, hints) {
+  const applicable = hints.aliases.filter((alias) => !alias.scopeDir || sourcePath.startsWith(`${alias.scopeDir}/`));
+  const scopes = [...new Set(applicable.map((alias) => alias.scopeDir))].sort((a, b) => pathDepth(b) - pathDepth(a) || a.localeCompare(b));
+  for (const scope of scopes) {
+    const matches2 = applicable.filter((alias) => alias.scopeDir === scope).flatMap((alias) => {
+      const capture = matchAlias(specifier, alias.pattern);
+      if (capture === void 0) return [];
+      const star = alias.pattern.indexOf("*");
+      const prefix = star === -1 ? alias.pattern.length : star;
+      const suffix = star === -1 ? 0 : alias.pattern.length - star - 1;
+      return [{ alias, capture, prefix, suffix }];
+    });
+    if (!matches2.length) continue;
+    const bestPrefix = Math.max(...matches2.map((item) => item.prefix));
+    const prefixMatches = matches2.filter((item) => item.prefix === bestPrefix);
+    const bestSuffix = Math.max(...prefixMatches.map((item) => item.suffix));
+    const paths = /* @__PURE__ */ new Set();
+    for (const { alias, capture } of prefixMatches.filter((item) => item.suffix === bestSuffix)) {
+      for (const target of alias.targets) {
+        const stem = target.includes("*") ? target.replace("*", capture) : target;
+        for (const path of resolveStem(stem, sources)) paths.add(path);
+      }
+    }
+    return { paths: [...paths].sort(), matched: true };
+  }
+  return { paths: [], matched: false };
+}
+function matchAlias(specifier, pattern) {
+  const star = pattern.indexOf("*");
+  if (star === -1) return specifier === pattern ? "" : void 0;
+  const prefix = pattern.slice(0, star), suffix = pattern.slice(star + 1);
+  if (!specifier.startsWith(prefix) || !specifier.endsWith(suffix) || specifier.length < prefix.length + suffix.length) return void 0;
+  return specifier.slice(prefix.length, specifier.length - suffix.length);
+}
+function resolveStem(stem, sources) {
+  if (sources.has(stem)) return [stem];
+  const matches2 = SOURCE_EXTENSIONS.map((extension) => `${stem}${extension}`).filter((path) => sources.has(path));
+  if (matches2.length) return [...new Set(matches2)].sort();
+  return SOURCE_EXTENSIONS.map((extension) => `${stem}/index${extension}`).filter((path) => sources.has(path)).sort();
+}
+function normalizePathSegments(value) {
   const normalized = [];
-  for (const part of joined) {
+  for (const part of value.replaceAll("\\", "/").split("/")) {
     if (!part || part === ".") continue;
     if (part === "..") {
-      if (!normalized.length) return [];
+      if (!normalized.length) return "";
       normalized.pop();
     } else normalized.push(part);
   }
-  const stem = normalized.join("/");
-  const exact = sources.has(stem) ? [stem] : [];
-  if (exact.length) return exact;
-  const extensions = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"];
-  const matches = extensions.map((extension) => `${stem}${extension}`).filter((path) => sources.has(path));
-  if (matches.length) return [...new Set(matches)].sort();
-  return extensions.map((extension) => `${stem}/index${extension}`).filter((path) => sources.has(path)).sort();
+  return normalized.join("/");
+}
+function pathDepth(path) {
+  return path.split("/").length - 1;
+}
+function parseJsonc(text) {
+  let output = "", index = 0;
+  while (index < text.length) {
+    const char = text[index];
+    if (char === '"') {
+      const start2 = index;
+      index++;
+      while (index < text.length && text[index] !== '"') {
+        if (text[index] === "\\") index++;
+        index++;
+      }
+      index++;
+      output += text.slice(start2, index);
+      continue;
+    }
+    if (char === "/" && text[index + 1] === "/") {
+      while (index < text.length && text[index] !== "\n") index++;
+      continue;
+    }
+    if (char === "/" && text[index + 1] === "*") {
+      index += 2;
+      while (index < text.length && !(text[index] === "*" && text[index + 1] === "/")) index++;
+      index += 2;
+      continue;
+    }
+    output += char;
+    index++;
+  }
+  try {
+    return JSON.parse(stripTrailingCommas(output));
+  } catch {
+    return void 0;
+  }
+}
+function stripTrailingCommas(text) {
+  let output = "";
+  for (let index = 0; index < text.length; index++) {
+    const char = text[index];
+    if (char === '"') {
+      const start2 = index;
+      index++;
+      while (index < text.length && text[index] !== '"') {
+        if (text[index] === "\\") index++;
+        index++;
+      }
+      output += text.slice(start2, index + 1);
+      continue;
+    }
+    if (char === ",") {
+      let lookahead = index + 1;
+      while (lookahead < text.length && /\s/.test(text[lookahead])) lookahead++;
+      if (text[lookahead] === "}" || text[lookahead] === "]") continue;
+    }
+    output += char;
+  }
+  return output;
 }
 function makeEvidence(source, declaration, kind) {
   return { evidenceId: `ev:${source.snapshotSha.slice(0, 12)}:${source.path}:${declaration.startLine}:${declaration.startColumn}:decl`, snapshotSha: source.snapshotSha, path: source.path, startLine: declaration.startLine, startColumn: declaration.startColumn, endLine: declaration.endLine, endColumn: declaration.endColumn, evidenceKind: kind };
@@ -35727,32 +36000,198 @@ function addEdge(edges, edge) {
   edges.set(edge.id, { ...existing, evidence: [...byId.values()].sort((a, b) => a.evidenceId.localeCompare(b.evidenceId)) });
 }
 
-// ../packages/analysis-core/src/index.ts
-var import_yaml2 = __toESM(require_dist(), 1);
+// ../packages/analysis-core/src/completeness.ts
+function deriveCompletenessStatus(evidence) {
+  if (evidence.insufficientEvidence) return "INSUFFICIENT";
+  if (evidence.unsupportedFiles > 0 || evidence.parserErrors > 0 || evidence.truncationCount > 0 || evidence.parseSkipped > 0 || evidence.fileListIncomplete) return "PARTIAL";
+  return "COMPLETE";
+}
 
-// ../packages/analysis-core/src/config.ts
-var import_yaml = __toESM(require_dist(), 1);
-var relativePaths = external_exports.array(external_exports.string().min(1).refine((value) => !value.startsWith("/") && !value.includes("\\") && !value.split("/").includes(".."), "Paths must be repository-relative and cannot traverse upward."));
-var language = external_exports.enum(["java", "typescript", "javascript", "tsx"]);
-var mapping = external_exports.object({ roots: relativePaths.optional(), language: external_exports.array(language).optional(), apiSpecs: relativePaths.optional(), consumes: external_exports.array(external_exports.object({ service: external_exports.string().min(1), operation: external_exports.string().optional() }).strict()).optional() }).passthrough();
-var ChangeTraceConfigSchema = external_exports.object({
-  version: external_exports.literal(1),
-  services: external_exports.record(external_exports.string(), mapping).optional(),
-  modules: external_exports.record(external_exports.string(), external_exports.object({ roots: relativePaths.optional() }).passthrough()).optional(),
-  ignore: external_exports.object({ paths: relativePaths.optional() }).passthrough().optional(),
-  analysis: external_exports.object({ maxImpactDepth: external_exports.number().int().min(1).max(10).optional(), includePossibleEdges: external_exports.boolean().optional(), maxFiles: external_exports.number().int().min(1).max(1e4).optional(), maxSourceBytes: external_exports.number().int().min(1).max(500 * 1024 * 1024).optional() }).passthrough().optional(),
-  languageOverrides: external_exports.record(external_exports.string(), language).optional(),
-  apiSpecs: relativePaths.optional(),
-  provider: external_exports.record(external_exports.string(), external_exports.unknown()).optional(),
-  consumes: external_exports.array(external_exports.record(external_exports.string(), external_exports.unknown())).optional(),
-  tests: external_exports.array(external_exports.record(external_exports.string(), external_exports.unknown())).optional()
-}).passthrough();
+// ../packages/analysis-core/src/migration.ts
+function classifyMigration(text, limit = 128 * 1024) {
+  const sql = sanitizeSql(text.slice(0, limit));
+  const labels = [];
+  if (/\bDROP\s+(?:TABLE|COLUMN|SCHEMA|DATABASE|INDEX|CONSTRAINT|VIEW)\b/.test(sql) || /\bTRUNCATE\s+(?:TABLE\s+)?[A-Za-z0-9_."`[\]]+/.test(sql)) labels.push("DROP_OR_TRUNCATE");
+  if (labels.length) return { classification: "DESTRUCTIVE", labels: labels.sort() };
+  if (/\bALTER\s+(?:TABLE\s+)?[A-Za-z0-9_."`[\]]+\s+ALTER\s+COLUMN\b[^;]{0,160}\b(?:TYPE|SET\s+NOT\s+NULL)\b/.test(sql)) labels.push("ALTER_COLUMN_TYPE_OR_NULLABILITY");
+  if (/\bRENAME\s+(?:COLUMN|TABLE|CONSTRAINT)\b/.test(sql)) labels.push("RENAME");
+  if (/\bADD\s+(?:COLUMN\s+)?[A-Za-z0-9_."`[\]]+[^;]{0,160}\bNOT\s+NULL\b/.test(sql) && !/\bDEFAULT\b/.test(sql)) labels.push("ADD_NOT_NULL_WITHOUT_DEFAULT");
+  if (/\bDROP\s+CONSTRAINT\b/.test(sql)) labels.push("DROP_CONSTRAINT");
+  if (labels.length) return { classification: "UNCERTAIN", labels: [...new Set(labels)].sort() };
+  return { classification: "NONE", labels: [] };
+}
+function sanitizeSql(value) {
+  return value.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/--[^\n\r]*/g, " ").replace(/'(?:[^']|'')*'/g, "''").replace(/"(?:[^"]|"")*"/g, '""').toUpperCase();
+}
+
+// ../packages/analysis-core/src/fingerprint.ts
+var INITIAL_STATE = [
+  1779033703,
+  3144134277,
+  1013904242,
+  2773480762,
+  1359893119,
+  2600822924,
+  528734635,
+  1541459225
+];
+var ROUND_CONSTANTS = [
+  1116352408,
+  1899447441,
+  3049323471,
+  3921009573,
+  961987163,
+  1508970993,
+  2453635748,
+  2870763221,
+  3624381080,
+  310598401,
+  607225278,
+  1426881987,
+  1925078388,
+  2162078206,
+  2614888103,
+  3248222580,
+  3835390401,
+  4022224774,
+  264347078,
+  604807628,
+  770255983,
+  1249150122,
+  1555081692,
+  1996064986,
+  2554220882,
+  2821834349,
+  2952996808,
+  3210313671,
+  3336571891,
+  3584528711,
+  113926993,
+  338241895,
+  666307205,
+  773529912,
+  1294757372,
+  1396182291,
+  1695183700,
+  1986661051,
+  2177026350,
+  2456956037,
+  2730485921,
+  2820302411,
+  3259730800,
+  3345764771,
+  3516065817,
+  3600352804,
+  4094571909,
+  275423344,
+  430227734,
+  506948616,
+  659060556,
+  883997877,
+  958139571,
+  1322822218,
+  1537002063,
+  1747873779,
+  1955562222,
+  2024104815,
+  2227730452,
+  2361852424,
+  2428436474,
+  2756734187,
+  3204031479,
+  3329325298
+];
+function rotateRight(value, shift) {
+  return value >>> shift | value << 32 - shift;
+}
+function sha256Hex(value) {
+  const bytes = new TextEncoder().encode(value);
+  const paddedLength = bytes.length + 9 + 63 >> 6 << 6;
+  const padded = new Uint8Array(paddedLength);
+  padded.set(bytes);
+  padded[bytes.length] = 128;
+  const view = new DataView(padded.buffer);
+  const bitLength = bytes.length * 8;
+  view.setUint32(paddedLength - 8, Math.floor(bitLength / 4294967296));
+  view.setUint32(paddedLength - 4, bitLength >>> 0);
+  const state = new Uint32Array(INITIAL_STATE);
+  const schedule = new Uint32Array(64);
+  for (let offset = 0; offset < paddedLength; offset += 64) {
+    for (let index = 0; index < 16; index++) schedule[index] = view.getUint32(offset + index * 4);
+    for (let index = 16; index < 64; index++) {
+      const previous = schedule[index - 15];
+      const recent = schedule[index - 2];
+      const small0 = rotateRight(previous, 7) ^ rotateRight(previous, 18) ^ previous >>> 3;
+      const small1 = rotateRight(recent, 17) ^ rotateRight(recent, 19) ^ recent >>> 10;
+      schedule[index] = schedule[index - 16] + small0 + schedule[index - 7] + small1 >>> 0;
+    }
+    let a = state[0], b = state[1], c = state[2], d = state[3], e = state[4], f = state[5], g = state[6], h = state[7];
+    for (let index = 0; index < 64; index++) {
+      const large1 = rotateRight(e, 6) ^ rotateRight(e, 11) ^ rotateRight(e, 25);
+      const choice = e & f ^ ~e & g;
+      const first = h + large1 + choice + ROUND_CONSTANTS[index] + schedule[index] >>> 0;
+      const large0 = rotateRight(a, 2) ^ rotateRight(a, 13) ^ rotateRight(a, 22);
+      const majority = a & b ^ a & c ^ b & c;
+      const second = large0 + majority >>> 0;
+      h = g;
+      g = f;
+      f = e;
+      e = d + first >>> 0;
+      d = c;
+      c = b;
+      b = a;
+      a = first + second >>> 0;
+    }
+    state[0] = state[0] + a >>> 0;
+    state[1] = state[1] + b >>> 0;
+    state[2] = state[2] + c >>> 0;
+    state[3] = state[3] + d >>> 0;
+    state[4] = state[4] + e >>> 0;
+    state[5] = state[5] + f >>> 0;
+    state[6] = state[6] + g >>> 0;
+    state[7] = state[7] + h >>> 0;
+  }
+  return [...state].map((word) => word.toString(16).padStart(8, "0")).join("");
+}
+function canonicalJson(value) {
+  if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
+  if (Array.isArray(value)) return `[${value.map((item) => canonicalJson(item)).join(",")}]`;
+  const record = value;
+  const members = Object.keys(record).sort().filter((key) => record[key] !== void 0).map((key) => `${JSON.stringify(key)}:${canonicalJson(record[key])}`);
+  return `{${members.join(",")}}`;
+}
+function fingerprintConfig(config) {
+  return sha256Hex(canonicalJson(config ?? null));
+}
 
 // ../packages/analysis-core/src/index.ts
+var import_yaml3 = __toESM(require_dist(), 1);
 var rank = { CONFIRMED: 0, PROBABLE: 1, POSSIBLE: 2, UNKNOWN: 3 };
+function buildTruncations(facts) {
+  return [
+    ...facts.parseSkipped ? [`PARSE_CAP: ${facts.parseSkipped} supported source files were omitted by the parse budget; dependents in omitted files are not represented.`] : [],
+    ...facts.patchIncomplete ? ["PATCH_CAP: some local patch bodies exceeded the per-file or total patch budget; file-level change counts remain complete."] : [],
+    ...facts.impactTruncated ? ["IMPACT_DEPTH: reverse impact paths were truncated by the configured depth or path bound."] : [],
+    ...facts.graphTruncated ? [`GRAPH_CAP: the graph exceeded ${GRAPH_NODE_CAP} nodes or ${GRAPH_EDGE_CAP} edges and was truncated deterministically; impacted nodes and paths that depended on omitted entries are not represented.`] : [],
+    ...facts.fileListIncomplete ? ["FILE_LIST_CAP: the changed-file list reached the documented GitHub or configured file cap; only the listed changed files were analyzed."] : [],
+    ...facts.extra ?? []
+  ];
+}
+var GRAPH_NODE_CAP = 15e3;
+var GRAPH_EDGE_CAP = 6e4;
+function boundGraph(nodes, edges, paths, nodeCap = GRAPH_NODE_CAP, edgeCap = GRAPH_EDGE_CAP) {
+  const nodeCapped = nodes.length > nodeCap, edgeCapped = edges.length > edgeCap;
+  const boundedNodes = nodeCapped ? nodes.slice(0, nodeCap) : nodes;
+  const retainedNodeIds = new Set(boundedNodes.map((node) => node.id));
+  const boundedEdges = (nodeCapped || edgeCapped ? edges.filter((edge) => retainedNodeIds.has(edge.from) && retainedNodeIds.has(edge.to)) : edges).slice(0, edgeCap);
+  const boundedEdgeIds = new Set(boundedEdges.map((edge) => edge.id));
+  const boundedPaths = nodeCapped || edgeCapped ? paths.filter((path) => retainedNodeIds.has(path.seedNodeId) && retainedNodeIds.has(path.impactedNodeId) && path.edgeIds.every((edgeId) => boundedEdgeIds.has(edgeId))) : [...paths];
+  return { nodes: boundedNodes, edges: boundedEdges, paths: boundedPaths, truncated: nodeCapped || edgeCapped || boundedEdges.length < edges.length };
+}
 function traceReverseImpactDetailed(seedIds, edges, options = {}) {
   const maxDepth = Math.max(1, Math.floor(options.maxDepth ?? 5));
   const maxPaths = Math.max(1, Math.floor(options.maxPathsPerSeed ?? 100));
+  const maxTotalPaths = Math.max(1, Math.floor(options.maxTotalPaths ?? 2e3));
   const incoming = /* @__PURE__ */ new Map();
   for (const edge of edges) {
     if (edge.type === "CONTAINS") continue;
@@ -35763,8 +36202,12 @@ function traceReverseImpactDetailed(seedIds, edges, options = {}) {
   }
   for (const list of incoming.values()) list.sort((a, b) => a.from.localeCompare(b.from) || a.id.localeCompare(b.id));
   const paths = [];
-  let truncated = false;
+  let truncated = false, total = 0;
   for (const seedNodeId of [...new Set(seedIds)].sort()) {
+    if (total >= maxTotalPaths) {
+      truncated = true;
+      break;
+    }
     const queue = [{ nodeId: seedNodeId, edgeIds: [], confidence: "CONFIRMED", visited: /* @__PURE__ */ new Set([seedNodeId]) }];
     let count = 0;
     while (queue.length && count < maxPaths) {
@@ -35773,9 +36216,11 @@ function traceReverseImpactDetailed(seedIds, edges, options = {}) {
         if ((incoming.get(current.nodeId) ?? []).some((edge) => !current.visited.has(edge.from))) truncated = true;
         continue;
       }
-      for (const edge of incoming.get(current.nodeId) ?? []) {
+      const outgoing = incoming.get(current.nodeId) ?? [];
+      for (let index = 0; index < outgoing.length; index++) {
+        const edge = outgoing[index];
         if (current.visited.has(edge.from)) continue;
-        if (count >= maxPaths) {
+        if (count >= maxPaths || total >= maxTotalPaths) {
           truncated = true;
           break;
         }
@@ -35783,8 +36228,12 @@ function traceReverseImpactDetailed(seedIds, edges, options = {}) {
         const confidence = rank[edge.confidence] > rank[current.confidence] ? edge.confidence : current.confidence;
         paths.push({ id: `impact:${seedNodeId}:${edge.from}:${edgeIds.join("/")}`, seedNodeId, impactedNodeId: edge.from, edgeIds, depth: edgeIds.length, confidence });
         count++;
+        total++;
         queue.push({ nodeId: edge.from, edgeIds, confidence, visited: /* @__PURE__ */ new Set([...current.visited, edge.from]) });
-        if (count >= maxPaths) break;
+        if (count >= maxPaths || total >= maxTotalPaths) {
+          if (index < outgoing.length - 1) truncated = true;
+          break;
+        }
       }
     }
     if (queue.some((current) => (incoming.get(current.nodeId) ?? []).some((edge) => !current.visited.has(edge.from)))) truncated = true;
@@ -35804,6 +36253,8 @@ function calculateRisk(input) {
   add("VERIFICATION_GAP", Math.min(20, (input.servicesWithoutTests ?? 0) * 10));
   add("CANDIDATE_WITHOUT_EXECUTION_EVIDENCE", Math.min(6, (input.servicesWithCandidates ?? 0) * 2));
   add("CONFIGURATION_CHANGE", Math.min(15, (input.configChanges ?? 0) * 5));
+  add("DESTRUCTIVE_MIGRATION", Math.min(40, (input.destructiveMigrations ?? 0) * 20));
+  add("UNCERTAIN_MIGRATION", Math.min(16, (input.uncertainMigrations ?? 0) * 8));
   add("UNSUPPORTED_IMPACT_AREA", Math.min(15, (input.unsupportedIntersecting ?? 0) * 8));
   add("CHANGED_FILE_PARSER_ERROR", (input.parserErrorsOnChanges ?? 0) > 0 ? 10 : 0);
   add("VERIFIED_CHANGED_LINE_COVERAGE", -Math.min(10, Math.max(0, input.verifiedCoverageHits ?? 0) * 3));
@@ -35834,8 +36285,13 @@ function compareOpenApi(baseText, headText, path, baseSha, headSha) {
       const beforeRequest = requestSchema(beforeOperation);
       const afterRequest = requestSchema(afterOperation);
       compareRequiredRequest(route, operationName, beforeRequest, afterRequest, path, base, head, baseSha, headSha, findings, limitations);
+      compareRequestParameters(route, operationName, beforeOperation, afterOperation, path, base, head, baseSha, headSha, findings, limitations);
+      compareRequestMediaTypes(route, operationName, beforeOperation, afterOperation, path, baseSha, headSha, findings);
       const beforeResponses = asObject(beforeOperation.responses), afterResponses = asObject(afterOperation.responses);
       const responseCodes = Object.keys(beforeResponses).filter((code) => /^\d{3}$/.test(code)).sort();
+      for (const code of Object.keys(afterResponses).filter((candidate) => /^\d{3}$/.test(candidate) && !(candidate in beforeResponses)).sort()) {
+        findings.push(makeOpenApiFinding("OPENAPI-RESPONSE-STATUS-ADDED", "LOW", "POSSIBLE", operationName, `response status ${code}`, path, baseSha, headSha, `response-status-added:${code}`));
+      }
       for (const code of responseCodes) {
         if (!(code in afterResponses)) {
           findings.push(makeOpenApiFinding("OPENAPI-RESPONSE-STATUS-REMOVED", "MEDIUM", "PROBABLE", operationName, `response status ${code}`, path, baseSha, headSha, `response-status:${code}`));
@@ -35858,21 +36314,30 @@ function compareOpenApi(baseText, headText, path, baseSha, headSha) {
   if (externalRef) limitations.push("External OpenAPI references are not resolved; affected schema comparisons may be incomplete.");
   const unique = new Map(findings.map((finding) => [finding.id, finding]));
   const operationIds = /* @__PURE__ */ new Map();
-  for (const document of [base, head]) for (const [route, rawPath] of Object.entries(asObject(document.paths))) {
-    for (const [method, rawOperation] of Object.entries(asObject(rawPath))) {
-      const operationId = asObject(rawOperation).operationId;
-      if (HTTP_METHODS.has(method.toLowerCase()) && typeof operationId === "string" && operationId.trim()) operationIds.set(`${method.toUpperCase()} ${route}`, operationId.trim());
+  const duplicateIds = /* @__PURE__ */ new Set();
+  for (const document of [base, head]) {
+    const documentIds = /* @__PURE__ */ new Map();
+    for (const [route, rawPath] of Object.entries(asObject(document.paths))) {
+      for (const [method, rawOperation] of Object.entries(asObject(rawPath))) {
+        const operationId = asObject(rawOperation).operationId;
+        if (!HTTP_METHODS.has(method.toLowerCase()) || typeof operationId !== "string" || !operationId.trim()) continue;
+        const normalized = operationId.trim();
+        operationIds.set(`${method.toUpperCase()} ${route}`, normalized);
+        documentIds.set(normalized, (documentIds.get(normalized) ?? 0) + 1);
+      }
     }
+    for (const [operationId, count] of documentIds) if (count > 1) duplicateIds.add(operationId);
   }
+  for (const operationId of duplicateIds) limitations.push(`Duplicate operationId "${operationId}" is ambiguous; generated-client consumer mapping was not applied for it.`);
   for (const finding of unique.values()) {
     const operationId = operationIds.get(finding.operation);
-    if (operationId) finding.operationId = operationId;
+    if (operationId && !duplicateIds.has(operationId)) finding.operationId = operationId;
   }
   return { findings: [...unique.values()].sort((a, b) => a.severity.localeCompare(b.severity) || a.ruleId.localeCompare(b.ruleId) || a.operation.localeCompare(b.operation) || a.schema.localeCompare(b.schema)), limitations: [...new Set(limitations)].sort(), supported: true };
 }
 function parseOpenApi(source) {
   try {
-    const doc = (0, import_yaml2.parseDocument)(source, { uniqueKeys: true });
+    const doc = (0, import_yaml3.parseDocument)(source, { uniqueKeys: true });
     if (doc.errors.length) return void 0;
     const value = asObject(doc.toJS({ maxAliasCount: 100 }));
     const version = value.openapi;
@@ -35908,12 +36373,81 @@ function compareRequiredRequest(route, operation, before, after, path, baseRoot,
   }
   for (const property of Object.keys(oldProperties).filter((name2) => name2 in newProperties).sort()) {
     const oldProperty = asObject(oldProperties[property]), newProperty = asObject(newProperties[property]);
-    const oldType = schemaType(oldProperty), newType = schemaType(newProperty);
-    if (oldType && newType && oldType !== newType) findings.push(makeOpenApiFinding("OPENAPI-REQUEST-PROPERTY-TYPE-NARROWED", "HIGH", "CONFIRMED", operation, `${route}.request.${property} (${oldType} \u2192 ${newType})`, path, baseSha, headSha, `request:${property}:type`));
-    const oldEnum = asArray(oldProperty.enum), newEnum = asArray(newProperty.enum);
-    if (oldEnum.length && newEnum.length && oldEnum.some((item) => !newEnum.some((candidate) => JSON.stringify(candidate) === JSON.stringify(item)))) findings.push(makeOpenApiFinding("OPENAPI-REQUEST-ENUM-VALUE-REMOVED", "HIGH", "CONFIRMED", operation, `${route}.request.${property} enum`, path, baseSha, headSha, `request:${property}:enum`));
-    if (isNullable(oldProperty) && !isNullable(newProperty)) findings.push(makeOpenApiFinding("OPENAPI-REQUEST-NULLABILITY-NARROWED", "HIGH", "CONFIRMED", operation, `${route}.request.${property} no longer accepts null`, path, baseSha, headSha, `request:${property}:nullable`));
+    pushRequestConstraintFindings(operation, `${route}.request.${property}`, oldProperty, newProperty, path, baseSha, headSha, findings, `request:${property}`);
+    if (oldRequired.has(property) && !newRequired.has(property)) findings.push(makeOpenApiFinding("OPENAPI-REQUEST-REQUIRED-REMOVED", "LOW", "CONFIRMED", operation, `${route}.request.${property} is no longer required`, path, baseSha, headSha, `request:${property}:required-removed`));
   }
+  for (const property of Object.keys(newProperties).filter((name2) => !(name2 in oldProperties)).sort()) {
+    if (!newRequired.has(property)) findings.push(makeOpenApiFinding("OPENAPI-REQUEST-PROPERTY-ADDED", "LOW", "PROBABLE", operation, `${route}.request.${property} added`, path, baseSha, headSha, `request:${property}:added`));
+  }
+}
+function compareRequestParameters(route, operation, beforeOperation, afterOperation, path, baseRoot, headRoot, baseSha, headSha, findings, limitations) {
+  const beforeParameters = parameterMap(beforeOperation, baseRoot, operation, limitations);
+  const afterParameters = parameterMap(afterOperation, headRoot, operation, limitations);
+  for (const key of [.../* @__PURE__ */ new Set([...beforeParameters.keys(), ...afterParameters.keys()])].sort()) {
+    const before = beforeParameters.get(key), after = afterParameters.get(key);
+    if (!after) {
+      findings.push(makeOpenApiFinding("OPENAPI-PARAMETER-REMOVED", "LOW", "POSSIBLE", operation, `${route}.parameter.${key}`, path, baseSha, headSha, `parameter-removed:${key}`));
+      continue;
+    }
+    if (!before) {
+      if (before === void 0 && after.required === true) findings.push(makeOpenApiFinding("OPENAPI-PARAMETER-REQUIRED-ADDED", "HIGH", "CONFIRMED", operation, `${route}.parameter.${key} is required`, path, baseSha, headSha, `parameter-required-added:${key}`));
+      continue;
+    }
+    if (before.required !== true && after.required === true) findings.push(makeOpenApiFinding("OPENAPI-PARAMETER-MADE-REQUIRED", "HIGH", "CONFIRMED", operation, `${route}.parameter.${key} is now required`, path, baseSha, headSha, `parameter-required:${key}`));
+    if (before.style !== after.style || before.explode !== after.explode) findings.push(makeOpenApiFinding("OPENAPI-PARAMETER-SERIALIZATION-CHANGED", "MEDIUM", "CONFIRMED", operation, `${route}.parameter.${key} style/explode changed`, path, baseSha, headSha, `parameter-serialization:${key}`));
+    pushRequestConstraintFindings(operation, `${route}.parameter.${key}`, before.schema, after.schema, path, baseSha, headSha, findings, `parameter:${key}`, "parameter");
+  }
+}
+function parameterMap(operation, root, operationName, limitations) {
+  const map = /* @__PURE__ */ new Map();
+  for (const raw of asArray(operation.parameters)) {
+    const resolved = resolveLocalReference(raw, root);
+    if (resolved.problem) {
+      limitations.push(`Unresolved request parameter reference in ${operationName}: ${resolved.problem}.`);
+      continue;
+    }
+    const parameter = asObject(resolved.schema);
+    const name2 = typeof parameter.name === "string" ? parameter.name : void 0, location = typeof parameter.in === "string" ? parameter.in : void 0;
+    if (!name2 || !location) continue;
+    map.set(`${location}:${name2}`, parameter);
+  }
+  return map;
+}
+function compareRequestMediaTypes(route, operation, beforeOperation, afterOperation, path, baseSha, headSha, findings) {
+  const beforeContent = asObject(asObject(beforeOperation.requestBody).content), afterContent = asObject(asObject(afterOperation.requestBody).content);
+  const beforeTypes = Object.keys(beforeContent).sort(), afterTypes = Object.keys(afterContent);
+  if (!beforeTypes.length || !afterTypes.length) return;
+  const removed = beforeTypes.filter((type) => !afterTypes.includes(type));
+  if (removed.length) findings.push(makeOpenApiFinding("OPENAPI-REQUEST-MEDIA-TYPE-NARROWED", "HIGH", "CONFIRMED", operation, `${route}.request media type ${removed.join(", ")} removed`, path, baseSha, headSha, `request-media:${removed.join(",")}`));
+  if (asObject(beforeOperation.requestBody).required !== true && asObject(afterOperation.requestBody).required === true) findings.push(makeOpenApiFinding("OPENAPI-REQUEST-BODY-MADE-REQUIRED", "HIGH", "CONFIRMED", operation, `${route}.request body is now required`, path, baseSha, headSha, "request-body-required"));
+}
+function pushRequestConstraintFindings(operation, label, before, after, path, baseSha, headSha, findings, str_key, scope = "property") {
+  const oldSchema = asObject(before), newSchema = asObject(after);
+  const rule = (propertyRule, parameterRule) => scope === "parameter" ? parameterRule : propertyRule;
+  const oldType = schemaType(oldSchema), newType = schemaType(newSchema);
+  if (oldType && newType && oldType !== newType) findings.push(makeOpenApiFinding(rule("OPENAPI-REQUEST-PROPERTY-TYPE-NARROWED", "OPENAPI-PARAMETER-TYPE-CHANGED"), "HIGH", "CONFIRMED", operation, `${label} (${oldType} \u2192 ${newType})`, path, baseSha, headSha, `${str_key}:type`));
+  const oldFormat = typeof oldSchema.format === "string" ? oldSchema.format : void 0, newFormat = typeof newSchema.format === "string" ? newSchema.format : void 0;
+  if (newFormat && oldFormat !== newFormat) findings.push(makeOpenApiFinding(rule("OPENAPI-REQUEST-FORMAT-NARROWED", "OPENAPI-PARAMETER-FORMAT-CHANGED"), "HIGH", "CONFIRMED", operation, `${label} format ${newFormat}`, path, baseSha, headSha, `${str_key}:format`));
+  if (constraintNarrowed(oldSchema, newSchema)) findings.push(makeOpenApiFinding(rule("OPENAPI-REQUEST-RANGE-NARROWED", "OPENAPI-PARAMETER-CONSTRAINT-NARROWED"), "HIGH", "CONFIRMED", operation, `${label} numeric/length constraint narrowed`, path, baseSha, headSha, `${str_key}:range`));
+  const oldPattern = typeof oldSchema.pattern === "string" ? oldSchema.pattern : void 0, newPattern = typeof newSchema.pattern === "string" ? newSchema.pattern : void 0;
+  if (newPattern && oldPattern !== newPattern) findings.push(makeOpenApiFinding(rule("OPENAPI-REQUEST-PATTERN-NARROWED", "OPENAPI-PARAMETER-PATTERN-NARROWED"), "HIGH", "CONFIRMED", operation, `${label} pattern constrains accepted values`, path, baseSha, headSha, `${str_key}:pattern`));
+  const oldEnum = asArray(oldSchema.enum), newEnum = asArray(newSchema.enum);
+  if (oldEnum.length && newEnum.length && oldEnum.some((item) => !newEnum.some((candidate) => JSON.stringify(candidate) === JSON.stringify(item)))) findings.push(makeOpenApiFinding(rule("OPENAPI-REQUEST-ENUM-VALUE-REMOVED", "OPENAPI-PARAMETER-ENUM-VALUE-REMOVED"), "HIGH", "CONFIRMED", operation, `${label} enum`, path, baseSha, headSha, `${str_key}:enum`));
+  if (isNullable(oldSchema) && !isNullable(newSchema)) findings.push(makeOpenApiFinding(rule("OPENAPI-REQUEST-NULLABILITY-NARROWED", "OPENAPI-PARAMETER-NULLABILITY-NARROWED"), "HIGH", "CONFIRMED", operation, `${label} no longer accepts null`, path, baseSha, headSha, `${str_key}:nullable`));
+}
+function constraintNarrowed(before, after) {
+  const higher = (key) => {
+    const oldValue = numberValue(before[key]), newValue = numberValue(after[key]);
+    return oldValue !== void 0 && newValue !== void 0 && newValue > oldValue;
+  };
+  const lower = (key) => {
+    const oldValue = numberValue(before[key]), newValue = numberValue(after[key]);
+    return oldValue !== void 0 && newValue !== void 0 && newValue < oldValue;
+  };
+  return higher("minimum") || lower("maximum") || higher("minLength") || lower("maxLength") || higher("minItems") || lower("maxItems") || higher("minProperties") || lower("maxProperties");
+}
+function numberValue(value) {
+  return typeof value === "number" && Number.isFinite(value) ? value : void 0;
 }
 function compareResponseSchema(before, after, operation, prefix, path, baseRoot, headRoot, baseSha, headSha, findings, limitations, visited) {
   const beforeResult = schemaProperties(before, baseRoot), afterResult = schemaProperties(after, headRoot);
@@ -36041,7 +36575,8 @@ function hasExternalRef(value) {
 }
 function makeOpenApiFinding(ruleId, severity, confidence, operation, schema, path, baseSha, headSha, key) {
   const safeKey = key.replace(/[^A-Za-z0-9_.:-]/g, "_");
-  return { id: `openapi:${ruleId}:${safeKey}`, ruleId, severity, confidence, operation, schema, evidenceIds: [`evidence:${baseSha}:${path}:${safeKey}:base`, `evidence:${headSha}:${path}:${safeKey}:head`], consumerNodeIds: [], consumerConfidence: "UNKNOWN", limitations: [] };
+  const safePath = path.replace(/[^A-Za-z0-9_.:-]/g, "_");
+  return { id: `openapi:${ruleId}:${safePath}:${safeKey}`, ruleId, severity, confidence, operation, schema, specPath: path, evidenceIds: [`evidence:${baseSha}:${path}:${safeKey}:base`, `evidence:${headSha}:${path}:${safeKey}:head`], consumerNodeIds: [], consumerConfidence: "UNKNOWN", limitations: [] };
 }
 function analyzeSnapshots(input) {
   const startedAt = performance.now();
@@ -36051,22 +36586,61 @@ function analyzeSnapshots(input) {
   const parsedAnyByPath = new Map([...parsedBaseByPath, ...parsedHeadByPath]);
   const baseFiles = new Map(input.base.files.map((file) => [file.path, file]));
   const headFiles = new Map(input.head.files.map((file) => [file.path, file]));
+  const configWarnings = [];
+  const configFile = headFiles.get(".changetrace.yml") ?? headFiles.get(".changetrace.yaml") ?? baseFiles.get(".changetrace.yml") ?? baseFiles.get(".changetrace.yaml");
+  const configLabel = input.configOverride?.source ?? ".changetrace.yml";
+  const overrideConfig = input.configOverride && input.configOverride.text.length <= 64 * 1024 ? input.configOverride.text : void 0;
+  if (input.configOverride && overrideConfig === void 0) configWarnings.push(`${configLabel}: configuration override exceeded the 64 KiB bound and was ignored.`);
+  const configText = overrideConfig ?? (configFile ? new TextDecoder("utf-8", { fatal: false }).decode(configFile.bytes) : void 0);
+  let repositoryConfig;
+  if (configText !== void 0) {
+    if (overrideConfig !== void 0) configWarnings.push(`Configuration was supplied by ${configLabel}; the analyzed snapshot's .changetrace.yml was not authoritative.`);
+    const validated = validateChangeTraceConfig(configText);
+    repositoryConfig = validated.config;
+    configWarnings.push(...validated.errors.map((error) => `${configLabel}: ${error}`), ...validated.warnings.map((warning2) => `${configLabel}: ${warning2}`));
+    if (repositoryConfig) configWarnings.push(...unappliedConfigWarnings(repositoryConfig, configLabel));
+  }
+  const declaredCurrentCoverage = new Set(repositoryConfig?.coverage?.currentReports ?? []);
+  for (const path of declaredCurrentCoverage) if (!headFiles.has(path)) configWarnings.push(`${configLabel} coverage.currentReports: "${path}" was not found in the head snapshot; no coverage evidence was credited.`);
+  const specDiscovery = discoverOpenApiSpecPaths(baseFiles, headFiles, configuredOpenApiSpecPaths(repositoryConfig));
+  configWarnings.push(...specDiscovery.warnings);
   const metadataByPath = new Map(input.changedFiles.map((file) => [file.filename, file]));
+  const baseSkipped = new Map(input.base.skipped.map((item) => [item.path, item.reason]));
+  const headSkipped = new Map(input.head.skipped.map((item) => [item.path, item.reason]));
+  const migrationAssessments = /* @__PURE__ */ new Map();
+  const asyncApiPaths = [];
   const renamedOldPaths = new Set(input.changedFiles.filter((file) => file.status.toLowerCase() === "renamed" && file.previous_filename).map((file) => file.previous_filename));
   const paths = /* @__PURE__ */ new Set([...metadataByPath.keys(), ...baseFiles.keys(), ...headFiles.keys()]);
   const changes = [];
   const changedPaths = /* @__PURE__ */ new Set();
   for (const path of [...paths].sort()) {
     if (renamedOldPaths.has(path) && !metadataByPath.has(path)) continue;
-    const before = baseFiles.get(path), after = headFiles.get(path), metadata2 = metadataByPath.get(path);
+    const metadata2 = metadataByPath.get(path);
+    const status = metadata2?.status.toLowerCase();
+    const renameSource = status === "renamed" ? metadata2?.previous_filename : void 0;
+    const before = baseFiles.get(renameSource ?? path), after = headFiles.get(path);
     if (!metadata2 && before?.sha256 === after?.sha256) continue;
     if (!metadata2 && Boolean(before) === Boolean(after) && before?.sha256 === after?.sha256) continue;
-    const status = metadata2?.status.toLowerCase();
-    const kind = status === "added" || !before && after ? "ADDED" : status === "removed" || !after && before ? "DELETED" : status === "renamed" ? "RENAMED" : metadata2 || before?.sha256 !== after?.sha256 ? "MODIFIED" : "UNSUPPORTED";
+    const exactRename = status === "renamed" && before !== void 0 && after !== void 0 && before.sha256 === after.sha256;
+    const kind = status === "renamed" ? exactRename ? "RENAMED" : renameSource ? "MOVED" : "RENAMED" : status === "added" ? "ADDED" : status === "removed" ? headSkipped.has(path) ? "MODIFIED" : "DELETED" : status === "modified" ? "MODIFIED" : !before && after ? "ADDED" : !after && before ? "DELETED" : metadata2 || before?.sha256 !== after?.sha256 ? "MODIFIED" : "UNSUPPORTED";
+    const confidence = status === "renamed" ? exactRename ? "CONFIRMED" : "POSSIBLE" : void 0;
     const category = classifyChangePath(path);
     const parsed = parsedHeadByPath.get(path) ?? parsedBaseByPath.get(path);
-    const limitations2 = category === "SOURCE" && (!parsed || parsed.diagnostics.length > 0) ? ["Syntax parsing was unavailable or incomplete for this changed source file."] : category === "CONTRACT" ? [] : category === "MIGRATION" ? ["Database migration semantics are deferred; manual compatibility review is required."] : [];
-    changes.push({ id: `change:${path}`, status: kind, ...kind === "DELETED" ? { oldPath: path } : { newPath: path }, ...kind === "RENAMED" && metadata2?.previous_filename ? { oldPath: metadata2.previous_filename, newPath: path } : {}, additions: metadata2?.additions ?? 0, deletions: metadata2?.deletions ?? 0, patchAvailable: typeof metadata2?.patch === "string", isGenerated: false, category, symbolChanges: [], limitations: limitations2 });
+    const unavailable = !after ? headSkipped.get(path) : !before ? baseSkipped.get(path) : void 0;
+    if (ASYNCAPI_PATH.test(path)) asyncApiPaths.push(path);
+    const limitations2 = [
+      ...category === "SOURCE" && (!parsed || parsed.diagnostics.length > 0) ? ["Syntax parsing was unavailable or incomplete for this changed source file."] : [],
+      ...ASYNCAPI_PATH.test(path) ? ["AsyncAPI event contracts are not analyzed in this engine version. Producer/consumer compatibility is unknown; review the event document manually and see the Capabilities screen."] : [],
+      ...unavailable ? [`This file was present but not analyzed in one revision (${unavailable}); symbol mapping is withheld instead of assuming removal.`] : [],
+      ...category === "CONTRACT" ? [] : category === "MIGRATION" ? ["Database migration semantics are deferred; manual compatibility review is required."] : []
+    ];
+    if (category === "MIGRATION") {
+      const file = after ?? before;
+      const assessment = file ? classifyMigration(decodeBounded(file, 128 * 1024)) : { classification: "NONE", labels: [] };
+      migrationAssessments.set(path, assessment);
+      if (assessment.labels.length) limitations2.push(`Migration classification: ${assessment.classification} (${assessment.labels.join(", ")}). No SQL dialect semantics or data-loss proof is claimed.`);
+    }
+    changes.push({ id: `change:${path}`, status: kind, ...kind === "DELETED" ? { oldPath: path } : { newPath: path }, ...(kind === "RENAMED" || kind === "MOVED") && renameSource ? { oldPath: renameSource, newPath: path } : {}, ...confidence ? { confidence } : {}, additions: metadata2?.additions ?? 0, deletions: metadata2?.deletions ?? 0, patchAvailable: typeof metadata2?.patch === "string", isGenerated: false, category, symbolChanges: [], limitations: limitations2 });
     changedPaths.add(path);
   }
   for (const change of changes) {
@@ -36077,6 +36651,7 @@ function analyzeSnapshots(input) {
     const beforeRequired = change.status !== "ADDED", afterRequired = change.status !== "DELETED";
     if (beforeRequired && (!beforeParsed || beforeParsed.diagnostics.length > 0) || afterRequired && (!afterParsed || afterParsed.diagnostics.length > 0)) {
       change.limitations = [...change.limitations, "Symbol mapping was withheld because a required base/head parse was missing or incomplete."];
+      change.symbolChanges = [{ id: `symbol:${path}:mapping-unresolved`, kind: "SYMBOL_MAPPING_UNRESOLVED", name: path, confidence: "UNKNOWN" }];
       continue;
     }
     const previous = beforeRequired ? beforeParsed?.declarations ?? [] : [];
@@ -36086,30 +36661,36 @@ function analyzeSnapshots(input) {
   const evidence = [];
   const contracts = [];
   const contractFindings = [];
-  for (const path of [...changedPaths].filter((item) => classifyChangePath(item) === "CONTRACT").sort()) {
+  for (const path of specDiscovery.paths) {
     const before = baseFiles.get(path), after = headFiles.get(path);
     if (!before || !after) continue;
     const beforeText = new TextDecoder("utf-8", { fatal: false }).decode(before.bytes), afterText = new TextDecoder("utf-8", { fatal: false }).decode(after.bytes);
     if (!/openapi\s*[:"']\s*3\.[01]/i.test(beforeText) || !/openapi\s*[:"']\s*3\.[01]/i.test(afterText)) continue;
     const compared = compareOpenApi(beforeText, afterText, path, input.base.sha, input.head.sha);
+    configWarnings.push(...compared.limitations.map((limitation) => `${path}: ${limitation}`));
     for (const originalFinding of compared.findings) {
-      const { finding, evidence: consumerEvidence } = mapContractConsumers(originalFinding, parsedHead, path, input.head.sha);
+      const { finding, evidence: consumerEvidence } = mapContractConsumers(originalFinding, parsedHead, path, input.head.sha, repositoryConfig, headFiles, configWarnings);
       contractFindings.push(finding);
-      contracts.push({ id: finding.id, ruleId: finding.ruleId, severity: finding.severity, confidence: finding.confidence, operation: finding.operation, schema: finding.schema, evidenceIds: finding.evidenceIds, consumerNodeIds: finding.consumerNodeIds, consumerConfidence: finding.consumerConfidence, limitations: finding.limitations });
+      contracts.push({ id: finding.id, ruleId: finding.ruleId, severity: finding.severity, confidence: finding.confidence, operation: finding.operation, schema: finding.schema, specPath: finding.specPath, evidenceIds: finding.evidenceIds, consumerNodeIds: finding.consumerNodeIds, consumerConfidence: finding.consumerConfidence, limitations: finding.limitations });
       evidence.push(...consumerEvidence);
       evidence.push({ evidenceId: finding.evidenceIds[0], snapshotSha: input.base.sha, path, evidenceKind: "OPENAPI" }, { evidenceId: finding.evidenceIds[1], snapshotSha: input.head.sha, path, evidenceKind: "OPENAPI" });
     }
   }
   const changedSourcePaths = [...changedPaths].filter((path) => classifyChangePath(path) === "SOURCE");
-  const sourceGraph = buildSourceGraph(parsedBase, parsedHead, changedPaths);
-  const boundaryGraph = buildRepositoryBoundaryGraph(input.base, input.head, changedPaths);
+  const skippedChangedSources = changedSourcePaths.filter((path) => headSkipped.has(path) || baseSkipped.has(path));
+  const hintsBySnapshot = /* @__PURE__ */ new Map([
+    [input.base.sha, readTsconfigHints(input.base.files)],
+    [input.head.sha, readTsconfigHints(input.head.files)]
+  ]);
+  const sourceGraph = buildSourceGraph(parsedBase, parsedHead, changedPaths, hintsBySnapshot);
+  const boundaryGraph = buildRepositoryBoundaryGraph(input.base, input.head, changedPaths, input.configOverride);
   evidence.push(...sourceGraph.evidence);
   evidence.push(...boundaryGraph.evidence);
   const contractConsumerPaths = [...new Set(contractFindings.flatMap((finding) => finding.consumerNodeIds.map(sourcePathFromNodeId).filter((path) => Boolean(path))))].sort();
   const verificationScopePaths = [.../* @__PURE__ */ new Set([...changedSourcePaths, ...contractConsumerPaths])].sort();
   const testDiscovery = discoverTests(verificationScopePaths, input.head.files, parsedHead, sourceGraph.edges, input.head.sha, evidence);
   const candidateTests = testDiscovery.candidates;
-  const coverageEvidence = collectCoverageEvidence(input.head.files, input.head.sha, input.changedFiles, evidence);
+  const coverageEvidence = collectCoverageEvidence(input.head.files, input.head.sha, input.changedFiles, evidence, declaredCurrentCoverage);
   const graphNodeById = new Map([...sourceGraph.nodes, ...boundaryGraph.nodes].map((node) => [node.id, node]));
   const testEdges = [];
   for (const candidate of candidateTests) {
@@ -36134,15 +36715,41 @@ function analyzeSnapshots(input) {
     const consumerEvidence = evidence.filter((item) => finding.evidenceIds.includes(item.evidenceId) && item.evidenceKind !== "OPENAPI");
     for (const consumerNodeId of finding.consumerNodeIds) {
       if (!graphNodeById.has(consumerNodeId)) continue;
-      contractEdges.push({ id: `contract-consumer:${consumerNodeId}->${operationNodeId}`, from: consumerNodeId, to: operationNodeId, type: "CONSUMES", confidence: finding.consumerConfidence, detector: finding.consumerConfidence === "CONFIRMED" ? "openapi-operationId-client-reference" : "contract-path-name-heuristic", ruleVersion: "1.0", evidence: consumerEvidence, ...finding.consumerConfidence === "POSSIBLE" ? { limitations: ["Name/path similarity only; API usage was not confirmed."] } : {} });
+      const edgeDetector = finding.consumerDetector === "explicit-config-consumer-mapping" ? "config-declared-consumer" : finding.consumerConfidence === "CONFIRMED" ? "openapi-operationId-client-reference" : finding.consumerDetector === "endpoint-constant-literal" ? "contract-endpoint-literal" : finding.consumerDetector === "dependency-declaration-token" ? "contract-dependency-declaration" : "contract-path-name-heuristic";
+      contractEdges.push({ id: `contract-consumer:${consumerNodeId}->${operationNodeId}`, from: consumerNodeId, to: operationNodeId, type: "CONSUMES", confidence: finding.consumerConfidence, detector: edgeDetector, ruleVersion: "1.0", evidence: consumerEvidence, ...finding.consumerConfidence === "POSSIBLE" ? { limitations: ["Name/path similarity only; API usage was not confirmed."] } : {} });
     }
   }
-  const graphNodes = [...graphNodeById.values()].sort((a, b) => a.id.localeCompare(b.id));
-  const headImpactGraph = buildSourceGraph([], parsedHead, changedPaths);
-  const impactSeeds = [...changes.map((change) => `FILE:${change.newPath ?? change.oldPath}`), ...contractFindings.map(openApiOperationNodeId)];
-  const impactTraversal = traceReverseImpactDetailed(impactSeeds, [...headImpactGraph.edges, ...contractEdges], { maxDepth: input.maxImpactDepth ?? 5, includePossible: true });
-  const impactPaths = impactTraversal.paths;
-  const graphEdges = [...sourceGraph.edges, ...boundaryGraph.edges, ...testEdges, ...contractEdges].sort((a, b) => a.id.localeCompare(b.id));
+  const allGraphNodes = [...graphNodeById.values()].sort((a, b) => a.id.localeCompare(b.id));
+  const headImpactGraph = buildSourceGraph([], parsedHead, changedPaths, hintsBySnapshot);
+  const headSeeds = changes.map((change) => `FILE:${change.newPath ?? change.oldPath}`);
+  const baselineSeeds = /* @__PURE__ */ new Set();
+  for (const change of changes) {
+    const oldPath = change.oldPath;
+    if (change.newPath) {
+      const headNames = new Set(change.symbolChanges.filter((item) => item.kind === "SYMBOL_ADDED" || item.kind === "SIGNATURE_CHANGED").map((item) => item.name));
+      for (const declaration of parsedHeadByPath.get(change.newPath)?.declarations ?? []) if (headNames.has(declaration.qualifiedName)) headSeeds.push(declarationNodeId(change.newPath, declaration));
+    }
+    if (!oldPath) {
+      if (change.status === "MODIFIED") {
+        const removedNames = new Set(change.symbolChanges.filter((item) => item.kind === "SYMBOL_REMOVED").map((item) => item.name));
+        for (const declaration of parsedBaseByPath.get(change.newPath ?? "")?.declarations ?? []) if (removedNames.has(declaration.qualifiedName)) baselineSeeds.add(declarationNodeId(change.newPath, declaration));
+      }
+      continue;
+    }
+    baselineSeeds.add(`FILE:${oldPath}`);
+    for (const declaration of parsedBaseByPath.get(oldPath)?.declarations ?? []) baselineSeeds.add(declarationNodeId(oldPath, declaration));
+  }
+  const impactSeeds = [...headSeeds, ...contractFindings.map(openApiOperationNodeId)];
+  const effectiveMaxDepth = input.maxImpactDepth ?? repositoryConfig?.analysis?.maxImpactDepth ?? 5;
+  const includePossible = repositoryConfig?.analysis?.includePossibleEdges ?? true;
+  const headTraversal = traceReverseImpactDetailed(impactSeeds, [...headImpactGraph.edges, ...contractEdges], { maxDepth: effectiveMaxDepth, includePossible });
+  const baseImpactGraph = baselineSeeds.size ? buildSourceGraph(parsedBase, [], changedPaths, hintsBySnapshot) : void 0;
+  const baselineTraversal = baseImpactGraph ? traceReverseImpactDetailed([...baselineSeeds].sort(), baseImpactGraph.edges, { maxDepth: effectiveMaxDepth, includePossible }) : { paths: [], truncated: false };
+  const allImpactPaths = [...new Map([...headTraversal.paths, ...baselineTraversal.paths].map((path) => [path.id, path])).values()].sort((a, b) => a.depth - b.depth || a.seedNodeId.localeCompare(b.seedNodeId) || a.impactedNodeId.localeCompare(b.impactedNodeId) || a.id.localeCompare(b.id));
+  const impactTraversal = { truncated: headTraversal.truncated || baselineTraversal.truncated };
+  const allGraphEdges = [...sourceGraph.edges, ...boundaryGraph.edges, ...testEdges, ...contractEdges].sort((a, b) => a.id.localeCompare(b.id));
+  const boundedGraph = boundGraph(allGraphNodes, allGraphEdges, allImpactPaths);
+  const graphNodes = boundedGraph.nodes, graphEdges = boundedGraph.edges, impactPaths = boundedGraph.paths, graphCapped = boundedGraph.truncated;
   const dependencyPaths = impactPaths.filter((path) => !path.edgeIds.some((edgeId) => graphEdges.find((edge) => edge.id === edgeId)?.type === "TESTS"));
   const impactedNodeIds = [...new Set(impactPaths.map((path) => path.impactedNodeId))].sort();
   const findings = contractFindings.map((finding) => {
@@ -36156,7 +36763,7 @@ function analyzeSnapshots(input) {
       title: finding.ruleId.replaceAll("-", " ").toLowerCase(),
       explanation: `${finding.operation}: ${finding.schema} changed between the actual base and head snapshots. Consumer association confidence is ${finding.consumerConfidence.toLowerCase()}.`,
       impactedNodeIds: finding.consumerNodeIds,
-      changedNodeIds: [`FILE:${changes.find((change) => change.category === "CONTRACT")?.newPath ?? "contract"}`, openApiOperationNodeId(finding)],
+      changedNodeIds: [`FILE:${finding.specPath}`, openApiOperationNodeId(finding)],
       evidenceIds: finding.evidenceIds,
       impactPathIds: impactPaths.filter((path) => path.seedNodeId === openApiOperationNodeId(finding) && finding.consumerNodeIds.includes(path.impactedNodeId)).map((path) => path.id),
       relatedContractIds: [finding.id],
@@ -36169,8 +36776,8 @@ function analyzeSnapshots(input) {
   for (const change of changes.filter((item) => item.category === "MIGRATION" || item.category === "CONFIG")) findings.push({
     id: `finding:${change.id}`,
     ruleId: change.category === "MIGRATION" ? "DATABASE_MIGRATION_CHANGED" : "CONFIGURATION_CHANGED",
-    severity: "MEDIUM",
-    confidence: "CONFIRMED",
+    severity: change.category === "MIGRATION" && migrationAssessments.get(change.newPath ?? change.oldPath ?? "")?.classification === "DESTRUCTIVE" ? "HIGH" : "MEDIUM",
+    confidence: change.category === "MIGRATION" ? migrationAssessments.get(change.newPath ?? change.oldPath ?? "")?.classification === "DESTRUCTIVE" ? "CONFIRMED" : migrationAssessments.get(change.newPath ?? change.oldPath ?? "")?.classification === "UNCERTAIN" ? "PROBABLE" : "CONFIRMED" : "CONFIRMED",
     title: change.category === "MIGRATION" ? "Database migration changed" : "Configuration changed",
     explanation: `The pull request changes ${change.newPath ?? change.oldPath}. Review compatibility and deployment effects manually.`,
     impactedNodeIds: [],
@@ -36179,8 +36786,8 @@ function analyzeSnapshots(input) {
     impactPathIds: [],
     relatedContractIds: [],
     candidateTestIds: [],
-    recommendedActions: ["Review the change and run the repository's normal verification in your own CI."],
-    scoreContribution: 5,
+    recommendedActions: change.category === "MIGRATION" ? ["Review the database schema migration manually for forward and backward compatibility; ChangeTrace makes no semantic compatibility claim.", "Run the repository's normal verification in your own CI."] : ["Review the change and run the repository's normal verification in your own CI."],
+    scoreContribution: change.category === "MIGRATION" ? migrationAssessments.get(change.newPath ?? change.oldPath ?? "")?.classification === "DESTRUCTIVE" ? 20 : migrationAssessments.get(change.newPath ?? change.oldPath ?? "")?.classification === "UNCERTAIN" ? 8 : 5 : 5,
     limitations: change.limitations
   });
   const unparsedChangedSources = changedSourcePaths.filter((path) => {
@@ -36188,15 +36795,25 @@ function analyzeSnapshots(input) {
     return !parsed || parsed.diagnostics.length > 0;
   });
   for (const path of unparsedChangedSources) findings.push({ id: `finding:parser:${path}`, ruleId: "SOURCE_PARSER_INCOMPLETE", severity: "UNKNOWN", confidence: "UNKNOWN", title: "Changed source parsing is incomplete", explanation: `${path} is present in the immutable snapshots, but the syntax parser did not produce a clean syntax tree for this changed file.`, impactedNodeIds: [], changedNodeIds: [`FILE:${path}`], evidenceIds: [], impactPathIds: [], relatedContractIds: [], candidateTestIds: [], recommendedActions: ["Review this file and its dependents manually; no unparsed syntax has been used to claim impact."], scoreContribution: 0, limitations: ["Parser diagnostics or unsupported source decoding limit coverage."] });
+  for (const path of asyncApiPaths) findings.push({ id: `finding:asyncapi:${path}`, ruleId: "ASYNCAPI_NOT_ANALYZED", severity: "UNKNOWN", confidence: "UNKNOWN", title: "AsyncAPI event contract changed but was not analyzed", explanation: `${path} is an AsyncAPI document. This engine version detects the change and discloses the gap, but does not parse or compare event channels, messages, or producer/consumer compatibility. No compatibility result is claimed.`, impactedNodeIds: [], changedNodeIds: [`FILE:${path}`], evidenceIds: [], impactPathIds: [], relatedContractIds: [], candidateTestIds: [], recommendedActions: ["Review the event contract and its producer/consumer changes manually.", "Use a dedicated AsyncAPI compatibility check in your own CI; ChangeTrace does not run repository commands."], scoreContribution: 0, limitations: ["AsyncAPI analysis is unsupported in this engine version; UNKNOWN confidence is not LOW confidence."] });
   if (changedSourcePaths.length && dependencyPaths.length === 0) findings.push({ id: "finding:source-impact-unknown", ruleId: "SOURCE_IMPACT_NOT_RESOLVED", severity: "UNKNOWN", confidence: "UNKNOWN", title: "No source dependents were resolved", explanation: "The indexed syntax contains no supported incoming local import path to the changed source files. This does not establish that the files have no consumers.", impactedNodeIds: [], changedNodeIds: changedSourcePaths.map((path) => `FILE:${path}`), evidenceIds: [], impactPathIds: [], relatedContractIds: [], candidateTestIds: [], recommendedActions: ["Review framework wiring, dynamic imports, generated code, and external consumers outside the supported static index."], scoreContribution: 0, limitations: ["Only unique in-repository static imports are linked in this analysis."] });
   const pathsWithCandidateTests = new Set([...testDiscovery.targetsByTestPath.values()].flatMap((paths2) => paths2));
   const gaps = verificationScopePaths.filter((path) => !pathsWithCandidateTests.has(path)).map((path) => ({ id: `gap:${path}`, nodeId: `FILE:${path}`, message: `No matching test found in the indexed scope for ${path}. This is not proof that no test exists outside the indexed snapshot.`, evidenceIds: [] }));
   const parserErrorCount = [...parsedBase, ...parsedHead].reduce((count, file) => count + file.diagnostics.length, 0);
-  const unsupportedFiles = unparsedChangedSources.length + changes.filter((item) => item.category === "OTHER").length;
+  const binaryChanges = changes.filter((item) => item.category === "BINARY").length;
+  const unsupportedFiles = unparsedChangedSources.length + asyncApiPaths.length + changes.filter((item) => item.category === "OTHER" || item.category === "BINARY").length + skippedChangedSources.filter((path) => !unparsedChangedSources.includes(path)).length;
   const impactedConfirmed = /* @__PURE__ */ new Set([...dependencyPaths.filter((path) => path.confidence === "CONFIRMED").map((path) => path.impactedNodeId), ...contractFindings.filter((finding) => finding.consumerConfidence === "CONFIRMED").flatMap((finding) => finding.consumerNodeIds)]);
   const impactedProbable = /* @__PURE__ */ new Set([...dependencyPaths.filter((path) => path.confidence === "PROBABLE").map((path) => path.impactedNodeId), ...contractFindings.filter((finding) => finding.consumerConfidence === "POSSIBLE" || finding.consumerConfidence === "PROBABLE").flatMap((finding) => finding.consumerNodeIds)]);
   const verifiedCoverageHits = coverageEvidence.filter((report2) => report2.revisionStatus === "CURRENT").reduce((sum, report2) => sum + report2.hitLines, 0);
-  const risk = calculateRisk({ highBreakingContracts: contractFindings.filter((item) => item.severity === "HIGH" && item.confidence === "CONFIRMED").length, probableBreakingContracts: contractFindings.filter((item) => item.severity === "HIGH" && item.confidence === "PROBABLE").length, confirmedConsumers: impactedConfirmed.size, probableConsumers: impactedProbable.size, deepPaths: dependencyPaths.filter((path) => path.depth > 2).length, servicesWithoutTests: new Set(gaps.map((gap) => serviceRoot(gap.nodeId.replace(/^FILE:/, ""))).values()).size, servicesWithCandidates: new Set([...testDiscovery.targetsByTestPath.values()].flat().map(serviceRoot)).size, configChanges: changes.filter((item) => item.category === "CONFIG" || item.category === "MIGRATION").length, unsupportedIntersecting: unsupportedFiles, parserErrorsOnChanges: unparsedChangedSources.length, verifiedCoverageHits, insufficientEvidence: unsupportedFiles > 0 || unparsedChangedSources.length > 0 || changedSourcePaths.length > 0 && dependencyPaths.length === 0 || input.base.files.length === 0 || input.head.files.length === 0 });
+  const destructiveMigrations = [...migrationAssessments.values()].filter((item) => item.classification === "DESTRUCTIVE").length;
+  const uncertainMigrations = [...migrationAssessments.values()].filter((item) => item.classification === "UNCERTAIN").length;
+  const risk = calculateRisk({ highBreakingContracts: contractFindings.filter((item) => item.severity === "HIGH" && item.confidence === "CONFIRMED").length, probableBreakingContracts: contractFindings.filter((item) => item.severity === "HIGH" && item.confidence === "PROBABLE").length, confirmedConsumers: impactedConfirmed.size, probableConsumers: impactedProbable.size, deepPaths: dependencyPaths.filter((path) => path.depth > 2).length, servicesWithoutTests: new Set(gaps.map((gap) => serviceRoot(gap.nodeId.replace(/^FILE:/, ""))).values()).size, servicesWithCandidates: new Set([...testDiscovery.targetsByTestPath.values()].flat().map(serviceRoot)).size, configChanges: changes.filter((item) => item.category === "CONFIG").length, destructiveMigrations, uncertainMigrations, unsupportedIntersecting: unsupportedFiles, parserErrorsOnChanges: unparsedChangedSources.length, verifiedCoverageHits, insufficientEvidence: unsupportedFiles > 0 || skippedChangedSources.length > 0 || unparsedChangedSources.length > 0 || changedSourcePaths.length > 0 && dependencyPaths.length === 0 || input.base.files.length === 0 || input.head.files.length === 0 });
+  const impactedServices = countImpactedServices(graphNodes, graphEdges, impactedNodeIds, changes);
+  const parserCapped = input.parseSkipped ?? 0;
+  const skippedUnique = new Map([...input.base.skipped, ...input.head.skipped].map((item) => [`${item.path}\0${item.reason}`, `${item.path}: ${item.reason}`]));
+  const skippedLimitations = [...skippedUnique.values()].sort();
+  const truncations = buildTruncations({ parseSkipped: parserCapped, patchIncomplete: input.patchIncomplete, impactTruncated: impactTraversal.truncated, graphTruncated: graphCapped, fileListIncomplete: input.fileListIncomplete, extra: input.inputTruncations });
+  const completenessStatus = deriveCompletenessStatus({ insufficientEvidence: risk.recommendation === "INSUFFICIENT_EVIDENCE", unsupportedFiles, parserErrors: parserErrorCount, truncationCount: truncations.length, parseSkipped: parserCapped, fileListIncomplete: input.fileListIncomplete === true });
   const supportedLanguages = [...new Set([...parsedBase, ...parsedHead].filter((file) => file.diagnostics.length === 0).map((file) => file.language === "tsx" ? "typescript" : file.language === "javascript" ? "javascript" : file.language))].sort();
   const limitations = [input.sourceKind === "local" ? "The report was derived from immutable local Git objects; uncommitted working-tree changes are excluded." : "The report was derived from the actual downloaded base/head snapshots.", "Tree-sitter extracts syntax and unique local import links; it does not resolve compiler, framework, runtime, reflection, DI, or external-package behavior.", "Candidate tests are associated by direct import or path/name convention only; associations do not establish test execution or assertions.", "AsyncAPI and database migration semantics are not analyzed."];
   const generatedAt = input.generatedAt ?? (/* @__PURE__ */ new Date()).toISOString();
@@ -36207,22 +36824,82 @@ function analyzeSnapshots(input) {
     engine: { version: input.engineVersion ?? "0.1.0", parserVersions: { "web-tree-sitter": TREE_SITTER_RUNTIME_VERSION, ...TREE_SITTER_GRAMMAR_VERSIONS }, ruleSetVersion: "1.0" },
     repository: { host: input.repository.host, owner: input.repository.owner, name: input.repository.name, url: input.repository.canonicalUrl, visibility: input.repository.host === "local" ? "local" : "public" },
     pullRequest: { number: input.pullRequest.number, title: input.pullRequest.title, url: input.pullRequest.htmlUrl, state: input.pullRequest.state, draft: input.pullRequest.draft, merged: input.pullRequest.merged, baseSha: input.base.sha, headSha: input.head.sha, baseRef: input.pullRequest.baseRef, headRef: input.pullRequest.headRef },
-    completeness: { status: risk.recommendation === "INSUFFICIENT_EVIDENCE" ? "INSUFFICIENT" : "PARTIAL", supportedLanguages, unsupportedFiles, ignoredFiles: input.base.skipped.length + input.head.skipped.length, parserErrors: parserErrorCount, truncations: impactTraversal.truncated ? ["Reverse impact paths were truncated by the configured depth or path bound."] : [], limitations: [...limitations, ...input.base.skipped.slice(0, 20).map((item) => `${item.path}: ${item.reason}`), ...input.head.skipped.slice(0, 20).map((item) => `${item.path}: ${item.reason}`)] },
-    summary: { changedFiles: changes.length, changedSymbols: changes.reduce((sum, change) => sum + change.symbolChanges.length, 0), impactedServices: 0, impactedNodes: impactedNodeIds.length, contractsChanged: contracts.length, candidateTests: candidateTests.length, findingsBySeverity: tallySeverities(findings) },
+    completeness: { status: completenessStatus, supportedLanguages, unsupportedFiles, ignoredFiles: skippedUnique.size, parserErrors: parserErrorCount, truncations, limitations: [...limitations, ...skippedLimitations.slice(0, 20), ...skippedLimitations.length > 20 ? [`${skippedLimitations.length - 20} additional skipped files are recorded in snapshot diagnostics and were not listed here.`] : []] },
+    summary: { changedFiles: changes.length, changedSymbols: changes.reduce((sum, change) => sum + change.symbolChanges.length, 0), impactedServices, impactedNodes: impactedNodeIds.length, contractsChanged: contracts.length, candidateTests: candidateTests.length, findingsBySeverity: tallySeverities(findings) },
     changes: changes.sort((a, b) => (a.newPath ?? a.oldPath ?? "").localeCompare(b.newPath ?? b.oldPath ?? "")),
     evidence: uniqueEvidence(evidence),
     graph: { nodes: graphNodes, edges: graphEdges, impactPaths },
     contracts,
     candidateTests,
+    recommendedTests: rankRecommendedTests(candidateTests),
+    testsExecuted: [],
     coverageEvidence,
     verificationGaps: gaps,
     findings: findings.sort((a, b) => a.severity.localeCompare(b.severity) || a.id.localeCompare(b.id)),
     risk,
-    diagnostics: { durationsMs: { analysis: Math.max(0, performance.now() - startedAt) }, counters: { baseFiles: input.base.files.length, headFiles: input.head.files.length, changedFiles: changes.length, changedSymbols: changes.reduce((sum, change) => sum + change.symbolChanges.length, 0), parsedFiles: parsedAnyByPath.size, parserErrors: parserErrorCount, graphNodes: graphNodes.length, graphEdges: graphEdges.length, impactPaths: impactPaths.length, unresolvedLocalImports: sourceGraph.unresolvedLocalImports, downloadedBytes: input.base.stats.compressedBytes + input.head.stats.compressedBytes }, warnings: [...sourceGraph.unresolvedLocalImports ? [`${sourceGraph.unresolvedLocalImports} local imports were unresolved within the indexed files.`] : [], ...impactTraversal.truncated ? ["Reverse impact results are incomplete because a graph traversal bound was reached."] : []] }
+    diagnostics: { correlationId: input.correlationId ?? globalThis.crypto.randomUUID(), configFingerprint: fingerprintConfig(repositoryConfig ?? null), durationsMs: { ...input.durationsMs ?? {}, analysis: Math.max(0, performance.now() - startedAt) }, counters: { baseFiles: input.base.files.length, headFiles: input.head.files.length, changedFiles: changes.length, binaryFiles: binaryChanges, changedSymbols: changes.reduce((sum, change) => sum + change.symbolChanges.length, 0), parsedFiles: parsedAnyByPath.size, parseCandidates: input.parseCandidates ?? parsedAnyByPath.size, skippedByCap: parserCapped, parserErrors: parserErrorCount, graphNodes: graphNodes.length, graphEdges: graphEdges.length, impactPaths: impactPaths.length, unresolvedLocalImports: sourceGraph.unresolvedLocalImports, downloadedBytes: input.base.stats.compressedBytes + input.head.stats.compressedBytes }, warnings: [...sourceGraph.unresolvedLocalImports ? [`${sourceGraph.unresolvedLocalImports} local imports were unresolved within the indexed files.`] : [], ...impactTraversal.truncated ? ["Reverse impact results are incomplete because a graph traversal bound was reached."] : [], ...graphCapped ? [`The graph was truncated at ${GRAPH_NODE_CAP} nodes / ${GRAPH_EDGE_CAP} edges; impacted results are incomplete.`] : [], ...boundaryGraph.warnings, ...configWarnings] }
   };
   return AnalysisReportSchema.parse(report);
 }
-function mapContractConsumers(finding, parsedHead, specPath, sha) {
+var BUILD_CONFIG_NAMES = /* @__PURE__ */ new Set(["pom.xml", "build.gradle", "build.gradle.kts", "package.json", "makefile", "Makefile"]);
+function unappliedConfigWarnings(config, label) {
+  const warnings = [];
+  if (config.ignore?.paths?.length) warnings.push(`${label}: ignore.paths is not applied by this engine version; use the runtime ignore option or an ignore file, or remove the field.`);
+  if (config.analysis?.maxFiles !== void 0) warnings.push(`${label}: analysis.maxFiles is not applied by this engine version; use the runtime file limit.`);
+  if (config.analysis?.maxSourceBytes !== void 0) warnings.push(`${label}: analysis.maxSourceBytes is not applied by this engine version; use the runtime byte limit.`);
+  if (config.languageOverrides && Object.keys(config.languageOverrides).length) warnings.push(`${label}: languageOverrides is not applied by this engine version; file extensions determine the parser.`);
+  if (config.provider && Object.keys(config.provider).length) warnings.push(`${label}: provider is declarative metadata only and is not executed or applied by this engine version.`);
+  if (config.tests?.length) warnings.push(`${label}: tests overrides are not applied by this engine version; test discovery uses its built-in conventions.`);
+  return warnings;
+}
+function configuredOpenApiSpecPaths(config) {
+  if (!config) return [];
+  const paths = new Set(config.apiSpecs ?? []);
+  for (const service of Object.values(config.services ?? {})) for (const path of service.apiSpecs ?? []) paths.add(path);
+  return [...paths].sort();
+}
+function discoverOpenApiSpecPaths(baseFiles, headFiles, configuredPaths) {
+  const known = new Map([...baseFiles, ...headFiles]);
+  const candidates = /* @__PURE__ */ new Set(), warnings = /* @__PURE__ */ new Set();
+  for (const path of known.keys()) if (isStandardOpenApiPath(path) && looksLikeOpenApi(known.get(path))) candidates.add(path);
+  for (const path of known.keys()) if (isStandardOpenApiPath(path) && !looksLikeOpenApi(known.get(path))) warnings.add(`OpenAPI spec "${path}" at a standard path is not a supported OpenAPI 3.0/3.1 document; its contract coverage was not analyzed.`);
+  for (const [path, file] of known) {
+    if (!BUILD_CONFIG_NAMES.has(path.split("/").at(-1) ?? "")) continue;
+    const text = decodeBounded(file, 256 * 1024);
+    for (const match of text.matchAll(/[A-Za-z0-9_./-]+\.(?:ya?ml|json)/g)) {
+      const candidate = match[0].replace(/^\.\//, "");
+      const candidateFile = known.get(candidate);
+      if (candidateFile && candidate !== path && looksLikeOpenApi(candidateFile)) candidates.add(candidate);
+    }
+  }
+  for (const path of configuredPaths) {
+    const file = known.get(path);
+    if (!file) {
+      warnings.add(`Configured OpenAPI spec "${path}" was not found in the indexed snapshots.`);
+      continue;
+    }
+    if (!looksLikeOpenApi(file)) {
+      warnings.add(`Configured OpenAPI spec "${path}" is not an OpenAPI 3.0/3.1 document.`);
+      continue;
+    }
+    candidates.add(path);
+  }
+  return { paths: [...candidates].sort(), warnings: [...warnings].sort() };
+}
+function isStandardOpenApiPath(path) {
+  const lower = path.toLowerCase(), base = lower.split("/").at(-1) ?? "";
+  if (/^(openapi|swagger)([._-][^/]*)?\.(ya?ml|json)$/.test(base)) return true;
+  return /^(?:.*\/)?(openapi|swagger)\/[^/]+\.(ya?ml|json)$/.test(lower);
+}
+function looksLikeOpenApi(file) {
+  return /openapi\s*[:"']\s*3\.[01]/i.test(decodeBounded(file, 4096));
+}
+function decodeBounded(file, limit) {
+  return new TextDecoder("utf-8", { fatal: false }).decode(file.bytes.subarray(0, Math.min(file.bytes.length, limit)));
+}
+function mapContractConsumers(finding, parsedHead, specPath, sha, config, headFiles, warnings) {
+  const explicit = explicitConfigConsumers(finding, parsedHead, sha, config, warnings);
+  if (explicit.nodes.length) return { finding: { ...finding, consumerNodeIds: explicit.nodes, consumerConfidence: "CONFIRMED", consumerDetector: "explicit-config-consumer-mapping", evidenceIds: [...finding.evidenceIds, ...explicit.evidence.map((item) => item.evidenceId)], limitations: finding.limitations }, evidence: explicit.evidence };
   const exact = [];
   if (finding.operationId) for (const source of parsedHead) for (const reference of source.references) {
     if (reference.kind !== "CALLS" || reference.name !== finding.operationId || !reference.ownerQualifiedName) continue;
@@ -36237,35 +36914,127 @@ function mapContractConsumers(finding, parsedHead, specPath, sha) {
   if (exact.length) {
     const consumerNodeIds = [...new Set(exact.map((item) => item.nodeId))].sort();
     const consumerEvidence2 = [...new Map(exact.map((item) => [item.evidence.evidenceId, item.evidence])).values()].sort((a, b) => a.evidenceId.localeCompare(b.evidenceId));
-    return { finding: { ...finding, consumerNodeIds, consumerConfidence: "CONFIRMED", evidenceIds: [...finding.evidenceIds, ...consumerEvidence2.map((item) => item.evidenceId)], limitations: finding.limitations }, evidence: consumerEvidence2 };
+    return { finding: { ...finding, consumerNodeIds, consumerConfidence: "CONFIRMED", consumerDetector: "generated-client-operationId-reference", evidenceIds: [...finding.evidenceIds, ...consumerEvidence2.map((item) => item.evidenceId)], limitations: finding.limitations }, evidence: consumerEvidence2 };
   }
+  const endpoint = endpointConstantConsumers(finding, parsedHead, headFiles, sha);
+  if (endpoint.nodes.length) return { finding: { ...finding, consumerNodeIds: endpoint.nodes, consumerConfidence: "PROBABLE", consumerDetector: "endpoint-constant-literal", evidenceIds: [...finding.evidenceIds, ...endpoint.evidence.map((item) => item.evidenceId)], limitations: [...finding.limitations, "A route string literal was found, but a specific API call was not confirmed."] }, evidence: endpoint.evidence };
   const tokens = new Set(`${specPath} ${finding.operation}`.toLowerCase().split(/[^a-z0-9]+/).filter((token) => token.length >= 4 && !["openapi", "swagger", "https", "http", "get", "post", "put", "delete", "patch", "head", "options", "trace"].includes(token)));
+  const dependency = parsedHead.filter((source) => source.imports.some((item) => [...tokens].some((token) => item.source.toLowerCase().includes(token) || item.bindings.some((binding) => binding.toLowerCase() === token)))).map((source) => source.path).sort();
+  if (dependency.length) {
+    const dependencyEvidence = dependency.map((candidate) => ({ evidenceId: `ev:${sha.slice(0, 12)}:${candidate}:contract-dependency-declaration`, snapshotSha: sha, path: candidate, startLine: 1, evidenceKind: "HEURISTIC" }));
+    return { finding: { ...finding, consumerNodeIds: dependency.map((candidate) => `FILE:${candidate}`), consumerConfidence: "PROBABLE", consumerDetector: "dependency-declaration-token", evidenceIds: [...finding.evidenceIds, ...dependencyEvidence.map((item) => item.evidenceId)], limitations: [...finding.limitations, "Dependency/import name matches the provider token; API usage was not confirmed."] }, evidence: dependencyEvidence };
+  }
   const candidates = parsedHead.filter((source) => [...tokens].some((token) => source.path.toLowerCase().split(/[^a-z0-9]+/).includes(token))).map((source) => source.path).sort();
-  if (!candidates.length) return { finding: { ...finding, limitations: [...finding.limitations, "No consumer was confirmed in the indexed supported scope."] }, evidence: [] };
-  const consumerEvidence = candidates.map((candidate) => ({ evidenceId: `ev:${sha.slice(0, 12)}:${candidate}:contract-name-heuristic`, snapshotSha: sha, path: candidate, evidenceKind: "HEURISTIC" }));
-  return { finding: { ...finding, consumerNodeIds: candidates.map((candidate) => `FILE:${candidate}`), consumerConfidence: "POSSIBLE", evidenceIds: [...finding.evidenceIds, ...consumerEvidence.map((item) => item.evidenceId)], limitations: [...finding.limitations, "Possible consumer candidates are based only on source/spec path-name similarity; API usage was not confirmed."] }, evidence: consumerEvidence };
+  if (!candidates.length) return { finding: { ...finding, limitations: [...finding.limitations, "No consumer found in the indexed supported scope."] }, evidence: [] };
+  const consumerEvidence = candidates.map((candidate) => ({ evidenceId: `ev:${sha.slice(0, 12)}:${candidate}:contract-name-heuristic`, snapshotSha: sha, path: candidate, startLine: 1, evidenceKind: "HEURISTIC" }));
+  return { finding: { ...finding, consumerNodeIds: candidates.map((candidate) => `FILE:${candidate}`), consumerConfidence: "POSSIBLE", consumerDetector: "route-name-heuristic", evidenceIds: [...finding.evidenceIds, ...consumerEvidence.map((item) => item.evidenceId)], limitations: [...finding.limitations, "Possible consumer candidates are based only on source/spec path-name similarity; API usage was not confirmed."] }, evidence: consumerEvidence };
+}
+function explicitConfigConsumers(finding, parsedHead, sha, config, warnings) {
+  if (!config) return { nodes: [], evidence: [] };
+  const declarations = [];
+  for (const raw of config.consumes ?? []) {
+    const entry = asObject(raw);
+    if (typeof entry.service !== "string") continue;
+    declarations.push(typeof entry.operation === "string" ? { service: entry.service, operation: entry.operation } : { service: entry.service });
+  }
+  for (const mapping2 of Object.values(config.services ?? {})) for (const entry of mapping2.consumes ?? []) declarations.push(typeof entry.operation === "string" ? { service: entry.service, operation: entry.operation } : { service: entry.service });
+  const nodes = /* @__PURE__ */ new Set(), evidence = [];
+  for (const declaration of declarations) {
+    if (!consumerOperationMatches(declaration.operation, finding)) continue;
+    const roots = config.services?.[declaration.service]?.roots ?? [];
+    if (!roots.length) {
+      warnings.push(`Configured consumer service "${declaration.service}" has no declared roots; its consumer mapping was not applied.`);
+      continue;
+    }
+    const files = parsedHead.filter((source) => roots.some((root) => source.path === root || source.path.startsWith(`${root.replace(/\/$/, "")}/`))).map((source) => source.path).sort();
+    if (!files.length) {
+      warnings.push(`Configured consumer service "${declaration.service}" matched no indexed source files.`);
+      continue;
+    }
+    for (const path of files) {
+      nodes.add(`FILE:${path}`);
+      evidence.push({ evidenceId: `ev:${sha.slice(0, 12)}:${path}:config-consumer:${declaration.service}`, snapshotSha: sha, path, startLine: 1, evidenceKind: "MANIFEST" });
+    }
+  }
+  return { nodes: [...nodes].sort(), evidence: [...new Map(evidence.map((item) => [item.evidenceId, item])).values()].sort((a, b) => a.evidenceId.localeCompare(b.evidenceId)) };
+}
+function consumerOperationMatches(configured, finding) {
+  if (!configured) return true;
+  const route = finding.operation.replace(/^[A-Z]+ /, "");
+  return configured === finding.operationId || configured === finding.operation || configured === route || finding.operation.includes(configured);
+}
+function endpointConstantConsumers(finding, parsedHead, headFiles, sha) {
+  const route = finding.operation.replace(/^[A-Z]+ /, "");
+  if (!route.startsWith("/")) return { nodes: [], evidence: [] };
+  const pattern = new RegExp(`["'\`]${route.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}["'\`]`);
+  const nodes = /* @__PURE__ */ new Set(), evidence = [];
+  for (const source of parsedHead) {
+    const file = headFiles.get(source.path);
+    if (!file) continue;
+    const text = decodeBounded(file, 64 * 1024), index = text.search(pattern);
+    if (index < 0) continue;
+    const startLine = text.slice(0, index).split("\n").length;
+    nodes.add(`FILE:${source.path}`);
+    evidence.push({ evidenceId: `ev:${sha.slice(0, 12)}:${source.path}:${startLine}:contract-endpoint-literal`, snapshotSha: sha, path: source.path, startLine, evidenceKind: "HEURISTIC" });
+  }
+  return { nodes: [...nodes].sort(), evidence: evidence.sort((a, b) => a.evidenceId.localeCompare(b.evidenceId)) };
 }
 function compareParsedDeclarations(before, after) {
   const logicalKey = (item) => `${item.kind}:${item.qualifiedName}`;
   const beforeGroups = groupBy(before, logicalKey), afterGroups = groupBy(after, logicalKey);
   const changes = [];
+  const pushMatchedChanges = (oldItem, newItem, key, signatureChanged) => {
+    const signatureId = `${key}:${newItem.signature}`;
+    if (signatureChanged) changes.push({ id: `symbol:${key}:signature`, kind: "SIGNATURE_CHANGED", name: newItem.qualifiedName, confidence: "CONFIRMED" });
+    if (oldItem.visibility !== newItem.visibility) changes.push({ id: `symbol:${signatureId}:visibility`, kind: "VISIBILITY_CHANGED", name: newItem.qualifiedName, confidence: "CONFIRMED" });
+    const sameType = (oldItem.declaredType ?? "") === (newItem.declaredType ?? "");
+    if (!sameType) changes.push({ id: `symbol:${signatureId}:type`, kind: "TYPE_CHANGED", name: newItem.qualifiedName, confidence: "CONFIRMED" });
+    const sameAnnotations = annotationKey(oldItem) === annotationKey(newItem);
+    if (!sameAnnotations) changes.push({ id: `symbol:${signatureId}:annotation`, kind: "ANNOTATION_CHANGED", name: newItem.qualifiedName, confidence: "CONFIRMED" });
+    if (signatureChanged) return;
+    const sameBody = oldItem.bodyHash === newItem.bodyHash;
+    if (!sameBody) {
+      changes.push({ id: `symbol:${signatureId}:body`, kind: "BODY_CHANGED", name: newItem.qualifiedName, confidence: "CONFIRMED" });
+      return;
+    }
+    if (oldItem.visibility === newItem.visibility && sameType && sameAnnotations && oldItem.declarationHash !== newItem.declarationHash) {
+      changes.push({ id: `symbol:${signatureId}:declaration`, kind: "DECLARATION_CHANGED", name: newItem.qualifiedName, confidence: "CONFIRMED" });
+    }
+  };
   for (const key of [.../* @__PURE__ */ new Set([...beforeGroups.keys(), ...afterGroups.keys()])].sort()) {
     const oldItems = beforeGroups.get(key) ?? [], newItems = afterGroups.get(key) ?? [];
-    const unmatchedNew = new Map(newItems.map((item) => [item.signature, item]));
+    const unmatchedNew = /* @__PURE__ */ new Map();
+    for (const item of newItems) {
+      const list = unmatchedNew.get(item.signature) ?? [];
+      list.push(item);
+      unmatchedNew.set(item.signature, list);
+    }
     const unmatchedOld = [];
     for (const oldItem of oldItems) {
-      if (!unmatchedNew.delete(oldItem.signature)) unmatchedOld.push(oldItem);
+      const list = unmatchedNew.get(oldItem.signature);
+      const newItem = list?.shift();
+      if (!newItem) {
+        unmatchedOld.push(oldItem);
+        continue;
+      }
+      if (list.length === 0) unmatchedNew.delete(oldItem.signature);
+      pushMatchedChanges(oldItem, newItem, key, false);
     }
-    const remainingNew = [...unmatchedNew.values()];
+    const remainingNew = [...unmatchedNew.values()].flat().sort((a, b) => a.signature.localeCompare(b.signature));
     if (unmatchedOld.length === 1 && remainingNew.length === 1) {
-      const item = remainingNew[0];
-      changes.push({ id: `symbol:${key}:signature`, kind: "SIGNATURE_MODIFIED", name: item.qualifiedName, confidence: "CONFIRMED" });
+      pushMatchedChanges(unmatchedOld[0], remainingNew[0], key, true);
       continue;
     }
-    for (const item of unmatchedOld) changes.push({ id: `symbol:${key}:removed:${item.signature}`, kind: "REMOVED", name: item.qualifiedName, confidence: "CONFIRMED" });
-    for (const item of remainingNew) changes.push({ id: `symbol:${key}:added:${item.signature}`, kind: "ADDED", name: item.qualifiedName, confidence: "CONFIRMED" });
+    if (unmatchedOld.length > 0 && remainingNew.length > 0) {
+      changes.push({ id: `symbol:${key}:unknown-diff`, kind: "UNKNOWN_SYMBOL_DIFF", name: remainingNew[0].qualifiedName, confidence: "UNKNOWN" });
+    }
+    for (const item of unmatchedOld) changes.push({ id: `symbol:${key}:removed:${item.signature}`, kind: "SYMBOL_REMOVED", name: item.qualifiedName, confidence: "CONFIRMED" });
+    for (const item of remainingNew) changes.push({ id: `symbol:${key}:added:${item.signature}`, kind: "SYMBOL_ADDED", name: item.qualifiedName, confidence: "CONFIRMED" });
   }
   return changes.sort((a, b) => a.id.localeCompare(b.id));
+}
+function annotationKey(item) {
+  return [...item.annotations].sort().join("|");
 }
 function groupBy(items, key) {
   const groups = /* @__PURE__ */ new Map();
@@ -36276,7 +37045,11 @@ function groupBy(items, key) {
   }
   return groups;
 }
+var BINARY_EXTENSION = /\.(?:png|jpe?g|gif|bmp|webp|avif|ico|tiff?|pdf|docx?|xlsx?|pptx?|zip|tar|gz|tgz|7z|rar|jar|war|ear|class|wasm|pyc|pyo|db|sqlite3?|woff2?|ttf|otf|eot|mp3|mp4|m4a|mov|avi|wav|ogg|webm|heic)$/i;
+var ASYNCAPI_PATH = /(?:^|\/)asyncapi[^/]*\.(?:ya?ml|json)$/i;
 function classifyChangePath(path) {
+  if (BINARY_EXTENSION.test(path)) return "BINARY";
+  if (ASYNCAPI_PATH.test(path)) return "CONTRACT";
   if (/\.(?:ya?ml|json)$/i.test(path) && (/(?:openapi|swagger|api[-.]?spec)/i.test(path) || /(?:openapi|swagger)/i.test(path))) return "CONTRACT";
   if (/(?:^|\/)(?:db\/migration|migrations?\/)|(?:^|\/)V\d+[^/]*__[^/]*\.sql$/i.test(path) || /\.sql$/i.test(path)) return "MIGRATION";
   if (/(?:^|\/)(?:src\/test|__tests__\/)|\.(?:test|spec)\.[cm]?[jt]sx?$/i.test(path)) return "TEST";
@@ -36292,13 +37065,42 @@ function serviceRoot(path) {
   const parts2 = path.split("/");
   return ["services", "apps", "packages"].includes(parts2[0] ?? "") ? parts2.slice(0, 2).join("/") : parts2.slice(0, -1).join("/");
 }
+function countImpactedServices(nodes, edges, impactedNodeIds, changes) {
+  const impactedFiles = /* @__PURE__ */ new Set();
+  for (const change of changes) {
+    const path = change.newPath ?? change.oldPath;
+    if (path && change.category === "SOURCE") impactedFiles.add(`FILE:${path}`);
+  }
+  const fileParent = new Map(edges.filter((edge) => edge.type === "CONTAINS" && edge.to.startsWith("FILE:")).map((edge) => [edge.to, edge.from]));
+  const declarationParent = new Map(edges.filter((edge) => edge.type === "CONTAINS").map((edge) => [edge.to, edge.from]));
+  for (const id of impactedNodeIds) {
+    if (id.startsWith("FILE:")) {
+      impactedFiles.add(id);
+      continue;
+    }
+    const parent = declarationParent.get(id);
+    if (parent?.startsWith("FILE:")) impactedFiles.add(parent);
+    else if (parent) {
+      const grandparent = fileParent.get(parent);
+      if (grandparent) impactedFiles.add(grandparent);
+    }
+  }
+  const services = nodes.filter((node) => node.type === "SERVICE");
+  if (services.length) {
+    const counted = new Set(services.filter((service) => edges.some((edge) => edge.from === service.id && edge.type === "CONTAINS" && impactedFiles.has(edge.to))).map((service) => service.id));
+    if (counted.size) return counted.size;
+  }
+  const roots = /* @__PURE__ */ new Set();
+  for (const fileId of impactedFiles) roots.add(serviceRoot(fileId.replace(/^FILE:/, "")));
+  return roots.size;
+}
 function sourcePathFromNodeId(nodeId) {
   const colon = nodeId.indexOf(":");
   const hash = nodeId.indexOf("#", colon + 1);
   return colon >= 0 && hash > colon ? nodeId.slice(colon + 1, hash) : nodeId.startsWith("FILE:") ? nodeId.slice("FILE:".length) : void 0;
 }
 function openApiOperationNodeId(finding) {
-  return `API_OPERATION:${finding.operation}`;
+  return `API_OPERATION:${finding.specPath}:${finding.operation}`;
 }
 function discoverTests(changedPaths, headFiles, parsedHead, graphEdges, sha, evidence) {
   const testFiles = headFiles.filter((file) => /(?:Test|Tests|IT)\.java$|(?:Test|Tests|IT)\.[jt]sx?$|\.(?:test|spec)\.[cm]?[jt]sx?$|(?:^|\/)__tests__\//i.test(file.path));
@@ -36326,7 +37128,17 @@ function discoverTests(changedPaths, headFiles, parsedHead, graphEdges, sha, evi
   }
   return { candidates: [...candidates.values()].sort((a, b) => a.path.localeCompare(b.path)), targetsByTestPath };
 }
-function collectCoverageEvidence(headFiles, headSha, changedFiles, evidence) {
+function rankRecommendedTests(candidates) {
+  const reasonFor = (candidate) => {
+    if (candidate.confidence === "CONFIRMED" && candidate.association.startsWith("Direct static import")) return "DIRECT_SYMBOL_REFERENCE";
+    if (candidate.association.startsWith("Same top-level directory")) return "SERVICE_MAPPING";
+    if (candidate.association.startsWith("Matching source/test file name")) return "PATH_CONVENTION";
+    return "LEXICAL";
+  };
+  const tier = { DIRECT_SYMBOL_REFERENCE: 0, SERVICE_MAPPING: 1, PATH_CONVENTION: 2, LEXICAL: 3 };
+  return candidates.map((candidate) => ({ candidate, reason: reasonFor(candidate) })).sort((a, b) => tier[a.reason] - tier[b.reason] || a.candidate.path.localeCompare(b.candidate.path)).map(({ candidate, reason }, index) => ({ ...candidate, rank: index + 1, reason }));
+}
+function collectCoverageEvidence(headFiles, headSha, changedFiles, evidence, declaredCurrentReports = /* @__PURE__ */ new Set()) {
   const changedLines = /* @__PURE__ */ new Map();
   for (const file of changedFiles) {
     if (classifyChangePath(file.filename) !== "SOURCE") continue;
@@ -36352,7 +37164,8 @@ function collectCoverageEvidence(headFiles, headSha, changedFiles, evidence) {
     const text = new TextDecoder("utf-8", { fatal: false }).decode(file.bytes);
     const revisionMatch = /(?:changetrace[-_ ]?)?(?:head|commit|revision)(?:[-_ ]?sha)?\s*[:=]\s*([a-f0-9]{40})\b/i.exec(text);
     const revisionSha = revisionMatch?.[1]?.toLowerCase();
-    const revisionStatus = !revisionSha ? "UNKNOWN" : revisionSha === headSha.toLowerCase() ? "CURRENT" : "STALE";
+    const declaredCurrent = declaredCurrentReports.has(file.path) || declaredCurrentReports.has(normalizeCoveragePath(file.path));
+    const revisionStatus = declaredCurrent ? "CURRENT" : !revisionSha ? "UNKNOWN" : revisionSha === headSha.toLowerCase() ? "CURRENT" : "STALE";
     const hits = /* @__PURE__ */ new Map();
     if (revisionStatus === "CURRENT") {
       if (/^SF:/m.test(text)) {
@@ -36395,7 +37208,7 @@ function collectCoverageEvidence(headFiles, headSha, changedFiles, evidence) {
     const hitLines = [...hits.values()].reduce((sum, lines) => sum + lines.size, 0);
     const evidenceId = `ev:coverage:${headSha.slice(0, 12)}:${file.path}`;
     evidence.push({ evidenceId, snapshotSha: headSha, path: file.path, evidenceKind: "COVERAGE_FILE" });
-    reports.push({ id: `coverage:${file.path}`, reportPath: file.path, reportSha256: file.sha256, ...revisionSha ? { revisionSha } : {}, revisionStatus, changedFiles: changedPaths, hitLines, evidenceIds: [evidenceId], limitation: revisionStatus === "STALE" ? "Coverage revision does not match the analyzed head SHA and was excluded from risk evidence." : revisionStatus === "UNKNOWN" ? "Coverage report does not declare a recognizable repository revision; line hits were not treated as current evidence." : "Matching report revision; line hits identify changed executable lines only and do not establish assertion quality or test success." });
+    reports.push({ id: `coverage:${file.path}`, reportPath: file.path, reportSha256: file.sha256, ...revisionSha ? { revisionSha } : {}, revisionStatus, changedFiles: changedPaths, hitLines, evidenceIds: [evidenceId], limitation: declaredCurrent ? revisionSha && revisionSha !== headSha.toLowerCase() ? "Coverage report is declared current by .changetrace.yml even though it declares a different revision; line hits identify changed executable lines only and do not establish assertion quality or test success." : "Coverage report is declared current by .changetrace.yml; line hits identify changed executable lines only and do not establish assertion quality or test success." : revisionStatus === "STALE" ? "Coverage revision does not match the analyzed head SHA and was excluded from risk evidence." : revisionStatus === "UNKNOWN" ? "Coverage report does not declare a recognizable repository revision; line hits were not treated as current evidence." : "Matching report revision; line hits identify changed executable lines only and do not establish assertion quality or test success." });
   }
   return reports;
 }
@@ -36408,8 +37221,8 @@ function normalizeCoveragePath(path) {
 }
 function resolveChangedLines(changedLines, reportPath) {
   if (!reportPath) return void 0;
-  const matches = [...changedLines].filter(([path]) => path === reportPath || path.endsWith(`/${reportPath}`) || reportPath.endsWith(`/${path}`));
-  return matches.length === 1 ? matches[0][1] : void 0;
+  const matches2 = [...changedLines].filter(([path]) => path === reportPath || path.endsWith(`/${reportPath}`) || reportPath.endsWith(`/${path}`));
+  return matches2.length === 1 ? matches2[0][1] : void 0;
 }
 function detectTestFramework(path, parsed) {
   const imports = parsed?.imports.map((item) => item.source.toLowerCase()) ?? [];
@@ -36426,6 +37239,147 @@ function tallySeverities(findings) {
     counts[finding.severity] = (counts[finding.severity] ?? 0) + 1;
     return counts;
   }, {});
+}
+
+// ../packages/github-client/src/index.ts
+var ChangeTraceInputError = class extends Error {
+  constructor(code, message) {
+    super(message);
+    this.code = code;
+    this.name = "ChangeTraceInputError";
+  }
+};
+function normalizeRepositoryInput(input, prNumber) {
+  let url;
+  try {
+    url = new URL(input.trim());
+  } catch {
+    throw new ChangeTraceInputError("INVALID_REPOSITORY_URL", "Enter an HTTPS github.com repository URL.");
+  }
+  if (url.protocol !== "https:" || url.hostname.toLowerCase() !== "github.com" || url.username || url.password || url.search || url.hash || url.port) {
+    throw new ChangeTraceInputError("INVALID_REPOSITORY_URL", "Only clean HTTPS github.com repository or pull request URLs are supported.");
+  }
+  const rawPath = url.pathname;
+  const parts2 = rawPath.split("/").slice(1);
+  if (parts2.at(-1) === "") parts2.pop();
+  if (parts2.length === 0 || parts2.some((part) => !part)) throw new ChangeTraceInputError("INVALID_REPOSITORY_URL", "Empty path segments are not allowed.");
+  try {
+    if (parts2.some((part) => decodeURIComponent(part) !== part || /[%\\]/.test(part))) throw new ChangeTraceInputError("INVALID_REPOSITORY_URL", "Encoded separators and path escapes are not allowed.");
+  } catch (error) {
+    if (error instanceof ChangeTraceInputError) throw error;
+    throw new ChangeTraceInputError("INVALID_REPOSITORY_URL", "Malformed URL encoding is not allowed.");
+  }
+  const owner = parts2[0];
+  let name2 = parts2[1];
+  if (!owner || !name2 || !/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/.test(owner)) throw new ChangeTraceInputError("INVALID_REPOSITORY_URL", "The repository URL must include a valid owner and repository name.");
+  if (name2.endsWith(".git")) name2 = name2.slice(0, -4);
+  if (!/^[A-Za-z0-9_.-]{1,100}$/.test(name2) || name2 === "." || name2 === "..") throw new ChangeTraceInputError("INVALID_REPOSITORY_URL", "The repository name is invalid.");
+  let extracted;
+  if (parts2.length === 4 && parts2[2] === "pull") extracted = parts2[3];
+  else if (!(parts2.length === 2 || parts2.length === 2 && url.pathname.endsWith("/"))) throw new ChangeTraceInputError("INVALID_REPOSITORY_URL", "Use a repository URL or a /pull/{number} URL.");
+  if (extracted && prNumber !== void 0 && String(prNumber) !== extracted) throw new ChangeTraceInputError("INVALID_PR_NUMBER", "The PR number conflicts with the pull request URL.");
+  const rawNumber = extracted ?? (prNumber === void 0 ? "" : String(prNumber));
+  if (!/^[1-9]\d*$/.test(rawNumber) || !Number.isSafeInteger(Number(rawNumber))) throw new ChangeTraceInputError("INVALID_PR_NUMBER", "Enter a positive whole-number pull request number.");
+  const repository = { host: "github.com", owner, name: name2, canonicalUrl: `https://github.com/${owner}/${name2}` };
+  return { repository, number: Number(rawNumber) };
+}
+var GitHubPublicClient = class {
+  constructor(options = {}) {
+    this.options = options;
+    this.fetcher = options.fetcher ?? ((input, init2) => fetch(input, init2));
+  }
+  fetcher;
+  /** LLD §7.7: retry 5xx at most twice with exponential backoff plus jitter (500 ms, 1.5 s); classified 4xx and rate limits are never retried. */
+  async request(url, signal) {
+    const headers = { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": this.options.apiVersion ?? "2026-03-10", "User-Agent": this.options.userAgent ?? "ChangeTrace/0.1.0" };
+    const sleep = this.options.sleep ?? ((ms) => new Promise((resolve4) => {
+      setTimeout(resolve4, ms);
+    }));
+    const random = this.options.random ?? Math.random;
+    for (let attempt = 0; ; attempt++) {
+      const response = await this.fetcher(url, { headers, ...signal ? { signal } : {} });
+      if (response.ok || response.status < 500 || attempt >= 2) return response;
+      const backoff = attempt === 0 ? 500 : 1500;
+      await sleep(Math.round(backoff * (0.8 + random() * 0.4)));
+    }
+  }
+  async getPullRequest(repository, number, signal) {
+    const response = await this.request(`https://api.github.com/repos/${encodeURIComponent(repository.owner)}/${encodeURIComponent(repository.name)}/pulls/${number}`, signal);
+    if (!response.ok) throw classifyGitHubError(response);
+    const data = await response.json();
+    if (!data || typeof data !== "object") throw new ChangeTraceInputError("GITHUB_API_UNAVAILABLE", "GitHub returned an invalid pull request response.");
+    const raw = data;
+    const base = asRecord(raw.base), head = asRecord(raw.head);
+    const baseRepository = asRecord(base?.repo), headRepository = asRecord(head?.repo);
+    if (typeof head?.sha !== "string" || !/^[a-f0-9]{40}$/i.test(head.sha) || typeof headRepository?.full_name !== "string") {
+      throw new ChangeTraceInputError("HEAD_COMMIT_UNAVAILABLE", "GitHub did not provide an accessible immutable head commit and repository for this pull request. No alternate commit will be substituted.");
+    }
+    const mapped = {
+      number: raw.number,
+      title: raw.title,
+      state: raw.state,
+      draft: raw.draft,
+      merged: raw.merged,
+      htmlUrl: raw.html_url,
+      baseSha: base?.sha,
+      headSha: head?.sha,
+      baseRef: base?.ref,
+      headRef: head?.ref,
+      baseRepository: baseRepository?.full_name,
+      headRepository: headRepository?.full_name ?? void 0,
+      isFork: headRepository?.full_name !== baseRepository?.full_name,
+      updatedAt: raw.updated_at
+    };
+    const parsed = PullRequestMetaSchema.safeParse(mapped);
+    if (!parsed.success) throw new ChangeTraceInputError("GITHUB_API_UNAVAILABLE", "GitHub's pull request response was missing required metadata.");
+    return parsed.data;
+  }
+  async listPullRequestFiles(repository, number, signal, maxFiles = 3e3) {
+    const files = [];
+    if (!Number.isInteger(maxFiles) || maxFiles < 1 || maxFiles > 3e3) throw new ChangeTraceInputError("INVALID_LIMIT", "Changed-file limit must be between 1 and GitHub's 3,000-file cap.");
+    const maxPages = Math.ceil(maxFiles / 100);
+    for (let page = 1; page <= maxPages; page++) {
+      const response = await this.request(`https://api.github.com/repos/${encodeURIComponent(repository.owner)}/${encodeURIComponent(repository.name)}/pulls/${number}/files?per_page=100&page=${page}`, signal);
+      if (!response.ok) throw classifyGitHubError(response);
+      const pageFiles = await response.json();
+      if (!Array.isArray(pageFiles)) throw new ChangeTraceInputError("GITHUB_API_UNAVAILABLE", "GitHub returned an invalid changed-file response.");
+      const validFiles = pageFiles.filter((file) => Boolean(file) && typeof file === "object" && typeof file.filename === "string");
+      const remaining = maxFiles - files.length;
+      for (const file of validFiles.slice(0, remaining)) files.push({ filename: String(file.filename), status: String(file.status ?? "unknown"), additions: finiteNonNegative(file.additions), deletions: finiteNonNegative(file.deletions), changes: finiteNonNegative(file.changes), ...typeof file.patch === "string" ? { patch: file.patch } : {}, ...typeof file.previous_filename === "string" ? { previous_filename: file.previous_filename } : {} });
+      if (validFiles.length > remaining) return { files, truncated: true };
+      if (pageFiles.length < 100) return { files, truncated: false };
+      if (files.length >= maxFiles) {
+        if (page === 30) return { files, truncated: true };
+        const next = await this.request(`https://api.github.com/repos/${encodeURIComponent(repository.owner)}/${encodeURIComponent(repository.name)}/pulls/${number}/files?per_page=1&page=${page + 1}`, signal);
+        if (!next.ok) throw classifyGitHubError(next);
+        const nextFiles = await next.json();
+        return { files, truncated: Array.isArray(nextFiles) && nextFiles.length > 0 };
+      }
+    }
+    return { files, truncated: files.length >= maxFiles };
+  }
+};
+function asRecord(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value) ? value : void 0;
+}
+function finiteNonNegative(value) {
+  const numeric = Number(value ?? 0);
+  return Number.isFinite(numeric) && numeric >= 0 ? numeric : 0;
+}
+function classifyGitHubError(response) {
+  if ((response.status === 403 || response.status === 429) && (response.headers.has("x-ratelimit-reset") || response.status === 429)) {
+    const resetSeconds = Number(response.headers.get("x-ratelimit-reset"));
+    const retryAfter = response.headers.get("retry-after");
+    const resetAt = Number.isFinite(resetSeconds) && resetSeconds > 0 ? new Date(resetSeconds * 1e3).toISOString() : retryAfter ? retryAfter : void 0;
+    return new ChangeTraceInputError("GITHUB_RATE_LIMITED", `GitHub's public API limit has been reached.${resetAt ? ` Retry after ${resetAt}.` : " Wait until the server's reset time before retrying."}`);
+  }
+  if (response.status === 404) return new ChangeTraceInputError("REPOSITORY_NOT_FOUND_OR_PRIVATE", "The repository or pull request was not found; private repositories are not supported in public mode.");
+  if (response.status === 422) {
+    const retryAfter = response.headers.get("retry-after");
+    return new ChangeTraceInputError("GITHUB_API_ERROR", `GitHub rejected the request as invalid (HTTP 422 validation error). Correct the request instead of retrying it unchanged.${retryAfter ? ` Retry after ${retryAfter}.` : ""}`);
+  }
+  if (response.status >= 500) return new ChangeTraceInputError("GITHUB_API_UNAVAILABLE", "GitHub's API is temporarily unavailable.");
+  return new ChangeTraceInputError("GITHUB_API_ERROR", `GitHub returned HTTP ${response.status}.`);
 }
 
 // ../node_modules/.pnpm/fflate@0.8.2/node_modules/fflate/esm/index.mjs
@@ -36828,6 +37782,10 @@ async function parseZipSnapshot(input, sha, limits = BROWSER_ARCHIVE_LIMITS) {
     const previousPath = seen.get(collisionKey);
     if (previousPath) throw new ArchiveError("ARCHIVE_PATH_REJECTED", `Archive contains duplicate or case-colliding paths: ${previousPath} and ${path}`);
     seen.set(collisionKey, path);
+    if (isGitlink(entry.externalAttributes)) {
+      skipped.push({ path, reason: "submodule_not_hydrated" });
+      continue;
+    }
     if (isSymlink(entry.externalAttributes)) throw new ArchiveError("ARCHIVE_PATH_REJECTED", `Archive contains a symbolic link: ${path}`);
     if (isUnsafeType(entry.externalAttributes)) throw new ArchiveError("ARCHIVE_PATH_REJECTED", `Archive contains an unsafe file type: ${path}`);
     if (entry.flags & 1) throw new ArchiveError("ARCHIVE_INVALID", "Encrypted archive entries are not supported.");
@@ -36863,7 +37821,7 @@ async function parseZipSnapshot(input, sha, limits = BROWSER_ARCHIVE_LIMITS) {
       skipped.push({ path, reason: "lfs_pointer_not_hydrated" });
       continue;
     }
-    files.push({ path, bytes: content, sha256: await sha256Hex(content) });
+    files.push({ path, bytes: content, sha256: await sha256Hex2(content) });
   }
   files.sort((a, b) => a.path.localeCompare(b.path));
   skipped.sort((a, b) => a.path.localeCompare(b.path));
@@ -36948,6 +37906,9 @@ function extractEntry(input, entry) {
 function isSymlink(attributes) {
   return (attributes >>> 16 & 61440) === 40960;
 }
+function isGitlink(attributes) {
+  return (attributes >>> 16 & 61440) === 57344;
+}
 function isUnsafeType(attributes) {
   const type = attributes >>> 16 & 61440;
   return type !== 0 && type !== 32768 && type !== 16384 && type !== 40960;
@@ -36977,7 +37938,7 @@ function isUtf8(bytes) {
 function isLfsPointer(text) {
   return text.startsWith("version https://git-lfs.github.com/spec/v1\n") && text.length < 1024;
 }
-async function sha256Hex(bytes) {
+async function sha256Hex2(bytes) {
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, "0")).join("");
 }
@@ -37007,8 +37968,10 @@ async function parseSourceInNode(source, path, snapshotSha, language2) {
   const grammar = await loadNodeGrammar(language2);
   return parseSourceFile(source, path, snapshotSha, language2, grammar);
 }
-async function parseSourcesInNode(files, snapshotSha, maxFiles = 1500, signal) {
-  const selected = files.filter((file) => detectLanguage(file.path)).sort((a, b) => a.path.localeCompare(b.path)).slice(0, maxFiles);
+async function parseSourcesInNodeWithStats(files, snapshotSha, maxFiles = 1500, signal, priorityPaths = []) {
+  const candidates = files.filter((file) => detectLanguage(file.path));
+  const priority = new Set(priorityPaths);
+  const selected = candidates.sort((a, b) => Number(priority.has(b.path)) - Number(priority.has(a.path)) || a.path.localeCompare(b.path)).slice(0, maxFiles);
   const parsed = [];
   for (const file of selected) {
     if (signal?.aborted) throw Object.assign(new Error("Analysis was cancelled."), { code: "CANCELLED" });
@@ -37019,7 +37982,7 @@ async function parseSourcesInNode(files, snapshotSha, maxFiles = 1500, signal) {
       parsed.push(unreadableSource(file.path, snapshotSha, language2));
     }
   }
-  return parsed;
+  return { parsed, candidates: candidates.length, skippedByCap: Math.max(0, candidates.length - selected.length) };
 }
 function detectLanguage(path) {
   const lower = path.toLowerCase();
@@ -37055,6 +38018,92 @@ function unreadableSource(path, snapshotSha, language2) {
   return { path, snapshotSha, language: language2, declarations: [], imports: [], references: [], diagnostics: [{ code: "SYNTAX_ERROR", startLine: 1, startColumn: 1, endLine: 1, endColumn: 1 }], nodeCount: 0 };
 }
 
+// ../packages/runtime-node/src/selection.ts
+function applySelection(files, selection) {
+  if (!selection.ignorePatterns?.length && !selection.languages?.length) return { files: [...files], skipped: [] };
+  const kept = [], skipped = [];
+  for (const file of files) {
+    if (selection.ignorePatterns?.length && isIgnoredPath(file.path, selection.ignorePatterns)) {
+      skipped.push({ path: file.path, reason: "ignored_by_cli_pattern" });
+      continue;
+    }
+    if (isExcludedLanguage(file.path, selection.languages)) {
+      skipped.push({ path: file.path, reason: "excluded_by_language_selection" });
+      continue;
+    }
+    kept.push(file);
+  }
+  return { files: kept, skipped };
+}
+function filterChangedFiles(files, selection) {
+  if (!selection.ignorePatterns?.length && !selection.languages?.length) return { files: [...files], skipped: [] };
+  const kept = [], skipped = [];
+  for (const file of files) {
+    if (selection.ignorePatterns?.length && isIgnoredPath(file.filename, selection.ignorePatterns)) {
+      skipped.push({ path: file.filename, reason: "ignored_by_cli_pattern" });
+      continue;
+    }
+    if (isExcludedLanguage(file.filename, selection.languages)) {
+      skipped.push({ path: file.filename, reason: "excluded_by_language_selection" });
+      continue;
+    }
+    kept.push(file);
+  }
+  return { files: kept, skipped };
+}
+function isIgnoredPath(path, patterns) {
+  let ignored = false;
+  for (const raw of patterns) {
+    const negated = raw.startsWith("!");
+    const pattern = negated ? raw.slice(1) : raw;
+    if (pattern && matches(pattern, path)) ignored = !negated;
+  }
+  return ignored;
+}
+function matches(pattern, path) {
+  if (pattern.endsWith("/")) {
+    const directory = pattern.slice(0, -1);
+    if (!directory) return true;
+    if (!directory.includes("/")) return path === directory || path.startsWith(`${directory}/`) || path.includes(`/${directory}/`);
+    return path === directory || path.startsWith(`${directory}/`);
+  }
+  const expression = globToRegExp(pattern);
+  if (!pattern.includes("/")) {
+    const basename = path.slice(path.lastIndexOf("/") + 1);
+    return expression.test(basename) || expression.test(path);
+  }
+  return expression.test(path);
+}
+var globCache = /* @__PURE__ */ new Map();
+function globToRegExp(pattern) {
+  const cached = globCache.get(pattern);
+  if (cached) return cached;
+  let source = "";
+  for (let index = 0; index < pattern.length; index++) {
+    const character = pattern[index];
+    if (character === "*") {
+      if (pattern[index + 1] === "*") {
+        index++;
+        if (pattern[index + 1] === "/") {
+          index++;
+          source += "(?:.*/)?";
+        } else source += ".*";
+      } else source += "[^/]*";
+    } else if (character === "?") source += "[^/]";
+    else source += character.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+  }
+  const expression = new RegExp(`^${source}$`);
+  globCache.set(pattern, expression);
+  return expression;
+}
+function isExcludedLanguage(path, languages2) {
+  if (!languages2?.length) return false;
+  const detected = detectLanguage(path);
+  if (!detected) return false;
+  const language2 = detected === "tsx" ? "typescript" : detected;
+  return !languages2.includes(language2);
+}
+
 // ../packages/runtime-node/src/local-git.ts
 var MAX_BYTES = 1024 * 1024 * 1024;
 var MAX_FILE_BYTES = 512 * 1024;
@@ -37064,31 +38113,56 @@ var DEFAULT_BYTES = 250 * 1024 * 1024;
 var REDIRECT_HOSTS = /* @__PURE__ */ new Set(["api.github.com", "github.com", "codeload.github.com", "objects.githubusercontent.com"]);
 var NODE_ARCHIVE_LIMITS = { ...BROWSER_ARCHIVE_LIMITS, maxCompressedBytes: 100 * 1024 * 1024, maxEntries: 5e4, maxSelectedFiles: 1e4, maxSelectedTextBytes: 250 * 1024 * 1024, maxFileBytes: 4 * 1024 * 1024, maxExpandedBytes: 500 * 1024 * 1024 };
 async function analyzePublicPullRequest(repository, number, options = {}) {
+  const timer = phaseTimer();
   const client = new GitHubPublicClient({ ...options.fetcher ? { fetcher: options.fetcher } : {} });
   options.onProgress?.("resolve_pr");
   const pullRequest = await client.getPullRequest(repository, number, options.signal);
+  timer.lap("resolve_pr");
   options.onProgress?.("list_files");
   const changed = await client.listPullRequestFiles(repository, number, options.signal, options.maxFiles ?? 3e3);
-  if (changed.truncated) throw Object.assign(new Error("Changed-file metadata reached the documented GitHub or configured cap."), { code: "PR_FILE_LIST_INCOMPLETE" });
+  timer.lap("list_files");
   const headRepository = parseFullName(pullRequest.headRepository);
   if (!headRepository) throw Object.assign(new Error("The PR head repository is unavailable; no alternate commit will be substituted."), { code: "HEAD_COMMIT_UNAVAILABLE" });
   const maxCompressedBytes = options.maxCompressedBytes ?? NODE_ARCHIVE_LIMITS.maxCompressedBytes;
   options.onProgress?.("download_base");
   const baseBytes = await fetchGitHubArchive(repository, pullRequest.baseSha, maxCompressedBytes, options.fetcher ?? fetch, options.signal);
+  timer.lap("download_base");
   options.onProgress?.("download_head");
   const headBytes = await fetchGitHubArchive(headRepository, pullRequest.headSha, maxCompressedBytes, options.fetcher ?? fetch, options.signal);
+  timer.lap("download_head");
   const nodeLimits = { ...NODE_ARCHIVE_LIMITS, maxCompressedBytes };
   options.onProgress?.("extract_base");
   const base = await parseZipSnapshot(baseBytes, pullRequest.baseSha, nodeLimits);
+  timer.lap("extract_base");
   options.onProgress?.("extract_head");
   const head = await parseZipSnapshot(headBytes, pullRequest.headSha, nodeLimits);
+  timer.lap("extract_head");
+  const selection = { ...options.ignorePatterns?.length ? { ignorePatterns: options.ignorePatterns } : {}, ...options.languages?.length ? { languages: options.languages } : {} };
+  const selectedBase = applySelection(base.files, selection);
+  const selectedHead = applySelection(head.files, selection);
+  const selectedChanges = filterChangedFiles(changed.files, selection);
+  const filteredBase = { ...base, files: selectedBase.files, skipped: [...base.skipped, ...selectedBase.skipped] };
+  const filteredHead = { ...head, files: selectedHead.files, skipped: [...head.skipped, ...selectedHead.skipped, ...selectedChanges.skipped] };
   options.onProgress?.("parse_base");
-  const parsedBase = await parseSourcesInNode(base.files, base.sha, 1500, options.signal);
+  const changedPaths = selectedChanges.files.flatMap((file) => file.previous_filename ? [file.filename, file.previous_filename] : [file.filename]);
+  const baseParse = await parseSourcesInNodeWithStats(filteredBase.files, filteredBase.sha, NODE_ARCHIVE_LIMITS.maxSelectedFiles, options.signal, changedPaths);
+  timer.lap("parse_base");
   options.onProgress?.("parse_head");
-  const parsedHead = await parseSourcesInNode(head.files, head.sha, 1500, options.signal);
+  const headParse = await parseSourcesInNodeWithStats(filteredHead.files, filteredHead.sha, NODE_ARCHIVE_LIMITS.maxSelectedFiles, options.signal, changedPaths);
+  timer.lap("parse_head");
+  const parsedBase = baseParse.parsed, parsedHead = headParse.parsed;
   options.onProgress?.("analyze");
-  const report = analyzeSnapshots({ repository, pullRequest, changedFiles: changed.files, base, head, parsedBase, parsedHead, ...options.maxImpactDepth === void 0 ? {} : { maxImpactDepth: options.maxImpactDepth } });
-  return { report, base, head, pullRequest };
+  const report = analyzeSnapshots({ repository, pullRequest, changedFiles: selectedChanges.files, base: filteredBase, head: filteredHead, parsedBase, parsedHead, fileListIncomplete: changed.truncated, parseSkipped: baseParse.skippedByCap + headParse.skippedByCap, parseCandidates: baseParse.candidates + headParse.candidates, durationsMs: timer.durationsMs, ...options.maxImpactDepth === void 0 ? {} : { maxImpactDepth: options.maxImpactDepth }, ...options.configText === void 0 ? {} : { configOverride: { text: options.configText, source: options.configSource ?? "--config" } } });
+  return { report, base: filteredBase, head: filteredHead, pullRequest };
+}
+function phaseTimer() {
+  const durationsMs = {};
+  let mark = performance.now();
+  return { durationsMs, lap(phase) {
+    const now = performance.now();
+    durationsMs[phase] = Math.max(0, Math.round(now - mark));
+    mark = now;
+  } };
 }
 function parseFullName(fullName) {
   if (!fullName) return void 0;
@@ -37096,17 +38170,31 @@ function parseFullName(fullName) {
   if (!owner || !name2 || rest.length || !/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/.test(owner) || !/^[A-Za-z0-9_.-]{1,100}$/.test(name2)) return void 0;
   return { host: "github.com", owner, name: name2, canonicalUrl: `https://github.com/${owner}/${name2}` };
 }
-async function fetchGitHubArchive(repository, sha, maxBytes, fetcher = fetch, signal) {
+var defaultSleep = (ms) => new Promise((resolve4) => {
+  setTimeout(resolve4, ms);
+});
+async function fetchGitHubArchive(repository, sha, maxBytes, fetcher = fetch, signal, sleep = defaultSleep) {
   if (!/^[a-fA-F0-9]{40}$/.test(sha)) throw Object.assign(new Error("Archive request requires a full immutable commit SHA."), { code: "INVALID_SHA" });
-  let url = new URL(`https://api.github.com/repos/${encodeURIComponent(repository.owner)}/${encodeURIComponent(repository.name)}/zipball/${encodeURIComponent(sha)}`);
+  const original = new URL(`https://api.github.com/repos/${encodeURIComponent(repository.owner)}/${encodeURIComponent(repository.name)}/zipball/${encodeURIComponent(sha)}`);
+  let url = original;
   let response;
-  for (let hop = 0; hop <= 3; hop++) {
-    if (url.protocol !== "https:" || !(REDIRECT_HOSTS.has(url.hostname) || url.hostname.endsWith(".githubusercontent.com"))) throw Object.assign(new Error("GitHub archive redirect host was rejected."), { code: "ARCHIVE_REDIRECT_REJECTED" });
-    response = await fetcher(url, { method: "GET", redirect: "manual", headers: { Accept: "application/vnd.github+json", "User-Agent": "ChangeTrace/0.1.0" }, ...signal ? { signal } : {} });
-    if (![301, 302, 303, 307, 308].includes(response.status)) break;
-    const location = response.headers.get("Location");
-    if (!location || hop === 3) throw Object.assign(new Error("GitHub archive redirect limit was exceeded."), { code: "ARCHIVE_REDIRECT_REJECTED" });
-    url = new URL(location, url);
+  let retried = false;
+  while (true) {
+    for (let hop = 0; hop <= 3; hop++) {
+      if (url.protocol !== "https:" || !(REDIRECT_HOSTS.has(url.hostname) || url.hostname.endsWith(".githubusercontent.com"))) throw Object.assign(new Error("GitHub archive redirect host was rejected."), { code: "ARCHIVE_REDIRECT_REJECTED" });
+      response = await fetcher(url, { method: "GET", redirect: "manual", headers: { Accept: "application/vnd.github+json", "User-Agent": "ChangeTrace/0.1.0" }, ...signal ? { signal } : {} });
+      if (![301, 302, 303, 307, 308].includes(response.status)) break;
+      const location = response.headers.get("Location");
+      if (!location || hop === 3) throw Object.assign(new Error("GitHub archive redirect limit was exceeded."), { code: "ARCHIVE_REDIRECT_REJECTED" });
+      url = new URL(location, url);
+    }
+    if (!retried && (response?.status === 502 || response?.status === 503)) {
+      retried = true;
+      url = original;
+      await sleep(500);
+      continue;
+    }
+    break;
   }
   if (!response?.ok) {
     const status = response?.status ?? 0;
@@ -37141,6 +38229,51 @@ async function fetchGitHubArchive(repository, sha, maxBytes, fetcher = fetch, si
   return bytes;
 }
 
+// src/inputs.ts
+var MAX_FILES = 3e3;
+var MAX_BYTES2 = 1024 * 1024 * 1024;
+function resolveRepositoryInput(explicit, eventName, environmentRepository) {
+  if (explicit.trim()) return explicit.trim();
+  return eventName === "pull_request" ? (environmentRepository ?? "").trim() : "";
+}
+function resolveActionInputs(raw, event) {
+  const repository = (raw.repository || "").trim();
+  const pullNumber = (raw["pull-number"] || (event.name === "pull_request" ? String(event.pullRequestNumber ?? "") : "")).trim();
+  if (!repository) throw new Error("A repository is required. Manual dispatch must provide the repository input.");
+  if (repository.length > 200 || repository.includes("\0")) throw new Error("repository must be a bounded owner/repository identifier or HTTPS URL.");
+  if (!pullNumber) throw new Error("A repository and pull-number are required. Manual dispatch must provide both inputs; arbitrary SHAs are not accepted.");
+  if (!/^[1-9]\d*$/.test(pullNumber) || Number(pullNumber) > 2147483647) throw new Error("pull-number must be a positive whole number.");
+  const formats = (raw.format || "json,md").split(",").map((format) => format.trim()).filter(Boolean);
+  if (!formats.length || formats.some((format) => format !== "json" && format !== "md")) throw new Error("format must be json, md, or json,md.");
+  const failOn = raw["fail-on"] || "never";
+  if (!["critical", "high", "never"].includes(failOn)) throw new Error("fail-on must be critical, high, or never.");
+  const config = (raw.config || ".changetrace.yml").trim();
+  if (!config || config.length > 4096 || config.includes("\0") || config.startsWith("/") || /^[A-Za-z]:/.test(config) || config.split(/[\\/]/).some((segment) => segment === "..")) {
+    throw new Error("config must be a bounded workspace-relative path.");
+  }
+  return {
+    repository,
+    pullNumber,
+    config,
+    maxFiles: bounded(raw["max-files"], 2e3, 1, MAX_FILES, "max-files"),
+    maxBytes: bounded(raw["max-bytes"], 250 * 1024 * 1024, 1, MAX_BYTES2, "max-bytes"),
+    maxDepth: bounded(raw["max-depth"], 5, 1, 10, "max-depth"),
+    formats: [...new Set(formats)],
+    failOn
+  };
+}
+function bounded(value, fallback, min, max2, name2) {
+  if (value === void 0 || value.trim() === "") return fallback;
+  if (!/^\d+$/.test(value.trim())) throw new Error(`${name2} must be a whole number.`);
+  const parsed = Number(value.trim());
+  if (!Number.isSafeInteger(parsed) || parsed < min || parsed > max2) throw new Error(`${name2} must be between ${min} and ${max2}.`);
+  return parsed;
+}
+
+// src/run.ts
+var import_promises = require("node:fs/promises");
+var import_node_path2 = require("node:path");
+
 // ../packages/reporting/src/index.ts
 function serializeReport(report) {
   const parsed = AnalysisReportSchema.parse(report);
@@ -37149,7 +38282,9 @@ function serializeReport(report) {
 }
 function renderMarkdown(report) {
   const safe = AnalysisReportSchema.parse(report);
-  const lines = ["# ChangeTrace impact report", "", `- Repository: \`${safe.repository.owner}/${safe.repository.name}\``, `- Pull request: #${safe.pullRequest.number} \u2014 ${escapeInline(safe.pullRequest.title)}`, `- Base SHA: \`${safe.pullRequest.baseSha}\``, `- Head SHA: \`${safe.pullRequest.headSha}\``, `- Engine: \`${safe.engine.version}\` | Schema: \`${safe.schemaVersion}\``, `- Analysis: **${safe.completeness.status}**`, "", `## Release recommendation: ${safe.risk.recommendation}`, `Risk index: **${safe.risk.index}/100** \u2014 ${safe.risk.caveat}`, "", "## Summary", `- Changed files: ${safe.summary.changedFiles}`, `- Changed symbols: ${safe.summary.changedSymbols}`, `- Impacted services: ${safe.summary.impactedServices}`, `- Candidate tests: ${safe.summary.candidateTests}`, "- Tests executed by ChangeTrace: 0", "", "## Findings"];
+  const lines = ["# ChangeTrace impact report", "", `- Repository: \`${safe.repository.owner}/${safe.repository.name}\``, `- Pull request: #${safe.pullRequest.number} \u2014 ${escapeInline(safe.pullRequest.title)}`, `- Base SHA: \`${safe.pullRequest.baseSha}\``, `- Head SHA: \`${safe.pullRequest.headSha}\``, `- Engine: \`${safe.engine.version}\` | Schema: \`${safe.schemaVersion}\``, ...safe.diagnostics.configFingerprint ? [`- Config fingerprint: \`${safe.diagnostics.configFingerprint}\``] : [], `- Analysis: **${safe.completeness.status}**`, "", `## Release recommendation: ${safe.risk.recommendation}`, `Risk index: **${safe.risk.index}/100** \u2014 ${safe.risk.caveat}`, "", "## Summary", `- Changed files: ${safe.summary.changedFiles}`, `- Changed symbols: ${safe.summary.changedSymbols}`, `- Impacted services: ${safe.summary.impactedServices}`, `- Candidate tests: ${safe.summary.candidateTests}`, "- Tests executed by ChangeTrace: 0"];
+  if (safe.completeness.truncations.length) lines.push("", "## Completeness limits", ...safe.completeness.truncations.map((item) => `- ${escapeInline(item)}`));
+  lines.push("", "## Findings");
   if (!safe.findings.length) lines.push("No findings were generated from the supported evidence in scope.");
   for (const finding of safe.findings) lines.push(`### ${finding.severity}: ${escapeInline(finding.title)}`, "", escapeInline(finding.explanation), `- Confidence: ${finding.confidence}`, `- Evidence IDs: ${finding.evidenceIds.map(escapeInline).join(", ") || "None"}`, `- Next step: ${finding.recommendedActions.map(escapeInline).join("; ") || "Review available evidence."}`, "");
   lines.push("## Contract findings");
@@ -37161,6 +38296,10 @@ function renderMarkdown(report) {
   lines.push("", "## Candidate tests");
   if (!safe.candidateTests.length) lines.push("No candidate tests were identified in the indexed scope.");
   for (const test of safe.candidateTests) lines.push(`- ${escapeInline(test.path)} \u2014 ${escapeInline(test.framework ?? "framework unknown")}; ${test.confidence}; ${escapeInline(test.association)}; evidence: ${test.evidenceIds.map(escapeInline).join(", ") || "None"}`);
+  lines.push("", "## Recommended tests");
+  if (!safe.recommendedTests.length) lines.push("No test is recommended in the indexed scope.");
+  for (const test of safe.recommendedTests) lines.push(`${test.rank}. ${escapeInline(test.path)} \u2014 ${escapeInline(test.reason)}; ${test.confidence}; ${escapeInline(test.framework ?? "framework unknown")}`);
+  lines.push("", "## Tests executed", "0 tests were executed by ChangeTrace. Candidate and recommended tests are suggestions for the developer's own verification.");
   lines.push("", "## Verification gaps");
   if (!safe.verificationGaps.length) lines.push("No indexed-scope verification gap was reported.");
   for (const gap of safe.verificationGaps) lines.push(`- ${escapeInline(gap.message)} (node ${escapeInline(gap.nodeId)}; evidence: ${gap.evidenceIds.map(escapeInline).join(", ") || "None"})`);
@@ -37181,65 +38320,86 @@ function escapeInline(text) {
   return text.replace(/[<>`]/g, (char) => ({ "<": "&lt;", ">": "&gt;", "`": "\\`" })[char]);
 }
 
-// src/inputs.ts
-function resolveActionInputs(raw, event) {
-  const repository = raw.repository || "";
-  const pullNumber = raw["pull-number"] || (event.name === "pull_request" ? String(event.pullRequestNumber ?? "") : "");
-  if (!repository || !pullNumber) throw new Error("A repository and pull-number are required. Manual dispatch must provide both inputs; arbitrary SHAs are not accepted.");
-  const formats = (raw.format || "json,md").split(",").map((format) => format.trim()).filter(Boolean);
-  if (!formats.length || formats.some((format) => format !== "json" && format !== "md")) throw new Error("format must be json, md, or json,md.");
-  const failOn = raw["fail-on"] || "never";
-  if (!["critical", "high", "never"].includes(failOn)) throw new Error("fail-on must be critical, high, or never.");
-  return {
-    repository,
-    pullNumber,
-    maxFiles: parseBounded(raw["max-files"] || "2000", 2e3, 1, 3e3),
-    maxBytes: parseBounded(raw["max-bytes"] || "262144000", 250 * 1024 * 1024, 1, 1024 * 1024 * 1024),
-    formats,
-    failOn
-  };
-}
-function parseBounded(value, fallback, minimum, maximum) {
-  const parsed = Number(value || fallback);
-  if (!Number.isSafeInteger(parsed) || parsed < minimum || parsed > maximum) throw new Error(`Numeric input must be between ${minimum} and ${maximum}.`);
-  return parsed;
+// src/run.ts
+async function runAction(inputs, options = {}) {
+  const repoUrl = inputs.repository.includes("://") ? inputs.repository : `https://github.com/${inputs.repository}`;
+  const input = normalizeRepositoryInput(repoUrl, inputs.pullNumber);
+  const analyze = options.analyze ?? analyzePublicPullRequest;
+  const { report } = await analyze(input.repository, input.number, {
+    maxFiles: inputs.maxFiles,
+    maxCompressedBytes: inputs.maxBytes,
+    maxImpactDepth: inputs.maxDepth,
+    ...options.configText === void 0 ? {} : { configText: options.configText, configSource: "--config" },
+    ...options.onProgress === void 0 ? {} : { onProgress: options.onProgress }
+  });
+  const write = options.writeFile ?? ((path, data) => (0, import_promises.writeFile)(path, data, { encoding: "utf8", mode: 384 }));
+  const basePath = options.cwd === void 0 ? (name2) => name2 : (name2) => (0, import_node_path2.resolve)(options.cwd, name2);
+  const result = { report, markdown: renderMarkdown(report) };
+  if (inputs.formats.includes("json")) {
+    result.jsonPath = "changetrace-report.json";
+    await write(basePath(result.jsonPath), serializeReport(report));
+  }
+  if (inputs.formats.includes("md")) {
+    result.markdownPath = "changetrace-report.md";
+    await write(basePath(result.markdownPath), result.markdown);
+  }
+  if (inputs.failOn === "critical" && report.findings.some((finding) => finding.severity === "CRITICAL")) result.failure = "critical";
+  if (inputs.failOn === "high" && report.findings.some((finding) => finding.severity === "CRITICAL" || finding.severity === "HIGH")) result.failure = "high";
+  return result;
 }
 
 // src/index.ts
+var MAX_CONFIG_BYTES = 64 * 1024;
 async function run2() {
   const event = await readEvent();
-  const inputs = resolveActionInputs({ repository: core.getInput("repository") || process.env.GITHUB_REPOSITORY || "", "pull-number": core.getInput("pull-number"), "max-files": core.getInput("max-files"), "max-bytes": core.getInput("max-bytes"), format: core.getInput("format"), "fail-on": core.getInput("fail-on") }, event);
-  const repoUrl = inputs.repository.includes("://") ? inputs.repository : `https://github.com/${inputs.repository}`;
-  const input = normalizeRepositoryInput(repoUrl, inputs.pullNumber);
-  const { report } = await analyzePublicPullRequest(input.repository, input.number, { maxFiles: inputs.maxFiles, maxCompressedBytes: inputs.maxBytes, onProgress: (phase) => core.info(`ChangeTrace phase: ${phase}`) });
-  const jsonPath = "changetrace-report.json", markdownPath = "changetrace-report.md";
-  if (inputs.formats.includes("json")) {
-    await (0, import_promises.writeFile)(jsonPath, serializeReport(report), { encoding: "utf8", mode: 384 });
-    core.setOutput("report-json", jsonPath);
-  }
-  if (inputs.formats.includes("md")) {
-    await (0, import_promises.writeFile)(markdownPath, renderMarkdown(report), { encoding: "utf8", mode: 384 });
-    core.setOutput("report-markdown", markdownPath);
-  }
-  const markdown = renderMarkdown(report);
-  if (process.env.GITHUB_STEP_SUMMARY) await (0, import_promises.appendFile)(process.env.GITHUB_STEP_SUMMARY, `${markdown}
+  const inputs = resolveActionInputs({
+    repository: resolveRepositoryInput(core.getInput("repository"), event.name, process.env.GITHUB_REPOSITORY),
+    "pull-number": core.getInput("pull-number"),
+    config: core.getInput("config"),
+    "max-files": core.getInput("max-files"),
+    "max-bytes": core.getInput("max-bytes"),
+    "max-depth": core.getInput("max-depth"),
+    format: core.getInput("format"),
+    "fail-on": core.getInput("fail-on")
+  }, event);
+  const configText = await readConfigOverride(inputs.config);
+  const result = await runAction(inputs, { ...configText === void 0 ? {} : { configText }, onProgress: (phase) => core.info(`ChangeTrace phase: ${phase}`) });
+  if (result.jsonPath) core.setOutput("report-json", result.jsonPath);
+  if (result.markdownPath) core.setOutput("report-markdown", result.markdownPath);
+  if (process.env.GITHUB_STEP_SUMMARY) await (0, import_promises2.appendFile)(process.env.GITHUB_STEP_SUMMARY, `${result.markdown}
 `, { encoding: "utf8" });
-  core.info(`ChangeTrace ${report.risk.recommendation}; ${report.completeness.status}; tests were not executed.`);
-  if (inputs.failOn === "critical" && report.findings.some((finding) => finding.severity === "CRITICAL")) core.setFailed("Critical ChangeTrace finding detected.");
-  if (inputs.failOn === "high" && report.findings.some((finding) => finding.severity === "CRITICAL" || finding.severity === "HIGH")) core.setFailed("High or critical ChangeTrace finding detected.");
+  core.info(`ChangeTrace ${result.report.risk.recommendation}; ${result.report.completeness.status}; tests were not executed.`);
+  if (result.failure === "critical") core.setFailed("Critical ChangeTrace finding detected.");
+  if (result.failure === "high") core.setFailed("High or critical ChangeTrace finding detected.");
+}
+async function readConfigOverride(configPath) {
+  const workspace = process.env.GITHUB_WORKSPACE ?? process.cwd();
+  const path = (0, import_node_path3.resolve)(workspace, configPath);
+  try {
+    const info3 = await (0, import_promises2.stat)(path);
+    if (!info3.isFile() || info3.size > MAX_CONFIG_BYTES) throw new Error(`config must be a regular file no larger than ${MAX_CONFIG_BYTES} bytes.`);
+    const text = await (0, import_promises2.readFile)(path, "utf8");
+    const validated = validateChangeTraceConfig(text);
+    if (validated.errors.length) throw new Error(`Invalid ChangeTrace configuration: ${validated.errors.slice(0, 3).join("; ")}`);
+    for (const warning2 of validated.warnings) core.warning(warning2);
+    return text;
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "ENOENT" && configPath === ".changetrace.yml") return void 0;
+    throw error;
+  }
 }
 async function readEvent() {
   const eventPath = process.env.GITHUB_EVENT_PATH;
   if (!eventPath) return { name: process.env.GITHUB_EVENT_NAME ?? "" };
   try {
-    const event = JSON.parse(await (0, import_promises.readFile)(eventPath, "utf8"));
+    const event = JSON.parse(await (0, import_promises2.readFile)(eventPath, "utf8"));
     const pr = event && typeof event === "object" ? event.pull_request : void 0;
     return { name: process.env.GITHUB_EVENT_NAME ?? "", ...typeof pr?.number === "number" ? { pullRequestNumber: pr.number } : {} };
   } catch {
     return { name: process.env.GITHUB_EVENT_NAME ?? "" };
   }
 }
-run2().catch((error) => core.setFailed(error instanceof Error ? error.message.replace(/[\r\n\t]/g, " ").slice(0, 500) : "ChangeTrace action failed."));
+run2().catch((error) => core.setFailed(formatSafeError(toSafeError(error, "INTERNAL_ERROR"))));
 /*! Bundled license information:
 
 undici/lib/fetch/body.js:

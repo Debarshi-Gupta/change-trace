@@ -1,11 +1,12 @@
+import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
-import { renderMarkdown, serializeReport } from "./index";
-import { AnalysisReportSchema, type AnalysisReport } from "@changetrace/contracts";
+import { renderMarkdown, renderTestList, serializeReport } from "./index";
+import { AnalysisReportJsonSchema, AnalysisReportSchema, type AnalysisReport } from "@changetrace/contracts";
 
 const report: AnalysisReport = {
   schemaVersion: "1.0", reportId: "test", generatedAt: "2026-12-05T00:00:00.000Z", engine: { version: "0.1.0", parserVersions: {}, ruleSetVersion: "1" },
   repository: { host: "github.com", owner: "acme", name: "repo", url: "https://github.com/acme/repo", visibility: "public" }, pullRequest: { number: 1, title: "<unsafe>", url: "https://github.com/acme/repo/pull/1", state: "open", draft: false, merged: false, baseSha: "a".repeat(40), headSha: "b".repeat(40), baseRef: "main", headRef: "feature" },
-  completeness: { status: "PARTIAL", supportedLanguages: [], unsupportedFiles: 0, ignoredFiles: 0, parserErrors: 0, truncations: [], limitations: [] }, summary: { changedFiles: 0, changedSymbols: 0, impactedServices: 0, impactedNodes: 0, contractsChanged: 0, candidateTests: 0, findingsBySeverity: {} }, changes: [], evidence: [], graph: { nodes: [], edges: [], impactPaths: [] }, contracts: [], candidateTests: [], coverageEvidence: [], verificationGaps: [], findings: [], risk: { index: 0, recommendation: "INSUFFICIENT_EVIDENCE", factors: [], caveat: "Heuristic." }, diagnostics: { durationsMs: {}, counters: {}, warnings: [] }
+  completeness: { status: "PARTIAL", supportedLanguages: [], unsupportedFiles: 0, ignoredFiles: 0, parserErrors: 0, truncations: [], limitations: [] }, summary: { changedFiles: 0, changedSymbols: 0, impactedServices: 0, impactedNodes: 0, contractsChanged: 0, candidateTests: 0, findingsBySeverity: {} }, changes: [], evidence: [], graph: { nodes: [], edges: [], impactPaths: [] }, contracts: [], candidateTests: [], recommendedTests: [], testsExecuted: [], coverageEvidence: [], verificationGaps: [], findings: [], risk: { index: 0, recommendation: "INSUFFICIENT_EVIDENCE", factors: [], caveat: "Heuristic." }, diagnostics: { durationsMs: {}, counters: {}, warnings: [] }
 };
 describe("reporting", () => {
   it("validates and serializes versioned JSON deterministically", () => { expect(serializeReport(report)).toBe(serializeReport(report)); expect(JSON.parse(serializeReport(report)).schemaVersion).toBe("1.0"); });
@@ -14,6 +15,11 @@ describe("reporting", () => {
     expect(AnalysisReportSchema.parse(legacy).contracts[0]?.consumerConfidence).toBe("UNKNOWN");
   });
   it("escapes untrusted title markup in Markdown", () => { expect(renderMarkdown(report)).toContain("&lt;unsafe&gt;"); expect(renderMarkdown(report)).not.toContain("<unsafe>"); });
+  it("renders the computed impacted-service count consistently in Markdown and JSON", () => {
+    const serviceReport: AnalysisReport = { ...report, summary: { ...report.summary, impactedServices: 3 } };
+    expect(renderMarkdown(serviceReport)).toContain("- Impacted services: 3");
+    expect(JSON.parse(serializeReport(serviceReport)).summary.impactedServices).toBe(3);
+  });
   it("includes contracts, path, tests, gaps, risk and evidence metadata without source excerpts", () => {
     const reportEvidence = { evidenceId: "ev-call", snapshotSha: "b".repeat(40), path: "src/OrderClient.ts", startLine: 8, startColumn: 3, evidenceKind: "AST_CALL" as const };
     const rich: AnalysisReport = {
@@ -38,5 +44,49 @@ describe("reporting", () => {
     expect(markdown).toContain("## Risk factors");
     expect(markdown).toContain("src/OrderClient.ts:8:3");
     expect(markdown).not.toContain("class OrderClient");
+  });
+  it("renders the ranked recommended tests and an explicit zero-execution section", () => {
+    const recommended: AnalysisReport = {
+      ...report,
+      recommendedTests: [{ id: "test-1", path: "src/OrderClient.test.ts", framework: "Vitest", association: "Direct static import", confidence: "CONFIRMED", evidenceIds: [], rank: 1, reason: "DIRECT_SYMBOL_REFERENCE" }],
+      testsExecuted: []
+    };
+    const markdown = renderMarkdown(recommended);
+    expect(markdown).toContain("## Recommended tests");
+    expect(markdown).toContain("1. src/OrderClient.test.ts — DIRECT_SYMBOL_REFERENCE; CONFIRMED; Vitest");
+    expect(markdown).toContain("## Tests executed");
+    expect(markdown).toContain("0 tests were executed by ChangeTrace.");
+    expect(renderTestList(recommended)).toBe("1\tsrc/OrderClient.test.ts\tDIRECT_SYMBOL_REFERENCE\tCONFIRMED\n");
+    expect(renderTestList(report)).toBe("");
+  });
+  it("validates the committed golden JSON report against the exported schema and round-trips it", async () => {
+    const raw = await readFile(new URL("../fixtures/report.v1.json", import.meta.url), "utf8");
+    const fixture: unknown = JSON.parse(raw);
+    const parsed = AnalysisReportSchema.parse(fixture);
+    expect(Object.keys(parsed).sort()).toEqual([...AnalysisReportJsonSchema.required].sort());
+    expect(parsed.schemaVersion).toBe(AnalysisReportJsonSchema.properties.schemaVersion.const);
+    expect(parsed.recommendedTests.map((test) => test.rank)).toEqual([1, 2]);
+    expect(parsed.testsExecuted).toEqual([]);
+    expect(serializeReport(parsed)).toBe(raw);
+  });
+  it("matches the committed Markdown golden report without source excerpts", async () => {
+    const raw = await readFile(new URL("../fixtures/report.v1.json", import.meta.url), "utf8");
+    const report = AnalysisReportSchema.parse(JSON.parse(raw));
+    const markdown = renderMarkdown(report);
+    expect(markdown).not.toContain("excerptHash");
+    expect(markdown).not.toContain("function loadOrder");
+    await expect(markdown).toMatchFileSnapshot("../fixtures/report.v1.md");
+  });
+  it("includes the config fingerprint in Markdown metadata only when the report records one", () => {
+    const fingerprint = "a".repeat(64);
+    const markdown = renderMarkdown({ ...report, diagnostics: { ...report.diagnostics, configFingerprint: fingerprint } });
+    expect(markdown).toContain(`- Config fingerprint: \`${fingerprint}\``);
+    expect(renderMarkdown(report)).not.toContain("Config fingerprint");
+  });
+  it("displays completeness truncation reasons in a dedicated Markdown section", () => {
+    const markdown = renderMarkdown({ ...report, completeness: { ...report.completeness, truncations: ["The changed-file list reached the documented GitHub or configured file cap; only the listed changed files were analyzed."] } });
+    expect(markdown).toContain("## Completeness limits");
+    expect(markdown).toContain("file cap; only the listed changed files were analyzed.");
+    expect(renderMarkdown(report)).not.toContain("## Completeness limits");
   });
 });

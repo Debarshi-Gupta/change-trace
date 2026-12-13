@@ -29,9 +29,10 @@ export function createParityInput(parsedBase: readonly ParsedSourceFile[], parse
     const encoded = files.map((file) => ({ path: file.path, bytes: new TextEncoder().encode(file.text), sha256: file.sha256 }));
     return { sha, files: encoded, skipped: [], stats: { compressedBytes: 123, entries: encoded.length, expandedBytes: encoded.reduce((sum, file) => sum + file.bytes.byteLength, 0), selectedBytes: encoded.reduce((sum, file) => sum + file.bytes.byteLength, 0), selectedFiles: encoded.length } };
   };
-  return { repository: PARITY_FIXTURE.repository, pullRequest: PARITY_FIXTURE.pullRequest, changedFiles: PARITY_FIXTURE.changedFiles, base: snapshot(BASE_SHA, PARITY_FIXTURE.base), head: snapshot(HEAD_SHA, PARITY_FIXTURE.head), parsedBase, parsedHead, generatedAt: PARITY_FIXTURE.generatedAt };
+  return { repository: PARITY_FIXTURE.repository, pullRequest: PARITY_FIXTURE.pullRequest, changedFiles: PARITY_FIXTURE.changedFiles, base: snapshot(BASE_SHA, PARITY_FIXTURE.base), head: snapshot(HEAD_SHA, PARITY_FIXTURE.head), parsedBase, parsedHead, generatedAt: PARITY_FIXTURE.generatedAt, correlationId: "parity-fixture" };
 }
 
-export function canonicalParityReport(report: AnalysisReport): Omit<AnalysisReport, "diagnostics"> & { diagnostics: Omit<AnalysisReport["diagnostics"], "durationsMs"> & { durationsMs: Record<string, number> } } {
-  return { ...report, diagnostics: { ...report.diagnostics, durationsMs: {} } };
+export function canonicalParityReport(report: AnalysisReport): Omit<AnalysisReport, "diagnostics"> & { diagnostics: Omit<AnalysisReport["diagnostics"], "durationsMs" | "correlationId"> & { durationsMs: Record<string, number> } } {
+  const { correlationId: _correlationId, ...diagnostics } = report.diagnostics;
+  return { ...report, diagnostics: { ...diagnostics, durationsMs: {} } };
 }

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { App } from "./App";
 
+beforeEach(() => { window.history.replaceState({}, "", "/"); });
 afterEach(cleanup);
 describe("ChangeTrace sample experience", () => {
   it("renders the public PR form and offline sample choice", () => {
@@ -14,7 +15,7 @@ describe("ChangeTrace sample experience", () => {
   it("opens a prominently labelled precomputed sample report", () => {
     render(<App />);
     fireEvent.click(screen.getAllByRole("button", { name: /explore sample/i }).at(-1)!);
-    expect(screen.getByText(/PRECOMPUTED SAMPLE/i)).toBeTruthy();
+    expect(screen.getAllByText(/PRECOMPUTED SAMPLE/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/does not represent a live repository scan/i)).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Remove deprecated customer identifier" })).toBeTruthy();
   });
@@ -24,5 +25,16 @@ describe("ChangeTrace sample experience", () => {
     fireEvent.change(screen.getByLabelText("Pull request number"), { target: { value: "3" } });
     fireEvent.click(screen.getAllByRole("button", { name: /analyze public pr/i })[0]!);
     expect(screen.getByRole("alert").textContent).toContain("Only clean HTTPS github.com");
+  });
+  it("maps an unconfigured archive proxy to actionable copy without substituting the sample", async () => {
+    render(<App />);
+    fireEvent.change(screen.getByLabelText("Repository or pull request URL"), { target: { value: "https://github.com/acme/app" } });
+    fireEvent.change(screen.getByLabelText("Pull request number"), { target: { value: "7" } });
+    fireEvent.click(screen.getAllByRole("button", { name: /analyze public pr/i })[0]!);
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("no archive Worker configured");
+    expect(alert.textContent).toContain("will not be used as a substitute");
+    expect(screen.getByRole("link", { name: "View capabilities" }).getAttribute("href")).toBe("/capabilities");
+    expect(screen.queryByText("LIVE ANALYSIS")).toBeNull();
   });
 });

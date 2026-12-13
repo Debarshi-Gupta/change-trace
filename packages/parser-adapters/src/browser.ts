@@ -15,15 +15,26 @@ export async function parseSourceInBrowser(source: string, path: string, snapsho
   return parseSourceFile(source, path, snapshotSha, language, grammar);
 }
 
-export async function parseSourcesInBrowser(files: readonly { path: string; bytes: Uint8Array }[], snapshotSha: string, maxFiles = 1_500): Promise<ParsedSourceFile[]> {
-  const selected = files.filter((file) => detectLanguage(file.path)).sort((a, b) => a.path.localeCompare(b.path)).slice(0, maxFiles);
+export interface ParseSourcesResult { parsed: ParsedSourceFile[]; candidates: number; skippedByCap: number; }
+
+/** Parses supported browser source files and reports any budget-driven omission. */
+export async function parseSourcesInBrowserWithStats(files: readonly { path: string; bytes: Uint8Array }[], snapshotSha: string, maxFiles = 1_500, priorityPaths: readonly string[] = []): Promise<ParseSourcesResult> {
+  const candidates = files.filter((file) => detectLanguage(file.path));
+  const priority = new Set(priorityPaths);
+  const selected = candidates
+    .sort((a, b) => Number(priority.has(b.path)) - Number(priority.has(a.path)) || a.path.localeCompare(b.path))
+    .slice(0, maxFiles);
   const parsed: ParsedSourceFile[] = [];
   for (const file of selected) {
     const language = detectLanguage(file.path)!;
     try { parsed.push(await parseSourceInBrowser(new TextDecoder("utf-8", { fatal: true }).decode(file.bytes), file.path, snapshotSha, language)); }
     catch { parsed.push({ path: file.path, snapshotSha, language, declarations: [], imports: [], references: [], diagnostics: [{ code: "SYNTAX_ERROR", startLine: 1, startColumn: 1, endLine: 1, endColumn: 1 }], nodeCount: 0 }); }
   }
-  return parsed;
+  return { parsed, candidates: candidates.length, skippedByCap: Math.max(0, candidates.length - selected.length) };
+}
+
+export async function parseSourcesInBrowser(files: readonly { path: string; bytes: Uint8Array }[], snapshotSha: string, maxFiles = 1_500, priorityPaths: readonly string[] = []): Promise<ParsedSourceFile[]> {
+  return (await parseSourcesInBrowserWithStats(files, snapshotSha, maxFiles, priorityPaths)).parsed;
 }
 
 export async function loadBrowserGrammar(language: SourceLanguage): Promise<Language> {

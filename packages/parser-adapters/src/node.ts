@@ -19,8 +19,15 @@ export async function parseSourceInNode(source: string, path: string, snapshotSh
   return parseSourceFile(source, path, snapshotSha, language, grammar);
 }
 
-export async function parseSourcesInNode(files: readonly { path: string; bytes: Uint8Array }[], snapshotSha: string, maxFiles = 1_500, signal?: AbortSignal): Promise<ParsedSourceFile[]> {
-  const selected = files.filter((file) => detectLanguage(file.path)).sort((a, b) => a.path.localeCompare(b.path)).slice(0, maxFiles);
+export interface ParseSourcesResult { parsed: ParsedSourceFile[]; candidates: number; skippedByCap: number; }
+
+/** Parses supported source files and reports any budget-driven omission instead of truncating silently. */
+export async function parseSourcesInNodeWithStats(files: readonly { path: string; bytes: Uint8Array }[], snapshotSha: string, maxFiles = 1_500, signal?: AbortSignal, priorityPaths: readonly string[] = []): Promise<ParseSourcesResult> {
+  const candidates = files.filter((file) => detectLanguage(file.path));
+  const priority = new Set(priorityPaths);
+  const selected = candidates
+    .sort((a, b) => Number(priority.has(b.path)) - Number(priority.has(a.path)) || a.path.localeCompare(b.path))
+    .slice(0, maxFiles);
   const parsed: ParsedSourceFile[] = [];
   for (const file of selected) {
     if (signal?.aborted) throw Object.assign(new Error("Analysis was cancelled."), { code: "CANCELLED" });
@@ -28,7 +35,11 @@ export async function parseSourcesInNode(files: readonly { path: string; bytes: 
     try { parsed.push(await parseSourceInNode(new TextDecoder("utf-8", { fatal: true }).decode(file.bytes), file.path, snapshotSha, language)); }
     catch { parsed.push(unreadableSource(file.path, snapshotSha, language)); }
   }
-  return parsed;
+  return { parsed, candidates: candidates.length, skippedByCap: Math.max(0, candidates.length - selected.length) };
+}
+
+export async function parseSourcesInNode(files: readonly { path: string; bytes: Uint8Array }[], snapshotSha: string, maxFiles = 1_500, signal?: AbortSignal, priorityPaths: readonly string[] = []): Promise<ParsedSourceFile[]> {
+  return (await parseSourcesInNodeWithStats(files, snapshotSha, maxFiles, signal, priorityPaths)).parsed;
 }
 
 export function detectLanguage(path: string): SourceLanguage | undefined {

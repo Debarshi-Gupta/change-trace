@@ -5,11 +5,13 @@
   "packageManager": "pnpm@10.34.9",
   "engines": { "node": ">=24 <25" },
   "scripts": {
-    "lint": "eslint .",
+    "lint": "eslint . && node scripts/check-workflows.mjs",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
     "test:e2e": "pnpm --filter @changetrace/web test:e2e",
     "build": "pnpm -r --if-present build",
+    "build:action": "pnpm --filter @changetrace/action build",
+    "verify": "pnpm lint && pnpm typecheck && pnpm test && node scripts/check-action-dist.mjs",
     "build:web": "pnpm --filter @changetrace/web build",
     "build:worker": "pnpm --filter @changetrace/archive-worker build",
     "capabilities": "pnpm --filter @changetrace/cli exec node dist/changetrace.cjs capabilities"

@@ -1,0 +1,28 @@
+# Example ChangeTrace configuration. Copy to `.changetrace.yml` at the repository root.
+# The file is declarative: no shell expressions, remote includes, or repository code are evaluated.
+# Every key below is applied by engine 0.1.0 and validated by `changetrace config validate`.
+version: 1
+services:
+  orders-api:
+    roots:
+      - services/orders
+    apiSpecs:
+      - specs/orders.yaml
+    consumes:
+      - service: billing-api
+        operation: createInvoice
+  billing-api:
+    roots:
+      - services/billing
+modules:
+  shared:
+    roots:
+      - packages/shared
+apiSpecs:
+  - specs/billing.yaml
+analysis:
+  maxImpactDepth: 5
+  includePossibleEdges: false
+coverage:
+  currentReports:
+    - coverage/lcov.info
