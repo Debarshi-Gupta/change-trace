@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { App } from "./App";
 
 beforeEach(() => { window.history.replaceState({}, "", "/"); });
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
 describe("ChangeTrace sample experience", () => {
   it("renders the public PR form and offline sample choice", () => {
     render(<App />);
@@ -27,6 +27,7 @@ describe("ChangeTrace sample experience", () => {
     expect(screen.getByRole("alert").textContent).toContain("Only clean HTTPS github.com");
   });
   it("maps an unconfigured archive proxy to actionable copy without substituting the sample", async () => {
+    vi.stubEnv("VITE_ARCHIVE_PROXY_URL", "");
     render(<App />);
     fireEvent.change(screen.getByLabelText("Repository or pull request URL"), { target: { value: "https://github.com/acme/app" } });
     fireEvent.change(screen.getByLabelText("Pull request number"), { target: { value: "7" } });

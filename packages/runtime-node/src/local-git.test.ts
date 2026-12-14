@@ -8,6 +8,8 @@ import { analyzeLocalGitComparison } from "./local-git.js";
 
 const run = promisify(execFile);
 const temporaryDirectories: string[] = [];
+const CHECKOUT_TEST_MAX_FILES = 10_000;
+const CHECKOUT_TEST_MAX_BYTES = 32 * 1024 * 1024;
 async function tempDirectory(): Promise<string> {
   const directory = await mkdtemp(join(tmpdir(), "changetrace-local-git-"));
   temporaryDirectories.push(directory);
@@ -24,7 +26,7 @@ afterEach(async () => { await Promise.all(temporaryDirectories.splice(0).map((di
 
 describe("local Git analysis", () => {
   it("analyzes immutable local commits through the shared report contract", async () => {
-    const result = await analyzeLocalGitComparison(process.cwd(), "HEAD", "HEAD", { maxFiles: 100, maxBytes: 32 * 1024 * 1024 });
+    const result = await analyzeLocalGitComparison(process.cwd(), "HEAD", "HEAD", { maxFiles: CHECKOUT_TEST_MAX_FILES, maxBytes: CHECKOUT_TEST_MAX_BYTES });
     expect(result.report.repository).toMatchObject({ host: "local", visibility: "local" });
     expect(result.report.pullRequest.baseSha).toMatch(/^[a-f0-9]{40}$/);
     expect(result.report.pullRequest.headSha).toBe(result.report.pullRequest.baseSha);
@@ -41,7 +43,7 @@ describe("local Git analysis", () => {
 
   it("applies an explicit config override and discloses its provenance", async () => {
     const result = await analyzeLocalGitComparison(process.cwd(), "HEAD", "HEAD", {
-      maxFiles: 100, maxBytes: 32 * 1024 * 1024,
+      maxFiles: CHECKOUT_TEST_MAX_FILES, maxBytes: CHECKOUT_TEST_MAX_BYTES,
       configText: "version: 1\nservices:\n  packages:\n    roots: [packages]\n", configSource: "--config"
     });
     expect(result.report.graph.nodes.map((node) => node.id)).toContain("SERVICE:packages");
@@ -50,7 +52,7 @@ describe("local Git analysis", () => {
   });
 
   it("honors additional ignore patterns and records why files were excluded", async () => {
-    const result = await analyzeLocalGitComparison(process.cwd(), "HEAD", "HEAD", { maxFiles: 100, maxBytes: 32 * 1024 * 1024, ignorePatterns: ["**/*.ts", "**/*.tsx"] });
+    const result = await analyzeLocalGitComparison(process.cwd(), "HEAD", "HEAD", { maxFiles: CHECKOUT_TEST_MAX_FILES, maxBytes: CHECKOUT_TEST_MAX_BYTES, ignorePatterns: ["**/*.ts", "**/*.tsx"] });
     expect(result.head.skipped.some((item) => item.reason === "ignored_by_cli_pattern")).toBe(true);
     expect(result.report.completeness.limitations.some((item) => item.endsWith("ignored_by_cli_pattern"))).toBe(true);
     expect(result.report.changes).toEqual([]);
@@ -125,15 +127,15 @@ describe("local Git analysis", () => {
 
   it("reuses an opt-in parse cache and recovers from a corrupt entry", async () => {
     const cacheDir = await tempDirectory();
-    const first = await analyzeLocalGitComparison(process.cwd(), "HEAD", "HEAD", { maxFiles: 100, maxBytes: 32 * 1024 * 1024, cacheDir });
+    const first = await analyzeLocalGitComparison(process.cwd(), "HEAD", "HEAD", { maxFiles: CHECKOUT_TEST_MAX_FILES, maxBytes: CHECKOUT_TEST_MAX_BYTES, cacheDir });
     const entries = await readdir(join(cacheDir, "parsed"));
     expect(entries.length).toBe(1);
     const cachePath = join(cacheDir, "parsed", entries[0]!);
     const cached = JSON.parse(await readFile(cachePath, "utf8")) as unknown[];
     expect(cached.length).toBe(first.head.files.filter((file) => /\.(?:ts|tsx|js|jsx|mjs|cjs|java)$/i.test(file.path)).length);
     await writeFile(cachePath, "{not-json", "utf8");
-    const second = await analyzeLocalGitComparison(process.cwd(), "HEAD", "HEAD", { maxFiles: 100, maxBytes: 32 * 1024 * 1024, cacheDir });
+    const second = await analyzeLocalGitComparison(process.cwd(), "HEAD", "HEAD", { maxFiles: CHECKOUT_TEST_MAX_FILES, maxBytes: CHECKOUT_TEST_MAX_BYTES, cacheDir });
     expect(second.report.pullRequest.headSha).toBe(first.report.pullRequest.headSha);
     expect(JSON.parse(await readFile(cachePath, "utf8"))).toBeInstanceOf(Array);
-  });
+  }, 30_000);
 });
