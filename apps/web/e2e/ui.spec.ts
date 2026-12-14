@@ -131,15 +131,17 @@ test.describe("routed information surfaces", () => {
   test("responsive sample keeps graph, diff and drawer within a mobile viewport (WP-8.11)", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/sample/orders-contract");
-    await expect(page.locator("body")).toHaveCSS("min-width", "360px");
+    await expect(page.locator("body")).toHaveCSS("min-width", "0px");
     await page.getByRole("button", { name: "Impact graph" }).click();
     const canvas = await page.locator(".graph-canvas").boundingBox();
     expect(canvas?.width).toBeLessThanOrEqual(375);
     expect(canvas?.height).toBe(330);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
     await page.getByRole("button", { name: "Changes" }).click();
     await page.getByRole("button", { name: "Side by side" }).click();
     const columns = await page.locator(".split-diff").evaluate((element) => getComputedStyle(element).gridTemplateColumns);
     expect(columns.split(" ")).toHaveLength(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   });
 
   test("landing, capabilities and a report have no critical or serious axe violations (WP-8.10)", async ({ page }) => {
