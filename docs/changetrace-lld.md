@@ -956,14 +956,14 @@ The results page is organized as tabs or anchored panels: **Overview**, **Impact
 | Repository + PR input | Repo URL input, PR number field or PR URL mode, scope/limits notice | Validate; analyze; paste URL auto-extracts PR number | Inline validation; no authentication required for public repos; private repo error explains auth not in MVP |
 | Validation summary | Repository name, visibility, PR state, base/head SHAs, file count, fork badge | Confirm and start / cancel | Shows rate limit and unsupported repo size before download where available |
 | Analysis progress | Timeline with phases, live status, counts, ETA as range only if derived | Cancel; details panel for fetched files/snapshot sizes | Never invent percentage; phases progress as events; failure shows retry guidance |
-| Results overview | Overall recommendation, score caveat, summary stats, top findings, coverage indicators, changed/affected counts | Jump to graph, tests, contract, report | Partial report includes warning strip; no graph/contract tabs when none parsed except clear empty/unsupported state |
-| Dependency/impact graph | Central graph + filters/legend + side detail drawer | Select node; show path; expand impact; filter edge/confidence/type; search; zoom/fit | Graph max nodes; aggregate by service/module; keyboard list/path alternate; on mobile graph switches to full-screen panel and drawer becomes sheet |
-| Changes/diff viewer | File list left, diff center, symbol summary right or responsive stacked layout | Filter changed type; inspect hunks; open linked node/evidence | If patch unavailable show file-level changed status; lazy-load Monaco |
+| Results overview | Overall recommendation, score caveat, summary stats, top findings, compact coverage status and counts | Jump to graph, tests, contract, report; expand full coverage details | Limitation summaries wrap within the card; complete truncations and limitations stay available in a labeled disclosure; partial report includes warning strip |
+| Dependency/impact graph | Focused graph containing only complete report-backed impact paths with non-UNKNOWN edges, plus synchronized path list and selected-edge evidence drawer | Select path node/edge; search path nodes; inspect exact edge evidence and uncertainty details | UNKNOWN/unresolved relationships are disclosed separately and never drawn as ordinary nodes; if no displayable path exists, show an honest empty state and label other resolved source relationships as evidence only, not impact; bound rendered nodes/edges and disclose omissions |
+| Changes/diff viewer | Ordered file disclosure rows with each patch immediately below its own header | Keep one file open at a time; open the first changed file by default; inspect hunks in unified or side-by-side mode | Patch unavailable state appears within that file row; preserve existing per-file, total-byte and line caps; responsive stacked layout |
 | Impacted components/consumers | Table grouped by service/module, confidence, shortest path, depth | Open component path/source evidence; export subset | Separate Confirmed/Probable/Possible/Unknown filters |
 | Contracts | Provider and OpenAPI spec cards; operation/schema before→after | Expand compatibility rule, show consumer evidence and test candidates | Empty if no spec; parse failure explains invalid spec/version/reference |
 | Tests | Candidate and recommended tests; mapping reason/confidence; coverage if imported | Copy test paths; filter framework/service; export | No test found is phrased as “none discovered in indexed scope”; no fake executed status |
 | Risk assessment | Risk index + contribution bars, severity cards, recommendation, evidence/unknown list | Sort/filter findings; open source range and action checklist | Score legend and caveat always visible; `INSUFFICIENT_EVIDENCE` visually distinct |
-| Evidence drawer | File path, source range, detector, confidence, snapshot SHA and edge/finding links | Open diff/source; copy path/line; trace full impact path | If source no longer loaded, show SHA/path and evidence hash, not stale excerpt |
+| Evidence references | Readable cards describing what each existing reference supports, then source path/range, evidence kind, available confidence/detector, and snapshot identity | Expand reference details; copy full evidence ID and SHA | References without a report association are labeled as unlinked; never infer a claim or include source excerpts |
 | Report | Summary, JSON schema/version, Markdown preview, metadata | Download JSON/Markdown; copy report; rerun | Download only completed or partial report with completeness flag |
 | History/cache | Optional browser-local recent analyses | Open, clear local cache, remove one record | Hidden if cache disabled; browser storage quota error is non-blocking |
 | Capabilities/About | Supported host/languages/contracts, limits, confidence semantics, data retention/security | Copy CLI quickstart; inspect license/source references | Static content; no assumptions about future features |
@@ -984,8 +984,8 @@ The results page is organized as tabs or anchored panels: **Overview**, **Impact
 │ Contracts   │ MED   No matching test discovered for billing-client          │
 │ Tests       │                                                             │
 │ Risk        │ IMPACT GRAPH                                                 │
-│ Evidence    │ [changed OrderResponse] → [orders-api] ← [billing-client]     │
-│ Report      │      [warehouse-worker] path: imports generated client       │
+│ Evidence    │ [billing-client] ──IMPORTS──▶ [changed OrderResponse]          │
+│ Report      │   path confidence and edge direction stay explicit            │
 │             │                                                             │
 │             │ SELECTED NODE: billing-client                               │
 │             │ Confidence: Probable  Evidence: Client.java:44               │
@@ -993,18 +993,23 @@ The results page is organized as tabs or anchored panels: **Overview**, **Impact
 └─────────────┴─────────────────────────────────────────────────────────────┘
 ```
 
-The graph must encode change seed and affected nodes visually, with distinct shapes/labels for component and code symbol, solid vs dashed edges by confidence, direction arrows, and severity chips only for findings. A compact legend explains the graph. Do not imply data flow if edge is an import dependency.
+The visual graph is a projection of `impactPaths`, not a repository-wide dependency map. Include a path only when its ordered edges form a continuous reverse traversal from seed to impacted node, every referenced edge has source evidence and present endpoints, and no edge or endpoint is `UNKNOWN`/`UNRESOLVED`; retain supported confidence labels, including `POSSIBLE`, without upgrading them. Keep the existing edge orientation (consumer/dependent → provider/dependency) and label the relation type so an import edge is not mistaken for data flow. The current UI cap is 40 nodes and 60 edges; deterministic path order decides which paths fit, and any omitted-path count is disclosed. Unresolved relationships remain visible in a separate expandable uncertainty summary with their edge confidence, source location and available limitations. If no path qualifies, show a plain empty state that says no supported dependent path was established and does not imply that no consumers exist. The synchronized keyboard-accessible path list remains available whether or not a canvas can be drawn.
 
 ### 14.4 Graph interactions
 
-- **Select:** opens details panel with node type, path, source evidence, confidence and neighboring nodes.
-- **Impact path:** select a finding or changed node; highlight path to each affected consumer and display exact edge evidence.
-- **Expand/collapse:** expand service/module to files/symbols; expansion must be lazy in rendering, not reparse.
-- **Filter:** node type, service, edge type, confidence, depth, severity, supported vs unsupported.
-- **Search:** case-insensitive label/path/symbol search; focus and highlight matching node.
-- **Pan/zoom:** mouse/touch; fit graph; reset; minimap optional.
-- **Keyboard/accessibility:** graph controls keyboard-operable; provide table/list alternate with same node selection and path details. Screen reader announces selection and path summary.
-- **Large graphs:** aggregate to service/module by default; allow drill-down; limit rendered nodes; never drop impact paths from report just because visual graph aggregates.
+- **Select:** opens details for a displayed path node or edge, including source location, confidence, detector and available limitations.
+- **Search:** case-insensitive label/path search over nodes in the projected impact paths.
+- **Pan/zoom:** mouse/touch; fit graph and reset controls.
+- **Keyboard/accessibility:** canvas controls are keyboard-operable; the synchronized path list exposes the same node/path details without requiring canvas interaction.
+- **Bounds:** limit the UI projection to 40 nodes and 60 edges by deterministic path, node and edge order. The report graph and impact paths remain unchanged; disclose paths omitted from the canvas.
+
+### 14.4.1 Diff disclosures
+
+Each changed file is one keyboard-operable disclosure row. Only one row may be expanded at a time, and the first changed file is expanded initially. Its patch, symbol summary, hunk navigation and unavailable-patch explanation appear directly below its own header. Unified and side-by-side rendering use the same bounded patch retained for the active page; preserve the existing byte/line caps and do not put patch text in report downloads or cache.
+
+### 14.4.2 Evidence references
+
+For each `EvidenceRef`, associate only report records that explicitly reference its `evidenceId` (graph edge evidence, finding/contract evidence IDs, or test evidence IDs). Explain the associated relation/claim using those records and show confidence/detector only when supplied by that record. Present the source path/range and evidence kind as primary review information; abbreviate the snapshot SHA in the card and expose the full SHA and evidence ID in expandable copyable details. If no association exists, say that no report link is available. Never synthesize an explanation from an unlinked reference or display source excerpts in the report.
 
 ### 14.5 Accessibility, visual design, responsive behavior
 
@@ -1788,15 +1793,19 @@ Implementation is acceptable for contest release only when all conditions below 
 5. If any file/archive/graph/runtime limit is exceeded, the app reports the exact limit and gives CLI/Action alternatives; it never fabricates completeness.
 6. Java and TypeScript/JavaScript support is bounded and versioned; unsupported files are disclosed.
 7. Each key graph edge and finding has source evidence, detector and confidence.
-8. OpenAPI breaking-change tests pass for removed response property and required request property; unsupported external refs are visible.
-9. Candidate tests are not called executed; missing tests is phrased as missing discovered evidence in indexed scope.
-10. Risk score displays factors and caveat; it is not described as failure probability.
-11. JSON and Markdown reports contain immutable SHAs, versions, completeness, findings, evidence and limitations.
-12. CLI and GitHub Action invoke the shared engine and pass report parity tests.
-13. Hosted service never executes source/build/test scripts from submitted repositories.
-14. Archive, SSRF, token, CORS, XSS and quota controls pass their tests.
-15. ≥40 distinct meaningful test cases are automated; this design provides 60 concrete cases plus property/security/performance suites.
-16. Deployment has a live URL and a tagged runnable CLI/action release; smoke tests are recorded.
+8. Overview coverage text remains within its card at desktop and narrow widths; full truncation/limitation details remain available without flooding the summary.
+9. Impact graph shows only complete report-backed paths with non-UNKNOWN edges; unresolved items are disclosed outside the canvas, and the no-path state does not claim that no consumers exist.
+10. Each Changes disclosure renders its patch inline; the first file starts expanded and opening another closes the previous file.
+11. Evidence cards link only through report evidence IDs, preserve full IDs/SHAs in copyable details, and do not add source excerpts.
+12. OpenAPI breaking-change tests pass for removed response property and required request property; unsupported external refs are visible.
+13. Candidate tests are not called executed; missing tests is phrased as missing discovered evidence in indexed scope.
+14. Risk score displays factors and caveat; it is not described as failure probability.
+15. JSON and Markdown reports contain immutable SHAs, versions, completeness, findings, evidence and limitations.
+16. CLI and GitHub Action invoke the shared engine and pass report parity tests.
+17. Hosted service never executes source/build/test scripts from submitted repositories.
+18. Archive, SSRF, token, CORS, XSS and quota controls pass their tests.
+19. ≥40 distinct meaningful test cases are automated; this design provides 60 concrete cases plus property/security/performance suites.
+20. Deployment has a live URL and a tagged runnable CLI/action release; smoke tests are recorded.
 
 ---
 

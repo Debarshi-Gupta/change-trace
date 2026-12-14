@@ -1,6 +1,6 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { ArrowRight, Check, CircleHelp, Download, FileCode2, GitPullRequest, ShieldCheck, Sparkles, TriangleAlert } from "lucide-react";
-import type { AnalysisReport } from "@changetrace/contracts";
+import type { AnalysisReport, EvidenceRef } from "@changetrace/contracts";
 import { renderMarkdown } from "@changetrace/reporting";
 import { DiffView } from "./DiffView.js";
 import { EvidenceDrawer } from "./EvidenceDrawer.js";
@@ -13,7 +13,8 @@ type Screen = "overview" | "findings" | "impact" | "changes" | "contracts" | "te
 export function ReportWorkspace({ report, patches, mode, onHome, onDownload }: { report: AnalysisReport; patches: Record<string, string>; mode: "sample" | "live"; onHome: () => void; onDownload: (format: "json" | "md") => void }) {
   const [screen, setScreen] = useState<Screen>("overview");
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
-  const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(report.graph.edges[0]?.id ?? null);
+  const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(() => report.graph.edges.find((edge) => edge.confidence !== "UNKNOWN" && edge.type !== "UNRESOLVED" && report.graph.impactPaths.some((path) => path.edgeIds.includes(edge.id)))?.id ?? null);
+  const evidenceAssociations = useMemo(() => buildEvidenceAssociations(report), [report]);
   const top = report.findings[0];
 
   function selectNode(id: string) { setSelectedNodeId(id); setScreen("impact"); }
@@ -42,18 +43,21 @@ export function ReportWorkspace({ report, patches, mode, onHome, onDownload }: {
 
     {screen === "overview" && <section className="content-grid">
       <div className="panel table-panel"><div className="panel-heading simple"><div><div className="panel-kicker">REVIEW SUMMARY</div><h2>Evidence-backed review surface</h2></div></div><div className="overview-grid">
-        <div><strong>{report.summary.changedFiles}</strong><span>changed files</span></div><div><strong>{report.summary.changedSymbols}</strong><span>changed symbols</span></div><div><strong>{report.graph.edges.length}</strong><span>graph edges</span></div><div><strong>{report.graph.impactPaths.length}</strong><span>impact paths</span></div><div><strong>{report.completeness.unsupportedFiles}</strong><span>unsupported files</span></div><div><strong>{report.diagnostics.counters.parsedFiles ?? 0}</strong><span>parsed files</span></div>
+        <div><strong>{report.summary.changedFiles}</strong><span>changed files</span></div><div><strong>{report.summary.changedSymbols}</strong><span>changed symbols</span></div><div><strong>{report.graph.impactPaths.length}</strong><span>impact paths</span></div><div><strong>{report.evidence.length}</strong><span>evidence refs</span></div><div><strong>{report.completeness.unsupportedFiles}</strong><span>unsupported files</span></div><div><strong>{report.diagnostics.counters.parsedFiles ?? 0}</strong><span>parsed files</span></div>
       </div>
       <div className="disclaimer-note"><ShieldCheck size={16} /> Immutable snapshots {report.pullRequest.baseSha.slice(0, 12)} → {report.pullRequest.headSha.slice(0, 12)}. Code was inspected statically and never executed. Tests were not run.</div>
       <h3>What to review first</h3>
       <ol className="review-list">{report.findings.slice(0, 5).map((finding) => <li key={finding.id}><button type="button" className="link-button" onClick={() => setScreen("findings")}><span className={`severity-dot ${finding.severity.toLowerCase()}`} />{finding.title} <small>{finding.ruleId}</small></button></li>)}{!report.findings.length && <li><CircleHelp size={15} /> No finding was produced from the supported evidence; inspect the disclosed limits.</li>}</ol>
       </div>
-      <aside className="side-stack"><div className="panel evidence-panel"><div className="panel-kicker">ANALYSIS COVERAGE</div><h3>{report.completeness.status}</h3><p>Changed files: {report.summary.changedFiles}. Unsupported: {report.completeness.unsupportedFiles}. Ignored: {report.completeness.ignoredFiles}. Parser errors: {report.completeness.parserErrors}.</p><ul>{report.completeness.truncations.map((item) => <li key={`truncation-${item}`}>{item}</li>)}{report.completeness.limitations.map((item) => <li key={item}>{item}</li>)}</ul></div><div className="panel direction-panel"><CircleHelp size={17} /><div><strong>{report.graph.impactPaths.length ? "Impact paths are bounded" : "No dependents resolved"}</strong><p>{report.graph.impactPaths.length ? "Open the impact graph to inspect provenance and the synchronized keyboard list." : "An empty graph means this analysis did not resolve a supported dependency path. It does not prove that no consumers exist."}</p></div></div></aside>
+      <aside className="side-stack"><div className="panel evidence-panel coverage-card"><div className="panel-kicker">ANALYSIS COVERAGE</div><h3>{report.completeness.status}</h3><p className="coverage-counts">{report.summary.changedFiles} changed · {report.completeness.unsupportedFiles} unsupported · {report.completeness.ignoredFiles} ignored · {report.completeness.parserErrors} parser errors</p>
+        <div className="coverage-highlights"><strong>Scope notes</strong>{[...report.completeness.truncations.slice(0, 1), ...report.completeness.limitations.slice(0, 2)].map((item, index) => <p key={`${index}-${item}`}>{compactText(item, 150)}</p>)}{!report.completeness.truncations.length && !report.completeness.limitations.length && <p>No additional coverage limits were reported.</p>}</div>
+        {(report.completeness.truncations.length > 0 || report.completeness.limitations.length > 0) && <details className="coverage-details"><summary>Full coverage details ({report.completeness.truncations.length + report.completeness.limitations.length})</summary>{report.completeness.truncations.length > 0 && <><strong>Truncations</strong><ul>{report.completeness.truncations.map((item) => <li key={item}>{item}</li>)}</ul></>}{report.completeness.limitations.length > 0 && <><strong>Limitations</strong><ul>{report.completeness.limitations.map((item) => <li key={item}>{item}</li>)}</ul></>}</details>}
+      </div><div className="panel direction-panel"><CircleHelp size={17} /><div><strong>{report.graph.impactPaths.length ? "Impact paths are bounded" : "No supported path resolved"}</strong><p>{report.graph.impactPaths.length ? "Open the impact graph to inspect supported paths and their provenance." : "No supported dependency path was established. This does not prove that no consumers exist."}</p></div></div></aside>
     </section>}
 
     {screen === "findings" && <Findings report={report} onSelectNode={selectNode} onSelectEdge={selectEdge} />}
 
-    {screen === "impact" && <section className="content-grid"><div className="panel graph-panel"><div className="panel-heading"><div><div className="panel-kicker">EVIDENCE-BEARING GRAPH</div><h2>Impact graph</h2></div></div><div className="graph-legend"><span><i className="legend-circle changed" /> Changed</span><span><i className="legend-circle service" /> Service / node</span><span><i className="legend-line confirmed" /> Confirmed</span><span><i className="legend-line probable" /> Probable / possible</span></div><Suspense fallback={<p className="section-note" role="status">Loading the lazily bundled impact graph…</p>}><GraphView report={report} selectedNodeId={selectedNodeId} onSelectNode={setSelectedNodeId} /></Suspense><h3>Dependency edges</h3>{report.graph.edges.map((edge) => <button type="button" className={`contract-card evidence-select ${selectedEdgeId === edge.id ? "selected" : ""}`} key={edge.id} onClick={() => setSelectedEdgeId(edge.id)} aria-pressed={selectedEdgeId === edge.id}><span className={`confidence ${edge.confidence.toLowerCase()}`}>{edge.confidence}</span><strong>{report.graph.nodes.find((node) => node.id === edge.from)?.label ?? edge.from} → {report.graph.nodes.find((node) => node.id === edge.to)?.label ?? edge.to}</strong><span>{edge.type} · {edge.detector} · rule {edge.ruleVersion}</span></button>)}{!report.graph.edges.length && <p className="section-note">No supported source dependency edges were resolved for these snapshots.</p>}</div><EvidenceDrawer report={report} selectedEdgeId={selectedEdgeId} selectedNodeId={selectedNodeId} onSelectEdge={setSelectedEdgeId} /></section>}
+    {screen === "impact" && <section className="content-grid"><div className="panel graph-panel"><div className="panel-heading"><div><div className="panel-kicker">EVIDENCE-BACKED PATHS</div><h2>Impact graph</h2></div></div><div className="graph-legend"><span><i className="legend-circle changed" /> Changed seed</span><span><i className="legend-circle service" /> Path node</span><span><i className="legend-line confirmed" /> Confirmed edge</span><span><i className="legend-line probable" /> Inferred edge</span></div><Suspense fallback={<p className="section-note" role="status">Loading the focused impact graph…</p>}><GraphView report={report} selectedNodeId={selectedNodeId} onSelectNode={setSelectedNodeId} onSelectEdge={setSelectedEdgeId} /></Suspense></div><EvidenceDrawer report={report} selectedEdgeId={selectedEdgeId} selectedNodeId={selectedNodeId} onSelectEdge={setSelectedEdgeId} /></section>}
 
     {screen === "changes" && <DiffView report={report} patches={patches} />}
 
@@ -61,7 +65,7 @@ export function ReportWorkspace({ report, patches, mode, onHome, onDownload }: {
 
     {screen === "tests" && <section className="panel table-panel"><div className="panel-heading simple"><div><div className="panel-kicker">STATIC TEST DISCOVERY</div><h2>Candidate tests to inspect</h2></div></div><div className="disclaimer-note"><CircleHelp size={16} /> These are candidate tests only. ChangeTrace did not execute them and makes no pass/fail claim.</div>{report.recommendedTests.map((test) => <div className="test-row" key={`rec-${test.id}`}><div className="test-icon"><FileCode2 size={16} /></div><div><strong>{test.path}</strong><span>rank {test.rank} · {test.association} · {test.reason}</span></div><span className={`confidence ${test.confidence.toLowerCase()}`}>{test.confidence}</span></div>)}{!report.recommendedTests.length && report.candidateTests.map((test) => <div className="test-row" key={test.id}><div className="test-icon"><FileCode2 size={16} /></div><div><strong>{test.path}</strong><span>{test.framework} · {test.association}</span></div><span className={`confidence ${test.confidence.toLowerCase()}`}>{test.confidence}</span></div>)}<h3>Coverage revision evidence</h3>{report.coverageEvidence.map((coverage) => <article className="contract-card" key={coverage.id}><div className="contract-title"><span className={`confidence ${coverage.revisionStatus.toLowerCase()}`}>{coverage.revisionStatus}</span><div><strong>{coverage.reportPath}</strong><span>{coverage.hitLines} changed-line hits · report SHA-256 {coverage.reportSha256}</span></div></div><p>{coverage.limitation}</p></article>)}{!report.coverageEvidence.length && <p className="section-note">No LCOV or JaCoCo report was found in the head snapshot. Coverage was not inferred.</p>}{report.verificationGaps.map((gap) => <div className="verification-gap" key={gap.id}><CircleHelp size={17} /><span><strong>Verification gap</strong>{gap.message}</span></div>)}</section>}
 
-    {screen === "evidence" && <section className="panel table-panel"><div className="panel-heading simple"><div><div className="panel-kicker">EVIDENCE REFERENCES</div><h2>Paths, snapshots and hashes</h2></div></div><p className="section-note">Reports never include source excerpts. When a source snapshot was unavailable, the path, snapshot SHA and evidence kind remain visible — no stale excerpt is shown.</p><div className="evidence-table">{report.evidence.map((item) => <div key={item.evidenceId} className="evidence-row"><code>{item.evidenceId}</code><span>{item.path}{item.startLine ? `:${item.startLine}${item.startColumn ? `:${item.startColumn}` : ""}` : ""}</span><span>Snapshot {item.snapshotSha}</span><span>{item.evidenceKind}</span><span>{item.excerptHash ?? "no excerpt retained"}</span></div>)}</div>{!report.evidence.length && <p className="section-note">No evidence references were emitted for this report.</p>}</section>}
+    {screen === "evidence" && <section className="panel table-panel evidence-screen"><div className="panel-heading simple"><div><div className="panel-kicker">EVIDENCE REFERENCES</div><h2>What supports this analysis</h2></div></div><p className="section-note">Each reference identifies the snapshot and source location behind a report claim. Source excerpts are not included in the report.</p><div className="evidence-cards">{report.evidence.map((item) => <EvidenceCard key={item.evidenceId} item={item} associations={evidenceAssociations.get(item.evidenceId) ?? []} />)}</div>{!report.evidence.length && <p className="section-note">No evidence references were emitted for this report.</p>}</section>}
 
     {screen === "report" && <section className="panel table-panel"><div className="panel-heading simple"><div><div className="panel-kicker">EXPORT</div><h2>Download this analysis report</h2></div></div><p className="section-note">Reports include the analyzed commit SHAs, engine version, completeness, limitations, findings and evidence references. Source excerpts and executed-test claims are not included.</p><div className="export-actions"><button className="primary-button" onClick={() => onDownload("json")}><Download size={16} /> Download JSON</button><button className="outline-button" onClick={() => onDownload("md")}><Download size={16} /> Download Markdown</button></div><pre className="report-preview">{renderMarkdown(report).slice(0, 4_000)}</pre></section>}
 
@@ -73,11 +77,50 @@ function label(screen: Screen): string {
   return { overview: "Overview", findings: "Findings", impact: "Impact graph", changes: "Changes", contracts: "Contracts", tests: "Tests", evidence: "Evidence", report: "Report" }[screen];
 }
 
+function compactText(value: string, maxLength: number): string {
+  const normalized = value.replace(/\s+/g, " ").trim();
+  return normalized.length <= maxLength ? normalized : `${normalized.slice(0, maxLength - 1).trimEnd()}…`;
+}
+
+function buildEvidenceAssociations(report: AnalysisReport): Map<string, string[]> {
+  const associations = new Map<string, string[]>();
+  const add = (evidenceId: string, description: string) => associations.set(evidenceId, [...(associations.get(evidenceId) ?? []), description]);
+  for (const edge of report.graph.edges) {
+    const from = report.graph.nodes.find((node) => node.id === edge.from)?.label ?? edge.from;
+    const to = report.graph.nodes.find((node) => node.id === edge.to)?.label ?? edge.to;
+    for (const item of edge.evidence) add(item.evidenceId, `${edge.type}: ${from} → ${to} · ${edge.confidence} · ${edge.detector}`);
+  }
+  for (const finding of report.findings) for (const evidenceId of finding.evidenceIds) add(evidenceId, `Finding: ${finding.title} — ${finding.explanation}`);
+  for (const contract of report.contracts) for (const evidenceId of contract.evidenceIds) add(evidenceId, `Contract: ${contract.ruleId.replaceAll("-", " ").toLowerCase()}${contract.operation ? ` · ${contract.operation}` : ""}${contract.schema ? ` · ${contract.schema}` : ""} · ${contract.confidence}`);
+  for (const test of report.candidateTests) for (const evidenceId of test.evidenceIds) add(evidenceId, `Candidate test: ${test.path} · ${test.association} · ${test.confidence}`);
+  return associations;
+}
+
+function EvidenceCard({ item, associations }: { item: EvidenceRef; associations: string[] }) {
+  const kind = item.evidenceKind.replaceAll("_", " ").toLowerCase();
+  const location = `${item.path}${item.startLine ? `:${item.startLine}${item.startColumn ? `:${item.startColumn}` : ""}` : ""}`;
+  return <article className="evidence-card">
+    <div className="evidence-card-heading"><span className="evidence-kind">{kind}</span><span className="evidence-location-label">{location}</span></div>
+    <div className="evidence-claim"><strong>{associations.length ? "Supports" : "Report reference"}</strong>{associations.length ? <ul>{associations.map((association, index) => <li key={`${index}-${association}`}>{association}</li>)}</ul> : <p>This reference has no linked finding, test, contract, or graph edge in the report.</p>}</div>
+    <div className="evidence-meta"><span>Snapshot <code>{item.snapshotSha.slice(0, 12)}</code></span>{item.excerptHash ? <span>Excerpt hash retained</span> : <span>No source excerpt retained</span>}</div>
+    <details className="evidence-raw"><summary>Reference details</summary><div><span>Evidence ID</span><CopyValue value={item.evidenceId} label="Copy evidence ID" /></div><div><span>Full snapshot SHA</span><CopyValue value={item.snapshotSha} label="Copy snapshot SHA" /></div>{item.excerptHash && <div><span>Excerpt hash</span><CopyValue value={item.excerptHash} label="Copy excerpt hash" /></div>}</details>
+  </article>;
+}
+
+function CopyValue({ value, label }: { value: string; label: string }) {
+  const [status, setStatus] = useState("");
+  async function copy() {
+    try { await navigator.clipboard.writeText(value); setStatus("Copied"); }
+    catch { setStatus("Copy unavailable"); }
+  }
+  return <span className="copy-value"><code title={value}>{value}</code><button type="button" onClick={() => void copy()} aria-label={label}>{status || "Copy"}</button></span>;
+}
+
 function CompletenessBanner({ report }: { report: AnalysisReport }) {
   const tone = report.completeness.status === "COMPLETE" ? "complete" : report.completeness.status === "PARTIAL" ? "partial" : "insufficient";
   return <section className={`completeness-banner ${tone}`} aria-label="Completeness">
     <div className="completeness-status"><span>{report.completeness.status}</span><strong>{report.completeness.status === "COMPLETE" ? "The supported evidence set is complete." : report.completeness.status === "PARTIAL" ? "A disclosed limit applies to this report." : "Evidence is insufficient for a reliable supported conclusion."}</strong></div>
-    <ul>{report.completeness.truncations.map((item) => <li key={item}>{item}</li>)}{!report.completeness.truncations.length && report.completeness.limitations.slice(0, 3).map((item) => <li key={item}>{item}</li>)}{report.diagnostics.warnings.slice(0, 3).map((item) => <li key={`warning-${item}`}><strong>Notice:</strong> {item}</li>)}</ul>
+    <ul>{report.completeness.truncations.slice(0, 2).map((item) => <li key={item}>{compactText(item, 180)}</li>)}{!report.completeness.truncations.length && report.completeness.limitations.slice(0, 2).map((item) => <li key={item}>{compactText(item, 180)}</li>)}{report.diagnostics.warnings.slice(0, 2).map((item) => <li key={`warning-${item}`}><strong>Notice:</strong> {compactText(item, 180)}</li>)}</ul>
     <span className="not-executed"><Check size={14} /> Not executed: tests and repository code</span>
   </section>;
 }
