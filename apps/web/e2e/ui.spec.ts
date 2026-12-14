@@ -83,8 +83,16 @@ test.describe("routed information surfaces", () => {
     await expect(page.getByText(/Active hunk/)).toBeVisible();
     await expect(page.getByLabel("Previous hunk")).toBeDisabled();
     await expect(page.getByLabel("Next hunk")).toBeDisabled();
-    await page.getByRole("button", { name: /contracts\/orders\.yaml/ }).first().click();
-    await expect(page.getByText(/customerId/).first()).toBeVisible();
+    const contractFile = page.getByRole("button", { name: /contracts\/orders\.yaml/ }).first();
+    const removedProperty = page.getByText(/customerId/).first();
+    await expect(contractFile).toHaveAttribute("aria-expanded", "true");
+    await expect(removedProperty).toBeVisible();
+    await contractFile.click();
+    await expect(contractFile).toHaveAttribute("aria-expanded", "false");
+    await expect(removedProperty).toBeHidden();
+    await contractFile.click();
+    await expect(contractFile).toHaveAttribute("aria-expanded", "true");
+    await expect(removedProperty).toBeVisible();
   });
 
   test("graph and accessible list stay synchronized from the keyboard (CT-048)", async ({ page }) => {
