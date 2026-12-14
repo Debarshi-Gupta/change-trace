@@ -8,7 +8,8 @@ afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
 describe("ChangeTrace sample experience", () => {
   it("renders the public PR form and offline sample choice", () => {
     render(<App />);
-    expect(screen.getByLabelText("Repository or pull request URL")).toBeTruthy();
+    expect(screen.getByLabelText("Repository or pull request URL").getAttribute("autocomplete")).toBe("off");
+    expect(screen.getByLabelText("Pull request number").getAttribute("autocomplete")).toBe("off");
     expect(screen.getByRole("button", { name: /explore sample/i })).toBeTruthy();
     expect(screen.getByText(/Source is inspected locally/i)).toBeTruthy();
   });
