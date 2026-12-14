@@ -33,23 +33,26 @@ describe("findings filters and categories", () => {
 describe("bounded graph projection", () => {
   function graphReport(count: number): AnalysisReport {
     const nodes = Array.from({ length: count }, (_, index) => ({ id: `FILE:services/svc-${index % 3}/f${index}.ts`, type: "FILE", label: `f${index}.ts`, path: `services/svc-${index % 3}/f${index}.ts`, changed: index === 0 }));
-    const edges = nodes.slice(1, 40).map((node, index) => ({ id: `e${index}`, from: node.id, to: nodes[0]!.id, type: "IMPORTS", confidence: "CONFIRMED" as const, detector: "test", ruleVersion: "1", evidence: [] }));
-    return { ...scenario.report, graph: { nodes, edges, impactPaths: [] } };
+    const edges = nodes.slice(1, 40).map((node, index) => ({ id: `e${index}`, from: node.id, to: nodes[0]!.id, type: "IMPORTS", confidence: "CONFIRMED" as const, detector: "test", ruleVersion: "1", evidence: [{ evidenceId: `ev${index}`, snapshotSha: "a".repeat(40), path: node.path, evidenceKind: "AST_IMPORT" as const }] }));
+    const impactPaths = edges.map((edge, index) => ({ id: `p${index}`, seedNodeId: nodes[0]!.id, impactedNodeId: nodes[index + 1]!.id, edgeIds: [edge.id], depth: 1, confidence: "CONFIRMED" as const }));
+    return { ...scenario.report, graph: { nodes, edges, impactPaths } };
   }
 
-  it("aggregates above 5,000 nodes into deterministic service groups", () => {
+  it("projects only evidence-backed impact paths from large source graphs", () => {
     const projection = projectGraph(graphReport(5_001));
-    expect(projection.aggregated).toBe(true);
-    expect(projection.nodes.length).toBe(3);
-    expect(projection.omitted).toBe(4_998);
-    expect(projection.nodes.map((node) => node.id)).toEqual(["GROUP:services/svc-0", "GROUP:services/svc-1", "GROUP:services/svc-2"]);
+    expect(projection.nodes).toHaveLength(40);
+    expect(projection.edges).toHaveLength(39);
+    expect(projection.paths).toHaveLength(39);
+    expect(projection.nodes[0]!.changed).toBe(true);
+    expect(projection.nodes.some((node) => node.id === "FILE:services/svc-2/f5000.ts")).toBe(false);
   });
 
-  it("caps the visible list below the aggregation threshold and discloses the omission", () => {
-    const projection = projectGraph(graphReport(620), 500, 5_000);
-    expect(projection.aggregated).toBe(false);
-    expect(projection.nodes).toHaveLength(500);
-    expect(projection.omitted).toBe(120);
+  it("caps retained evidence paths by node and edge display budgets", () => {
+    const projection = projectGraph(graphReport(620), 8, 5);
+    expect(projection.nodes).toHaveLength(6);
+    expect(projection.edges).toHaveLength(5);
+    expect(projection.paths).toHaveLength(5);
+    expect(projection.omittedPaths).toBe(34);
     expect(projection.nodes[0]!.changed).toBe(true);
   });
 });
