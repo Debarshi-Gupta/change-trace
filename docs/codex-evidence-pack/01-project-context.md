@@ -34,8 +34,8 @@ The LLD hash above matches the exact SHA-256 reported by Codex in the latest use
 
 | Field | Recorded value | Evidence status |
 |---|---|---|
-| Model | GPT 6 Luna | Participant-provided |
-| Reasoning effort | High mode | Participant-provided |
+| Model | GPT 6 Luna for participant-attributed prompts; Session 17 closeout separately reports OpenCode / DeepSeek V4.1 Flash; GPT 6 Luna is participant-specified for Session 18 | Participant-provided/specified; not telemetry-verified |
+| Reasoning effort | High mode for recorded Codex sessions; estimates are labeled separately where historical prompt execution mode is unavailable | Participant-provided for earlier sessions; retrospective estimate for Session 18 |
 | Work type | Multi-session Codex implementation in an existing local clone | Participant-provided via conversation history |
 | Runtime | Windows, path previously reported as `D:\\change-trace` | Codex-reported; latest run used the current cloned workspace |
 
@@ -51,4 +51,8 @@ The five weighted judging criteria referenced by the participant (Lifecycle 30, 
 
 Included: the user's initial implementation mission as preserved in the master prompt, the subsequent continuation prompts, Codex's response excerpts supplied in the conversation, reported code changes, reported validation, implementation decisions and remaining work.
 
-Not included: raw Codex tool-call logs, complete local Git diffs, CI run IDs/artifacts, screenshots, full terminal logs, or Codex internal reasoning traces. They were not supplied in the conversation. Add them later when available rather than reconstructing or inventing them.
+Not included: raw Codex tool-call logs, complete local Git diffs, screenshots, full terminal logs, or Codex internal reasoning traces. The 14 December hosted CI job URL and visible annotation are now recorded, but raw downloadable job logs were not captured. Commit history is reviewed at patch-summary level in `09-commit-history-and-task-reconstruction.md`; retrospective task briefs are labeled and are not passed off as prompt transcripts.
+
+## 6. Main-branch history coverage — 14 December 2026
+
+The reviewed branch is `main`, HEAD `87d2c880146ef9cb30e185b0c93b3697bbee3993`. The pack covers the initialization commit (`ddd936e`) and commits #1–#11 through that HEAD. It distinguishes Git-observed facts from patch-derived interpretations and inferred task briefs. GPT 6 Luna attribution and estimated effort are participant-specified/retrospective, not telemetry.

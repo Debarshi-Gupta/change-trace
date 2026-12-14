@@ -1,7 +1,7 @@
 # 02 — Session Timeline
 
-**Dates:** 5-9 December 2026, Asia/Kolkata (approximate chronology from visible conversation records).  
-**Model/mode:** GPT 6 Luna / High (participant-reported).
+**Dates:** 5–14 December 2026, Asia/Kolkata (approximate chronology from visible conversation and repository records).
+**Model/mode:** GPT 6 Luna / High for participant-attributed Codex sessions; Session 17 is participant-reported OpenCode / DeepSeek V4.1 Flash; Session 18 GPT 6 Luna / High is participant-specified and not telemetry-verified.
 
 ## Timeline
 
@@ -38,3 +38,11 @@ The participant supplied the Codex responses and intermediate progress messages 
 ### Stage 8 — LLD v1.0 audit and OpenAPI slice (6 Dec 2026)
 
 The exact master prompt and hash are in `prompts/06-master-implementation-prompt.md`. The local run re-established starting Git state and the LLD fingerprint, ran pinned workspace commands, added optional-response, enum-addition/removal and operation-security behavior with focused tests, refreshed status docs, and created a prioritized implementation plan. All 66 unit tests, 22 focused analysis-core tests, lint, typecheck, build and all three Chromium E2E tests passed; Playwright required an elevated rerun after sandbox stalls. Live PR, Action parity, fuzzing and benchmarks remain unverified. See [`Session Record 05`](session-records/05-master-p0-p1-audit-and-openapi-slice.md).
+
+## Stage 9 — GitHub CI fix and full committed-history audit (14 Dec 2026)
+
+The user requested a CI fix and an evidence-pack update covering all commits on `main`, then clarified that documentation must cover the initialization commit and commits #1–#11. The supplied run URL's visible annotation identified `actions/setup-node@v4` failing to locate pnpm while resolving `cache: pnpm`; Corepack setup occurred in a later step. The workflow now sets up exact pnpm 10.34.9 before setup-node, retains Node 24 and pnpm cache, removes the redundant Corepack command, and validates tool versions.
+
+The complete local history from `ddd936e` through `87d2c88` was reviewed by commit metadata, changed paths and patch hunks. Existing prompts are linked only as related context; Git does not retain prompt IDs. Prompts 13–15 retain current user messages verbatim. Commit-derived task briefs are labeled retrospective, with estimated effort separated from any telemetry claim. No hidden reasoning transcript is represented.
+
+`git diff --check` passed and static ordering/version assertions were reviewed. `actionlint` was not installed; no package scripts/tests were run. The GitHub run is pre-fix; hosted verification remains pending. No commit or push was performed.

@@ -45,3 +45,9 @@
 ## 4. Deployment readiness
 
 **No deployment, publication, release, tag, commit or push has been performed (Session 17 re-check).** The deployment plan describes Cloudflare Pages for the static demo, a constrained archive Worker, npm distribution for CLI and GitHub Action distribution. During current implementation, configuration and CI packaging may be prepared and local dry-run builds may be run. Do not deploy Pages/Worker, publish npm, create GitHub releases/tags, or mutate remote infrastructure until the participant authorizes a separate release task and the LLD release gates pass.
+
+## 5. Session 18 CI status — 14 December 2026
+
+The supplied hosted run [49272482164 / job 151594040740](https://github.com/Debarshi-Gupta/change-trace/actions/runs/49272482164/job/151594040740) failed before install because `actions/setup-node@v4` could not locate pnpm for cache initialization. The local workflow now installs pinned pnpm 10.34.9 first and checks toolchain versions. No hosted post-fix run is available. The next evidence needed is a GitHub run URL showing the full verify job, including E2E, build and tracked Action-bundle verification.
+
+The same run warns that checkout/setup-node action code targets Node 20 and is being forced to Node 24. This warning was not the reported failure; review compatible action revisions separately.

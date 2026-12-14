@@ -16,3 +16,22 @@ The exact prompt text is preserved in the sibling Markdown files. This register 
 | 10 | [`10-baseline-completion-assessment.md`](./10-baseline-completion-assessment.md) | Request to analyse the LLD plus codebase and report completed/pending percentages (supplied LLD and deployment plan as attachments). | SHA-256 `A89D9F3F6851A80296A35F06240B3AFB4FD486E97FAF9E112E38DDE11CB2F2B5`; produced the ≈59%/≈41% baseline assessment. See Session Record 09. |
 | 11 | [`11-roadmap-to-full-completion.md`](./11-roadmap-to-full-completion.md) | Request for a step-by-step plan to 100% across all areas, mandatory evidence-pack updates after every task/reasoning/decision, agent/model attribution (Codex, GPT 6 Luna, High), and completed/pending documentation. | SHA-256 `337BB66AD911A13AEDA4F9DE0CEBB4E35EE22D53B7CEC466083454C3B6EBCF70`; produced `docs/implementation-plan.md` v1.0. See Session Record 09. |
 | 12 | [`12-proceed-with-execution.md`](./12-proceed-with-execution.md) | Authorization to execute the roadmap (Stage 0.6 toolchain, Stage 1 validation + CT re-audit) with per-task evidence updates; Stage 10 remains gated. | See Session Records 10–15: Stage 0.6, Stage 1, Stage 2, Stage 3, Stage 4, Stage 5 and Stage 7 all executed on pinned Node v24.23.0; no new prompt was needed for the later stages. |
+| 13 | [`13-ci-fix-and-evidence-history.md`](./13-ci-fix-and-evidence-history.md) | Verbatim request to fix GitHub CI and expand the evidence pack with implementation/prompt/decision details. | Session 18. SHA-256 is in the pack manifest. The follow-up clarified full-history scope; reconstructed historical task briefs are labeled as such. |
+| 14 | [`14-full-main-history-scope.md`](./14-full-main-history-scope.md) | Verbatim clarification that the pack must cover every commit on `main`, from initialization through #11, with detailed task context. | Session 18. SHA-256 is in the pack manifest. |
+| 15 | [`15-execute-ci-and-history-plan.md`](./15-execute-ci-and-history-plan.md) | Verbatim authorization to implement the reviewed plan, including validation and provenance boundaries. | Session 18. SHA-256 is in the pack manifest. |
+
+Commit-derived briefs in [`../09-commit-history-and-task-reconstruction.md`](../09-commit-history-and-task-reconstruction.md) are retrospective summaries, not additional verbatim user prompts. Their effort bands are estimates and are kept separate from model-session telemetry.
+
+## Model and reasoning-effort attribution
+
+GPT 6 Luna is the participant-specified model attribution for prompts 01–15. This attribution is not independently verified from telemetry. The effort values below distinguish previously participant-reported session settings from retrospective estimates made for prompt/task scope; retrospective values must not be treated as historical session telemetry.
+
+| Prompt(s) | Reasoning effort | Basis |
+|---|---|---|
+| 01 | Extra High | Retrospective scope estimate: greenfield product implementation across multiple runtimes |
+| 02–03 | Extra High | Retrospective scope estimate: broad existing-repository P0/P1 implementation and continuation |
+| 04 | High | Retrospective scope estimate: reconcile competing specification descriptions and continue safely |
+| 05–07 | Extra High | Retrospective scope estimate: full LLD implementation and cross-cutting analysis/features |
+| 08–09 | High | Retrospective scope estimate: continue remaining P0/P1 work in focused batches |
+| 10–12 | High | Participant-reported in the preserved prompt/session records |
+| 13–15 | High | Retrospective estimate for CI diagnosis, full commit-history review and evidence-pack update |

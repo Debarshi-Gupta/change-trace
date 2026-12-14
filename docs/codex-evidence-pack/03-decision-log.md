@@ -141,3 +141,11 @@ One earlier continuation prompt incorrectly described an alternate LLD version a
 - **Keep fixture and live evidence separate.** The real PR run must use actual base/head SHAs and snapshots; sample scenarios remain precomputed fixtures. The live report is not allowed to contain fixture identifiers, and the fixture parity hash is recorded separately from the real-PR canonical hash.
 - **Leave the closeout uncommitted by participant decision.** All changes remain in the working tree with HEAD `448a2527...`; the patch/provenance is recorded in the evidence pack. No commit, push, tag, release, deployment or publication was performed.
 - **Do not claim 100%.** The remaining CT-048/058/065 evidence and the PENDING plan rows are external or measurement-gated; the pack reports 95.4% strict CT and ~87.8% weighted separately.
+
+## Session 18 decisions — CI fix and evidence history
+
+- **pnpm initialization order:** install pnpm 10.34.9 before setup-node configures its pnpm cache; this directly addresses the fatal annotation. Keep the lockfile, cache, Node 24 requirement and downstream CI stages unchanged.
+- **Explicit toolchain guard:** print and check Node major 24 and exact pnpm 10.34.9 before installation, so environment drift has a direct failure point.
+- **Separate warning from cause:** the Node 20 action-runtime warning is recorded for follow-up; it did not match the failure annotation and action upgrades were not mixed into this narrow correction.
+- **Evidence labels over fabricated history:** preserve current user messages verbatim; associate old prompts only where their contents support the association; mark missing historical prompt text as reconstructed task briefs derived from patches, not authentic transcripts.
+- **No percentage change:** CI setup and pack expansion do not change the rubric or LLD implementation score; hosted CI remains pending until GitHub runs the corrected workflow.

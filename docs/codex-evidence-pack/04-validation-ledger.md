@@ -295,3 +295,15 @@ Agent/model: OpenCode, DeepSeek V4.1 Flash (participant-directed). Runtime: **No
 | 15 | `git rev-parse HEAD`, `git branch --show-current`, `git tag --list`, `git status --porcelain` (read-only) | HEAD `448a2527fa18719dd1d3912f4629658939931f18`; branch `main`; **0 tags**; all work unstaged | Provenance only; nothing staged/committed/pushed/deployed/published/released. |
 
 **Session 17 rework summary:** the first real-PR report was wrong because of D-12 and was discarded; the Action harness initially failed because `GITHUB_OUTPUT`/`GITHUB_STEP_SUMMARY` files did not exist (harness setup, not the Action); the dist-smoke guard depends on esbuild's current `createRequire3(__filename)` shim name, while the `import_meta.url` absence check is the primary assertion. No production limit, confidence rule, schema constraint or acceptance gate was loosened.
+
+## Session 18 validation — 14 December 2026 (CI setup failure diagnosis and workflow correction)
+
+| Check | Result | Qualification |
+|---|---|---|
+| Supplied hosted GitHub Actions run 49272482164, job 151594040740 | **Fail before install** | Visible annotation: `Unable to locate executable file: pnpm...`. `setup-node@v4` attempted pnpm cache setup before the following `corepack enable` step. All later install/lint/typecheck/test/E2E/build/Action-bundle steps were skipped. [Run/job link](https://github.com/Debarshi-Gupta/change-trace/actions/runs/49272482164/job/151594040740). |
+| Hosted warning | Warning, not failure cause | `actions/checkout@v4` and `actions/setup-node@v4` were reported as targeting Node 20 and forced to Node 24. No action-version upgrade was made in this fix. |
+| Workflow review | Pass (static review) | `pnpm/action-setup@v4` for 10.34.9 precedes `setup-node@v4`; version guard precedes install; existing downstream steps remain. |
+| `git diff --check` | Pass (exit 0) | Whitespace/conflict-marker review of the local change set; it does not execute or validate the hosted workflow. |
+| actionlint availability | Not run | `Get-Command actionlint` found no executable; no download/install attempted. |
+| Repository package scripts/tests/build | Not run | Per task boundary; no result is inferred from historical Session 17 validation. |
+| Post-fix hosted CI | Pending | The supplied run predates the change. No push, commit or post-fix run was performed. |

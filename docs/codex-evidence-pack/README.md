@@ -2,9 +2,9 @@
 
 **Project:** ChangeTrace — PR impact workbench  
 **Repository:** https://github.com/Debarshi-Gupta/change-trace  
-**Evidence period:** 5–9 December 2026 Codex workstream plus 10–13 December 2026 remediation closeout (Asia/Kolkata; based on the conversation records supplied by the participant)  
+**Evidence period:** 5–14 December 2026 (Asia/Kolkata; repository history, supplied prompts, and participant-provided hosted CI evidence)
 **Pack status:** Interim / implementation in progress  
-**Model and reasoning effort:** GPT 6 Luna, High mode (participant-reported) for Sessions 1–16; OpenCode, DeepSeek V4.1 Flash (participant-directed) for the Session 17 closeout — **not independently verified from telemetry**  
+**Model and reasoning effort:** GPT 6 Luna, High mode (participant-reported) for Sessions 1–16; OpenCode, DeepSeek V4.1 Flash (participant-directed) for Session 17; Session 18 GPT 6 Luna / High (participant-specified, retrospective) — **not independently verified from telemetry**
 
 ## Purpose
 
@@ -24,6 +24,7 @@ This is a **recommended participant evidence bundle**, not an official GeeksforG
 | `06-integrity-and-provenance.md` | Source document hashes, prompt provenance, transcript limitations and Git-state notes |
 | `07-limitations-and-next-steps.md` | Remaining work, release blockers and evidence still required |
 | `08-references.md` | Official contest and Codex workflow references consulted |
+| `09-commit-history-and-task-reconstruction.md` | Patch-level review of initialization plus commits #1–#11 with provenance-labeled task reconstructions |
 | `prompts/` | Verbatim implementation/continuation prompts captured for the Codex workstream |
 | `session-records/` | Codex response excerpts and progress records supplied by the participant |
 | `MANIFEST.sha256` | SHA-256 integrity list for pack files (generated after content creation) |
@@ -43,11 +44,17 @@ The same fact can have different evidence status. For example, a test count can 
 
 This pack records **observable decision rationale** from Codex's explanations and implementation choices: the problem considered, selected approach, alternatives avoided where stated, safety constraints, and the validation evidence it cited. It does not claim to reproduce hidden chain-of-thought, private internal reasoning traces, or unprovided telemetry. Private reasoning is neither necessary nor appropriate evidence; concise decision records and reproducible artifacts are the audit trail.
 
-## Current status at pack creation
+## Historical status at initial pack creation
 
 The last complete Codex audit supplied by the participant reported **21/65 acceptance cases Pass, 16 Partial, 28 Unverified**, and roughly **40% P0/P1 implementation completion**. A subsequent continuation added local Git CLI and opt-in IndexedDB report-cache work; targeted checks passed, but the session ended after a test-harness timeout fix and a serial rerun had been started. Therefore, the 40% figure is the last complete audit baseline, **not a fresh percentage after the latest local Git/cache changes**. The current working-tree state and final post-rerun test status need a new local audit.
 
 No deployment, publication, commit, push, tag, PR or release is evidenced as having occurred during the recorded sessions. The latest continuation was cut off by the Codex usage limit before a final consolidated report was produced.
+
+## Current status — 14 December 2026
+
+The committed `main` history was reviewed from initialization commit `ddd936e` through `87d2c88` (commit #11). Commit-level patch summaries and retrospective task briefs are in [`09-commit-history-and-task-reconstruction.md`](09-commit-history-and-task-reconstruction.md). Exact user messages 13–15 are preserved under `prompts/`; existing prompt-to-commit links are described as related only where evidence supports them. Unrecorded historical prompts are not represented as verbatim messages.
+
+The participant-supplied [GitHub run 49272482164, job 151594040740](https://github.com/Debarshi-Gupta/change-trace/actions/runs/49272482164/job/151594040740) failed before install because setup-node could not find pnpm for `cache: pnpm`. The local workflow now installs pnpm 10.34.9 before setup-node and checks the toolchain version. The hosted run is pre-fix; no post-fix hosted result, push, or commit is claimed. The untracked `.pnpm-store/` cache is excluded from the evidence manifest.
 
 ## How to keep this pack current
 

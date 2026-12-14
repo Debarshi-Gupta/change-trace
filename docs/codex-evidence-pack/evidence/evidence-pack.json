@@ -1,12 +1,12 @@
 {
   "project": "ChangeTrace",
   "repository": "https://github.com/Debarshi-Gupta/change-trace",
-  "evidence_period": "2026-12-05/2026-12-13",
+  "evidence_period": "2026-12-05/2026-12-14",
   "timezone": "Asia/Kolkata",
   "model": {
-    "name": "GPT 6 Luna (Sessions 1-16); OpenCode DeepSeek V4.1 Flash (Session 17 closeout)",
-    "reasoning_effort": "High (Codex sessions); participant-directed closeout (Session 17)",
-    "source": "participant-reported; not telemetry-verified"
+    "name": "GPT 6 Luna (participant-specified for prompts; Sessions 1-16 participant-reported; Session 18 participant-specified); OpenCode DeepSeek V4.1 Flash (Session 17 closeout)",
+    "reasoning_effort": "High for participant-reported Codex Sessions 1-16; participant-directed closeout (Session 17); High estimated for Session 18 and retrospective task briefs",
+    "source": "participant-reported or participant-specified as individually qualified; not telemetry-verified"
   },
   "authoritative_lld": {
     "path": "docs/changetrace-lld.md",
@@ -81,22 +81,38 @@
       "Any commit, push, tag or PR operation"
     ]
   },
+  "latest_main_history_review": {
+    "branch": "main",
+    "head": "87d2c880146ef9cb30e185b0c93b3697bbee3993",
+    "review_date": "2026-12-14",
+    "commit_count_in_scope": 12,
+    "scope": "Repository initialization ddd936e plus commits #1–#11 through 87d2c88",
+    "report": "docs/codex-evidence-pack/09-commit-history-and-task-reconstruction.md",
+    "basis": "Read-only Git metadata, changed paths and patch inspection; summaries and retrospective task briefs are labeled separately from verbatim prompts"
+  },
+  "ci_status": {
+    "observed_failure_url": "https://github.com/Debarshi-Gupta/change-trace/actions/runs/49272482164/job/151594040740",
+    "failure": "actions/setup-node@v4 could not locate pnpm while initializing cache: pnpm; corepack enable was later in the workflow",
+    "local_fix": "Install pnpm 10.34.9 before setup-node, retain Node 24 and pnpm cache, and assert Node/pnpm versions",
+    "post_fix_hosted_run": "PENDING; supplied run is pre-fix and no push was performed"
+  },
   "latest_uncompleted_work": [
     "Stages 0-5 and 8-9 implementation: COMPLETE for the unblocked plan scope (ADR-0002 accepted; routed UI, capabilities, cache tests, diagnostics and acceptance evidence implemented)",
     "Defects D-01-D-11 closed with regression tests; D-12 found during the real-PR run and fixed with build-flag and regression guards",
     "CT-048 remains Partial: automated axe/keyboard checks pass but the LLD-required manual screen-reader record needs a human",
     "CT-058 and CT-065 remain Partial: a hosted workflow_dispatch negative run and hosted Action artifact/step-summary URL require participant authorization and a controlled public repository",
     "Stage 9 residual: coverage thresholds and multi-run p50/p95 benchmarks are not claimed without measurement",
+    "Post-fix GitHub CI run remains pending; the supplied run is the pre-fix setup-node failure",
     "WP-12 deployment, npm/Action publication and release (authorization required)"
   ],
   "deployment_performed": false,
   "publish_or_release_performed": false,
-  "git_final_status": "Session 17 (2026-12-13): HEAD 448a2527fa18719dd1d3912f4629658939931f18 on main, equal to origin/main; 0 tags; all closeout source, tests, action/dist bundles, docs and this pack remain unstaged/uncommitted by participant decision; no commit, push, deployment, publication, tag, release or PR was performed.",
+  "git_final_status": "Session 18 (2026-12-14): HEAD 87d2c880146ef9cb30e185b0c93b3697bbee3993 on main; implementation and evidence changes remain local and unstaged; .pnpm-store/ is untracked and excluded from the manifest; no commit, push, deployment, publication, tag, release or PR was performed.",
   "evidence_limitations": [
     "Codex/OpenCode statements are supplied transcript evidence, not raw telemetry",
     "hidden chain-of-thought is not included",
     "the uncommitted local working tree could not be independently read from the conversation record",
-    "no hosted CI/Actions run URL or raw terminal log was supplied; live CLI/Action evidence is stored locally under the participant temp evidence folder, not committed",
+    "the pre-fix hosted CI run URL and visible setup-node annotation were supplied and are recorded; raw downloadable job logs and a post-fix hosted run are not available; live CLI/Action evidence is stored locally under the participant temp evidence folder, not committed",
     "the real PR is a public third-party repository used read-only; no fork, commit or mutation was performed"
   ]
 }
