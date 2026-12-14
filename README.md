@@ -116,3 +116,7 @@ The authoritative specification is [docs/changetrace-lld.md](docs/changetrace-ll
 ## Safety and deployment
 
 No analyzed repository code is executed. The Worker is an optional fixed-route archive proxy, not an analysis backend. No database, login service, LLM key, or source retention service is part of this implementation. Deployment and publication are not part of the coding work and have not been performed.
+
+## License
+
+ChangeTrace's original project materials are available under the custom noncommercial terms in [license.md](license.md). Commercial use requires prior explicit written approval from Debarshi Gupta. Third-party components remain subject to their own licenses.

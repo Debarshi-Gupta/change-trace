@@ -22,7 +22,17 @@ export function App() {
     <Route path="/capabilities" element={<Capabilities />} />
     <Route path="/about" element={<About />} />
     <Route path="*" element={<NotFound />} />
-  </Routes></BrowserRouter>;
+  </Routes><SignatureFooter /></BrowserRouter>;
+}
+
+function SignatureFooter() {
+  return <footer className="creator-signature" aria-label="ChangeTrace creator attribution">
+    <div className="signature-inner">
+      <span className="signature-emblem" aria-hidden="true"><span>DG</span></span>
+      <div className="signature-copy"><span className="signature-kicker">CHANGETRACE™ · INDEPENDENT SOFTWARE</span><strong>By Debarshi Gupta</strong></div>
+      <span className="signature-motto">Evidence for thoughtful engineering decisions.</span>
+    </div>
+  </footer>;
 }
 
 function Landing() {
@@ -96,7 +106,7 @@ function Landing() {
   }
 
   return <main className="shell">
-    <header className="topbar"><Link className="brand" to="/"><span className="brand-mark"><GitPullRequest size={19} /></span>ChangeTrace</Link>
+    <header className="topbar"><Link className="brand" to="/"><span className="brand-mark"><GitPullRequest size={19} /></span><span>ChangeTrace<sup className="brand-trademark">™</sup></span></Link>
       <nav className="info-nav" aria-label="Information"><Link to="/analyze">Analyze</Link><Link to="/sample">Samples</Link><Link to="/capabilities">Capabilities</Link><Link to="/about">About</Link></nav>
       <div className="top-actions"><span className="privacy"><ShieldCheck size={15} /> No account or token required</span><button type="button" className="quiet-button" onClick={() => void toggleCache()}>{cacheEnabled ? "Disable local cache" : "Enable local cache"}</button><button type="button" className="quiet-button" onClick={async () => { const result = await clearAnalysisCache(); setCacheNotice(result.notice ?? "Browser-local analysis cache cleared."); }}>Clear local cache</button><button type="button" className="quiet-button" onClick={() => navigate(`/sample/${DEFAULT_SAMPLE_ID}`)}>Sample report <ArrowRight size={15} /></button></div>
     </header>
@@ -143,7 +153,7 @@ function AnalysisRoute() {
     return () => { cancelled = true; };
   }, [reference, state?.report]);
 
-  if (missing) return <main className="shell info-shell"><header className="topbar"><Link className="brand" to="/"><span className="brand-mark"><GitPullRequest size={18} /></span>ChangeTrace</Link></header><section className="info-hero"><div className="eyebrow">REPORT LINK</div><h1>This report is not available in this browser.</h1><p>Deep links load reports from the optional browser-local cache. This link was not cached, has expired, or belongs to another engine or configuration version. Nothing is substituted.</p><Link className="primary-button" to="/analyze">Run a live analysis <ArrowRight size={15} /></Link> <Link className="outline-button" to="/sample">Open a labelled sample</Link></section></main>;
+ if (missing) return <main className="shell info-shell"><header className="topbar"><Link className="brand" to="/"><span className="brand-mark"><GitPullRequest size={18} /></span><span>ChangeTrace<sup className="brand-trademark">™</sup></span></Link></header><section className="info-hero"><div className="eyebrow">REPORT LINK</div><h1>This report is not available in this browser.</h1><p>Deep links load reports from the optional browser-local cache. This link was not cached, has expired, or belongs to another engine or configuration version. Nothing is substituted.</p><Link className="primary-button" to="/analyze">Run a live analysis <ArrowRight size={15} /></Link> <Link className="outline-button" to="/sample">Open a labelled sample</Link></section></main>;
   if (!state?.report) return <main className="shell info-shell"><p role="status">Resolving the report…</p></main>;
   return <ReportWorkspace report={state.report} patches={state.patches} mode="live" onHome={() => navigate("/")} onDownload={(format) => downloadReport(state.report!, format)} />;
 }
@@ -159,14 +169,14 @@ function downloadReport(report: AnalysisReport, format: "json" | "md") {
 }
 
 function About() {
-  return <main className="shell info-shell"><header className="topbar"><Link className="brand" to="/"><span className="brand-mark"><ShieldCheck size={18} /></span>ChangeTrace</Link><nav className="info-nav" aria-label="Information"><Link to="/analyze">Analyze</Link><Link to="/sample">Samples</Link><Link to="/capabilities">Capabilities</Link><Link to="/about">About</Link></nav></header>
+  return <main className="shell info-shell"><header className="topbar"><Link className="brand" to="/"><span className="brand-mark"><ShieldCheck size={18} /></span><span>ChangeTrace<sup className="brand-trademark">™</sup></span></Link><nav className="info-nav" aria-label="Information"><Link to="/analyze">Analyze</Link><Link to="/sample">Samples</Link><Link to="/capabilities">Capabilities</Link><Link to="/about">About</Link></nav></header>
     <section className="info-hero"><div className="eyebrow">ABOUT CHANGETRACE</div><h1>Evidence before confidence.</h1><p>ChangeTrace is a deterministic, evidence-based pull request impact analyzer. It resolves real base/head snapshots, extracts bounded syntax, builds an evidence-bearing graph, and reports what it could and could not establish.</p></section>
     <section className="info-grid"><article className="panel"><h2>Safety</h2><p>Repository code is never executed. Build scripts, tests, migrations, containers, workflows and hooks from the analyzed repository are never run. Archives are untrusted, bounded and never materialized through links.</p></article><article className="panel"><h2>Honesty</h2><p>UNKNOWN is not LOW. Missing evidence is INSUFFICIENT, not a successful analysis. Candidate tests are not execution results. The risk index is a review heuristic, not a release approval.</p></article><article className="panel"><h2>Provenance</h2><p>Graph edges preserve detector, rule version, confidence and snapshot evidence. Reports include paths, line ranges and hashes — never source excerpts.</p></article><article className="panel"><h2>Shared engine</h2><p>The browser, CLI and GitHub Action use one TypeScript analysis engine with runtime-neutral contracts. Offline samples are precomputed fixtures and are never a fallback for live analysis.</p></article></section>
   </main>;
 }
 
 function NotFound({ message }: { message?: string }) {
-  return <main className="shell info-shell"><header className="topbar"><Link className="brand" to="/"><span className="brand-mark"><GitPullRequest size={18} /></span>ChangeTrace</Link></header><section className="info-hero"><div className="eyebrow">NOT FOUND</div><h1>That page is not part of this report.</h1><p>{message ?? "The requested route does not exist. Use Analyze, Samples, Capabilities or About."}</p><Link className="primary-button" to="/">Return home <ArrowRight size={15} /></Link></section></main>;
+  return <main className="shell info-shell"><header className="topbar"><Link className="brand" to="/"><span className="brand-mark"><GitPullRequest size={18} /></span><span>ChangeTrace<sup className="brand-trademark">™</sup></span></Link></header><section className="info-hero"><div className="eyebrow">NOT FOUND</div><h1>That page is not part of this report.</h1><p>{message ?? "The requested route does not exist. Use Analyze, Samples, Capabilities or About."}</p><Link className="primary-button" to="/">Return home <ArrowRight size={15} /></Link></section></main>;
 }
 
 function readCachePreference(): boolean { try { return localStorage.getItem("changetrace-cache-enabled") === "true"; } catch { return false; } }

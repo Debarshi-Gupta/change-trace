@@ -22,7 +22,7 @@ export function ReportWorkspace({ report, patches, mode, onHome, onDownload }: {
 
   return <main className="results-shell">
     <header className="topbar">
-      <a className="brand" href="/" onClick={(event) => { event.preventDefault(); onHome(); }}><span className="brand-mark"><GitPullRequest size={19} /></span>ChangeTrace</a>
+      <a className="brand" href="/" onClick={(event) => { event.preventDefault(); onHome(); }}><span className="brand-mark"><GitPullRequest size={19} /></span><span>ChangeTrace<sup className="brand-trademark">™</sup></span></a>
       <div className="result-context"><span className={`mode-pill ${mode}`}>{mode === "sample" ? <><Sparkles size={13} /> PRECOMPUTED SAMPLE</> : "LIVE ANALYSIS"}</span><span className="repo-label">{report.repository.owner}/{report.repository.name}</span><span className="pr-label">PR #{report.pullRequest.number}</span></div>
       <div className="top-actions"><button className="icon-button" aria-label="Download JSON" onClick={() => onDownload("json")}><Download size={16} /></button><button className="outline-button sm" onClick={onHome}>New analysis</button></div>
     </header>

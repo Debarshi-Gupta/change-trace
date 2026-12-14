@@ -72,3 +72,16 @@
 
 /* WP-8.11: grid children must be allowed to shrink below React Flow's measured min-content width. */
 .content-grid>*{min-width:0}.graph-panel,.diff-panel,.panel{min-width:0}.graph-canvas,.graph-view{max-width:100%}.split-diff>*{min-width:0;overflow:hidden}
+
+.brand-trademark{font:600 9px 'DM Mono',monospace;vertical-align:top;margin-left:2px;color:#a9b7ff;letter-spacing:0}
+.creator-signature{position:relative;isolation:isolate;overflow:hidden;max-width:1140px;margin:32px auto 22px;padding:17px 20px;border:1px solid #303950;border-radius:12px;background:linear-gradient(110deg,#111827 0%,#151a2b 52%,#111827 100%);box-shadow:0 10px 32px #02051055}
+.creator-signature:before{content:"";position:absolute;z-index:-1;inset:0 auto 0 0;width:3px;background:linear-gradient(180deg,#94a5ff,#c6a4ff 48%,#51d5b0)}
+.creator-signature:after{content:"";position:absolute;z-index:-1;width:240px;height:120px;right:7%;top:-93px;border-radius:50%;background:#8b9bff1c;filter:blur(20px)}
+.signature-inner{display:flex;align-items:center;gap:13px;max-width:1140px;margin:0 auto}
+.signature-emblem{position:relative;display:grid;place-items:center;flex:none;width:39px;height:39px;border:1px solid #606b94;border-radius:11px;background:linear-gradient(145deg,#242d47,#171d2d);color:#d8def8;font:600 11px 'DM Mono',monospace;letter-spacing:-.8px}
+.signature-emblem:after{content:"";position:absolute;right:-3px;bottom:-3px;width:8px;height:8px;border:2px solid #151a2b;border-radius:50%;background:#55d1ab}
+.signature-copy{display:grid;gap:4px}
+.signature-kicker{color:#8997b8;font:500 8px 'DM Mono',monospace;letter-spacing:1.35px}
+.signature-copy strong{color:#f0f2fa;font:650 14px Manrope,sans-serif;letter-spacing:.1px}
+.signature-motto{margin-left:auto;color:#9ba6bc;font-size:10px;letter-spacing:.1px}
+@media(max-width:700px){.creator-signature{margin:24px 16px 16px;padding:14px}.signature-inner{gap:11px;flex-wrap:wrap}.signature-emblem{width:35px;height:35px}.signature-motto{width:100%;margin:2px 0 0 46px;font-size:9px}.signature-kicker{font-size:7px;letter-spacing:1px}}
