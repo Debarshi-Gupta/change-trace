@@ -83,11 +83,11 @@
   },
   "latest_main_history_review": {
     "branch": "main",
-    "head": "c6e6d7958c752bddddce3aad60c21e0ed544806f",
+    "head": "8c39abe2370ba75df724b410f7e966d244130422",
     "review_date": "2026-12-15",
-    "commit_count_in_scope": 20,
-    "scope": "Repository initialization ddd936e plus commits #1–#19 through c6e6d79",
-    "prior_snapshot": "87d2c880146ef9cb30e185b0c93b3697bbee3993",
+    "commit_count_in_scope": 21,
+    "scope": "Repository initialization ddd936e plus commits #1–#20 through 8c39abe",
+    "prior_snapshot": "c6e6d7958c752bddddce3aad60c21e0ed544806f",
     "commits_added_to_history": [
       "36c7bef8df4908be88cdcd2c8075f5443418aaa8",
       "db71bed99faa1d4b32b3df96671470d219a6cf39",
@@ -96,26 +96,48 @@
       "ae0cb39b78907a3939ab84a9394adbfacc7c4081",
       "e14f7559185b828bc58acaf4b3eca6db0b061943",
       "6d19e7df3ee8628eeb9e2cede74ecb4b449a71a7",
-      "c6e6d7958c752bddddce3aad60c21e0ed544806f"
+      "c6e6d7958c752bddddce3aad60c21e0ed544806f",
+      "8c39abe2370ba75df724b410f7e966d244130422"
     ],
     "report": "docs/codex-evidence-pack/09-commit-history-and-task-reconstruction.md",
-    "session_record": "docs/codex-evidence-pack/session-records/19-latest-main-history-refresh.md",
-    "prompt": "docs/codex-evidence-pack/prompts/16-latest-main-history-update.md",
-    "basis": "Read-only Git metadata and patch inspection for commits #12–#19, with commit facts separated from conversation-supported associations and retrospective task briefs. GPT 6 Luna is participant-specified, and High effort is estimated rather than telemetry-confirmed.",
-    "hosted_ci": "Unverified after commit #19 in this review",
+    "session_record": "docs/codex-evidence-pack/session-records/20-deployment-docs-readme-refresh.md",
+    "prompt": "docs/codex-evidence-pack/prompts/17-deployment-docs-and-readme-refresh.md",
+    "commit_history_prompt": "docs/codex-evidence-pack/prompts/16-latest-main-history-update.md",
+    "reconstructed_deployment_brief": "docs/codex-evidence-pack/prompts/18-deployment-troubleshooting-reconstruction.md",
+    "basis": "Read-only Git metadata and patch inspection for Commit #20; user deployment procedure and Wrangler project list; independent read-only checks of Pages, bundled Worker URL, Worker health and allowed-origin CORS. The current request is verbatim Prompt 17; Prompt 18 is explicitly reconstructed. GPT 6 Luna is participant-specified; High effort is an estimate, not telemetry.",
+    "hosted_ci": "Unverified after latest CI fixes",
     "excluded_workspace_cache": ".pnpm-store/",
     "tracked_generated_looking_path": ".wrangler/tmp/bundle-H696EP/middleware-loader.entry.ts",
-    "product_completion": "No score change; previous evidence-backed snapshot retained"
+    "product_completion": "No score change; previous evidence-backed snapshot retained",
+    "documentation_worktree": ["README.md", "docs/deployment-guide.md", "docs/implementation-status.md", "docs/implementation-plan.md", "docs/remediation-plan.md", "docs/codex-evidence-pack/"],
+    "current_user_change_preserved": "apps/archive-worker/wrangler.jsonc"
   },
   "ci_status": {
     "observed_failure_url": "https://github.com/Debarshi-Gupta/change-trace/actions/runs/49272482164/job/151594040740",
     "failure": "actions/setup-node@v4 could not locate pnpm while initializing cache: pnpm; corepack enable was later in the workflow",
     "local_fix": "Install pnpm 10.34.9 before setup-node, retain Node 24 and pnpm cache, and assert Node/pnpm versions",
-    "post_fix_hosted_run": "UNVERIFIED after commit #19 in the reviewed local history; no passing hosted run was captured in this session",
+    "post_fix_hosted_run": "UNVERIFIED after latest CI fixes; no passing hosted run was captured in this session",
     "reported_followup_failures": [
       "User supplied Playwright dependency-install failure on Ubuntu 26.04; commit #16 pins ubuntu-24.04",
       "User supplied E2E diff-viewer timeout waiting for customerId; commit #17 makes expanded/collapsed state explicit"
     ]
+  },
+  "deployment_record": {
+    "participant_reported": true,
+    "platform": "Cloudflare Free plan, no payment details added per participant report",
+    "pages_project": "changetrace",
+    "pages_domain": "https://changetrace-3ws.pages.dev",
+    "worker_name": "changetrace-archive",
+    "worker_url": "https://changetrace-archive.debarshigupta47.workers.dev",
+    "frontend_env": "VITE_ARCHIVE_PROXY_URL",
+    "pages_root_read_only_check": "HTTP 200 on 2026-12-15",
+    "worker_health_read_only_check": "HTTP 200; status ok; version 0.1.0 on 2026-12-15",
+    "bundle_endpoint_check": "Production JavaScript references worker_url; placeholder absent",
+    "cors_preflight_check": "Production Pages origin returned 204 with exact allowed origin on 2026-12-15",
+    "live_pr_end_to_end": "UNVERIFIED",
+    "account_billing_and_quota": "UNVERIFIED",
+    "documentation_session_deploy_performed_by_codex": false,
+    "runbook": "docs/deployment-guide.md"
   },
   "latest_uncompleted_work": [
     "Stages 0-5 and 8-9 implementation: COMPLETE for the unblocked plan scope (ADR-0002 accepted; routed UI, capabilities, cache tests, diagnostics and acceptance evidence implemented)",
@@ -126,15 +148,17 @@
     "Post-fix GitHub CI run remains pending; the supplied run is the pre-fix setup-node failure",
     "WP-12 deployment, npm/Action publication and release (authorization required)"
   ],
-  "deployment_performed": false,
+  "deployment_performed": true,
   "publish_or_release_performed": false,
-  "git_final_status": "Session 19 (2026-12-15): HEAD c6e6d7958c752bddddce3aad60c21e0ed544806f on main; evidence-pack updates remain local and unstaged; .pnpm-store/ remains untracked and excluded; no commit, push, deployment, publication, tag, release or PR was performed.",
+  "git_final_status": "Session 20 (2026-12-15): HEAD 8c39abe2370ba75df724b410f7e966d244130422 on main at start; documentation changes are local/uncommitted; participant's apps/archive-worker/wrangler.jsonc modification is preserved; .pnpm-store/ remains untracked and excluded. No deploy, push, publication, tag, release or PR was performed by Codex during this documentation session.",
   "evidence_limitations": [
     "Codex/OpenCode statements are supplied transcript evidence, not raw telemetry",
     "hidden chain-of-thought is not included",
     "the pre-fix hosted CI run URL and visible setup-node annotation were supplied and are recorded; raw downloadable job logs and a post-fix hosted run are not available; live CLI/Action evidence is stored locally under the participant temp evidence folder, not committed",
     "the real PR is a public third-party repository used read-only; no fork, commit or mutation was performed",
-    "the full local main commit history and patches through #19 were read in Session 19; this does not replace raw hosted Actions logs or prove a post-#19 hosted success",
-    "the tracked generated-looking .wrangler/tmp/bundle-H696EP/middleware-loader.entry.ts was noted in commit #18; its necessity was not determined"
+    "the full local main commit history and patches through #20 were read; this does not replace raw hosted Actions logs or prove a post-fix hosted success",
+    "the tracked generated-looking .wrangler/tmp/bundle-H696EP/middleware-loader.entry.ts was noted in commit #18; its necessity was not determined",
+    "production root, worker health, bundle URL and allowed-origin CORS checks do not prove full live pull-request analysis, disallowed-origin behavior, or account billing/usage configuration",
+    "Prompt 18 is a reconstructed task brief based on participant-provided deployment materials, not an original verbatim prompt or telemetry"
   ]
 }

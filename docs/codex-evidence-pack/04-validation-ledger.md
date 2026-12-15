@@ -318,3 +318,18 @@ Agent/model: OpenCode, DeepSeek V4.1 Flash (participant-directed). Runtime: **No
 | Whitespace check | Pass | `git diff --check` reports no whitespace errors; CRLF normalization advisories were handled. This does not validate application behavior. |
 | Package scripts, unit/E2E tests, build | Not run | This request is a documentation update; no test outcome is inferred. |
 | Post-commit #19 hosted GitHub Actions | Unverified | Commit patches and prior failure reports do not prove a later passing hosted run. |
+
+## Session 20 validation — deployment docs and README (15 Dec 2026)
+
+| Check | Result | Qualification |
+|---|---|---|
+| Production Pages root | HTTP 200 | Read-only reachability check; no full route/screen sweep. |
+| Production bundle Worker endpoint | Found `https://changetrace-archive.debarshigupta47.workers.dev`; placeholder URL absent | Confirms compiled configuration only, not archive success. |
+| Worker health | HTTP 200, `{"status":"ok","version":"0.1.0"}` | Does not test archive GET/redirect stream. |
+| CORS preflight | Production Pages Origin returned 204 with exact `Access-Control-Allow-Origin` | No negative/disallowed-origin request in this check. |
+| Sample route accessibility/content | Sample report displayed `PRECOMPUTED SAMPLE` and synthetic-scenario disclosure | Not a live PR; screenshot omitted due to personal Chrome chrome/bookmarks in capture. |
+| Provider docs | Reviewed Cloudflare Workers pricing/limits, Pages limits, Pages Direct Upload and Wrangler Pages command links | Plan/quota details can change; link to canonical pages rather than claim indefinite terms. |
+| Relative Markdown links | Pass across README, deployment guide, implementation status, implementation plan and remediation plan | Target-existence check; does not validate remote links. |
+| `git diff --check` | Pass (exit 0) | Reports only Git's informational LF-to-CRLF normalization advisories for tracked files; no whitespace errors. |
+| Package scripts, tests, build | Not run | Documentation-only scope. |
+| Live PR analysis, hosted CI, account billing/quota | Unverified | Not implied by the endpoint checks. |

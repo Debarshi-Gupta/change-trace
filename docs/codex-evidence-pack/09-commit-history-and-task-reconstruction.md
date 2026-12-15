@@ -2,7 +2,7 @@
 
 **Review date:** 15 December 2026
 **Branch:** `main`
-**Reviewed HEAD:** `c6e6d7958c752bddddce3aad60c21e0ed544806f`
+**Reviewed HEAD:** `8c39abe2370ba75df724b410f7e966d244130422`
 **Method:** Read-only review of each commit's metadata, changed paths and patch content, cross-checked against the current tree and the existing evidence-pack records. This is a repository-history analysis, not a transcript of the original Codex sessions.
 
 ## Evidence labels and limits
@@ -200,4 +200,15 @@ The first recorded CI failure is [run 49272482164, job 151594040740](https://git
 
 ## Main history scope summary
 
-The pack records initialization `ddd936e` and commits #1–#19 (20 total), ending at `c6e6d7958c752bddddce3aad60c21e0ed544806f`. Earlier entries #1–#11 remain unchanged; this update adds patch-based entries #12–#19. The exact current user request is Prompt 16. Retrospective task briefs are explicitly labeled and are not presented as exact prompts or hidden reasoning.
+The pack records initialization `ddd936e` and commits #1–#20 (21 total), ending at `8c39abe2370ba75df724b410f7e966d244130422`. Earlier entries #1–#11 remain unchanged; prior refresh added #12–#19, and the current entry adds #20. Prompt 16 preserves the history-refresh request and Prompt 17 preserves the current deployment/README request. Prompt 18 is a reconstructed deployment task brief based on participant-supplied records; it is explicitly not a verbatim historical prompt. Retrospective task briefs are not presented as hidden reasoning.
+
+## Commit #20 — `8c39abe2370ba75df724b410f7e966d244130422` (15 Dec 2026)
+
+- **Patch-derived scope:** Updated the Codex evidence pack only: context, timeline, decision log, validation ledger, requirement status, provenance, limitations, README index, JSON index, manifest, commit-history register, Prompt 16 and Session Record 19.
+- **Implementation significance:** Expanded the evidence period and main-history review from commit #18 to commit #19, documenting the later CI runner and E2E fixes, autocomplete suppression and responsive wrapping. No product source implementation was changed by this commit.
+- **Prompt association:** `prompts/16-latest-main-history-update.md` captures the exact request to update evidence for latest commits. This session adds the commit patch review; exact historical prompt-to-file mapping is not inferred beyond the preserved prompt.
+- **Reconstructed task brief — estimated effort: Medium:** Review newly committed main history through #19 at patch level; reconcile the evidence pack's history, CI status, current progress snapshot and provenance; preserve unverified hosted status and regenerate integrity records.
+
+## Implementation and deployment documentation added after commit #20 (working tree)
+
+These are current uncommitted documentation edits, not a claimed extra commit in `main`: root `README.md` now links the live Pages service and synthetic sample, gives project status and workflow entry points, and `docs/deployment-guide.md` records the Pages/Worker deployment process. Prompts 17 and 18 and Session Record 20 document the current exact request, reconstructed deployment troubleshooting scope, read-only service checks and validation limits. These working-tree changes are not yet part of the Git commit history summarized above.

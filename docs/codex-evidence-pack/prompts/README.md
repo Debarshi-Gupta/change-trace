@@ -19,12 +19,15 @@ The exact prompt text is preserved in the sibling Markdown files. This register 
 | 13 | [`13-ci-fix-and-evidence-history.md`](./13-ci-fix-and-evidence-history.md) | Verbatim request to fix GitHub CI and expand the evidence pack with implementation/prompt/decision details. | Session 18. SHA-256 is in the pack manifest. The follow-up clarified full-history scope; reconstructed historical task briefs are labeled as such. |
 | 14 | [`14-full-main-history-scope.md`](./14-full-main-history-scope.md) | Verbatim clarification that the pack must cover every commit on `main`, from initialization through #11, with detailed task context. | Session 18. SHA-256 is in the pack manifest. |
 | 15 | [`15-execute-ci-and-history-plan.md`](./15-execute-ci-and-history-plan.md) | Verbatim authorization to implement the reviewed plan, including validation and provenance boundaries. | Session 18. SHA-256 is in the pack manifest. |
+| 16 | [`16-latest-main-history-update.md`](./16-latest-main-history-update.md) | Verbatim request to update the evidence pack with information about the latest commits. | Session 19. GPT 6 Luna is participant-specified; High effort is retrospective. |
+| 17 | [`17-deployment-docs-and-readme-refresh.md`](./17-deployment-docs-and-readme-refresh.md) | Verbatim request for deployment documentation, a creative/current README and prompt-aware evidence-pack updates. | Session 20. GPT 6 Luna is participant-specified; High effort is a retrospective estimate. |
+| 18 | [`18-deployment-troubleshooting-reconstruction.md`](./18-deployment-troubleshooting-reconstruction.md) | Reconstructed brief from the participant's deployment checklist, Cloudflare commands and troubleshooting context; explicitly not a verbatim prompt. | Session 20. GPT 6 Luna attribution and High effort are participant-specified/estimated, not telemetry. |
 
 Commit-derived briefs in [`../09-commit-history-and-task-reconstruction.md`](../09-commit-history-and-task-reconstruction.md) are retrospective summaries, not additional verbatim user prompts. Their effort bands are estimates and are kept separate from model-session telemetry.
 
 ## Model and reasoning-effort attribution
 
-GPT 6 Luna is the participant-specified model attribution for prompts 01–15. This attribution is not independently verified from telemetry. The effort values below distinguish previously participant-reported session settings from retrospective estimates made for prompt/task scope; retrospective values must not be treated as historical session telemetry.
+GPT 6 Luna is the participant-specified model attribution for prompts 01–18. This attribution is not independently verified from telemetry. The effort values below distinguish previously participant-reported session settings from retrospective estimates made for prompt/task scope; retrospective values must not be treated as historical session telemetry.
 
 | Prompt(s) | Reasoning effort | Basis |
 |---|---|---|
@@ -36,4 +39,4 @@ GPT 6 Luna is the participant-specified model attribution for prompts 01–15. T
 | 10–12 | High | Participant-reported in the preserved prompt/session records |
 | 13–15 | High | Retrospective estimate for CI diagnosis, full commit-history review and evidence-pack update |
 
-| 16 | [`16-latest-main-history-update.md`](./16-latest-main-history-update.md) | Verbatim request to update the evidence pack with information about the latest commits. | Session 19. GPT 6 Luna is participant-specified; High effort is a retrospective estimate. |
+Prompts 16–18 are also attributed to GPT 6 Luna by participant instruction. Prompt 16 effort is estimated High for reviewing the latest history. Prompt 17 effort is estimated High for project/deployment documentation and provenance. Prompt 18 is a reconstructed brief with estimated High effort; it is not telemetry or an original prompt transcript.

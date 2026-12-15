@@ -1,6 +1,6 @@
 # Implementation status
 
-This status reflects the code and validation run in the current working tree. A passing build or unit test does not imply that an LLD acceptance case is complete. The individually mapped CT-001–CT-065 statuses and evidence are in [`implementation-audit.md`](implementation-audit.md).
+The scored snapshot below reflects the code and validation evidence from 13 December 2026. A passing build or unit test does not imply that an LLD acceptance case is complete. The individually mapped CT-001–CT-065 statuses and audit evidence are in [`implementation-audit.md`](implementation-audit.md). The participant's later deployment and limited endpoint checks are recorded separately below; they have not been scored against the plan's complete production checks.
 
 ## Implemented paths
 
@@ -14,19 +14,21 @@ This status reflects the code and validation run in the current working tree. A 
 
 ## Workstream completion snapshot — 2026-12-13 (fixed rubric)
 
+> **Deployment update (15 Dec 2026):** Since this scored snapshot, the participant reports deploying Pages project `changetrace` at [changetrace-3ws.pages.dev](https://changetrace-3ws.pages.dev/) and Worker `changetrace-archive` at [changetrace-archive.debarshigupta47.workers.dev](https://changetrace-archive.debarshigupta47.workers.dev/health) on Cloudflare Free without payment details. Read-only checks observed the Pages root and Worker `/health` returning HTTP 200, the production JS bundle containing the Worker URL, and a CORS preflight allowing the production Pages origin. This is not the complete Stage 10.3–10.5 checklist or a live PR analysis; no score is changed. Follow [the deployment runbook](deployment-guide.md) for commands and remaining checks.
+
 The scoring basis is fixed in [`implementation-plan.md`](implementation-plan.md) §0 and repeated in [`implementation-audit.md`](implementation-audit.md). Two numbers are always reported separately: this implementation estimate (**≈87.8%**) and the strict CT pass rate (**62/65 = 95.4%**).
 
 | ID | Workstream | Weight | Complete | Pending |
 |---|---|---:|---:|---|
-| A | Ingestion (FR-001-005) | 16 | 96% | Live public ingestion verified on `sindresorhus/slugify#78` (CT-052); residual 4% is bounded GitHub/archive ingestion and the authorization-gated browser proxy deployment |
+| A | Ingestion (FR-001-005) | 16 | 96% | Live public ingestion verified on `sindresorhus/slugify#78` (CT-052); residual 4% is bounded GitHub/archive ingestion and full deployed browser archive-flow verification |
 | B | Parsing/graph/impact (FR-006–013) | 18 | 95% | **Stage 3 gate met:** all FR-006–013 CT cases Pass — overload candidate-set `UNKNOWN` evidence, two-module Maven fixture, config/Compose precedence with `detectionMethod`, graph property suite, resolver breadth, LLD §9.3 symbol statuses, baseline seeding for deleted/renamed symbols. Residual 5% is the LLD-declared bounded-semantics limit, not missing scope. |
 | C | Contracts (FR-014–016) | 10 | 95% | **Stage 4 gate met:** standard/build-config/`apiSpecs` discovery; parameter requiredness/serialization/media-type, range/pattern/format and response-status rules at §10.3 severities; consumer precedence config → generated client → endpoint literal → dependency → name/path; invalid/version-mismatch/duplicate/cyclic fixtures disclose instead of guessing. Residual 5% is LLD-deferred external/multi-document `$ref` and AsyncAPI scope. |
 | D | Tests/coverage/risk/report (FR-017–020, FR-029) | 13 | 95% | **Stage 5 gate met:** coverage credits only exact head-SHA or `.changetrace.yml` `coverage.currentReports` declarations (base/foreign/revision-less excluded with warnings); `recommendedTests` ranked by §12.3 tiers with tab-separated export; committed JSON/Markdown golden fixtures validated against the exported schema and checked in CI; §16.2 completeness incl. `testsExecuted: []`; every §13.1 risk cap/clamp/recommendation mutation-tested. Residual 5%: test execution, imported CI results and empirical risk calibration are out of scope (LLD §12.4, §13). |
-| E | Web UI (FR-021-025, FR-031) | 15 | 85% | Routed workspaces, findings filters, graph + keyboard list, diff viewer, evidence drawer, sample index, downloads, responsive pass, cancellation E2E, malicious-source E2E and capabilities screen are Chromium-tested. Residual 15%: manual screen-reader record (CT-048) and a deployed proxy/CSP pass |
+| E | Web UI (FR-021-025, FR-031) | 15 | 85% | Routed workspaces, findings filters, graph + keyboard list, diff viewer, evidence drawer, sample index, downloads, responsive pass, cancellation E2E, malicious-source E2E and capabilities screen are Chromium-tested. Residual 15%: manual screen-reader record (CT-048) and full production live-flow/CSP verification |
 | F | CLI + Action (FR-027-028) | 10 | 90% | Complete CLI surface, exit matrix, Action inputs/artifacts, actionlint/workflow audit, three-surface parity and clean tarball; shipped-bundle parser fixed with regression guards. Remaining: hosted Actions run/artifact URL (CT-058/065) |
 | G | Config/cache/diagnostics/capabilities (FR-026, FR-030, FR-032) | 5 | 78% | Shared capability matrix, AsyncAPI disclosure, real IndexedDB cache tests, config warnings, correlation IDs and phase durations. Residual 22%: config fields not applied by engine 0.1.0 remain disclosed, and diagnostics redaction is bounded |
 | H | Testing/security/performance evidence (§19, §22) | 8 | 88% | 256 unit/integration tests across 32 files, 14 Chromium E2E tests, ZIP truncation fuzz/property tests, CLI changed-commit subprocess test and real-PR evidence. Remaining: p50/p95 benchmarks, coverage thresholds, license/audit inventory, manual screen-reader record |
-| I | Deployment/distribution/release (Phase 9–10) | 5 | 15% | Real deploy workflows, Pages/Worker deployment, production smoke, npm/Action publication, release tag — **authorization-gated** |
+| I | Deployment/distribution/release (Phase 9–10) | 5 | 15% | The 13 Dec audit predates the participant-reported Pages/Worker deployment. Basic endpoints were checked read-only on 15 Dec; full production smoke, deploy-workflow automation, npm/Action publication and release tag remain incomplete. This later deployment evidence has not been rescored in the fixed rubric. |
 | | **Total** | **100** | **~87.8% complete** | **~12.2% pending** |
 
 Fully implemented (no known gap): FR-024 (offline labelled sample) and FR-029 (report downloads). FR-033/FR-034 are `N/A (deferred by LLD)` and excluded from the denominator.

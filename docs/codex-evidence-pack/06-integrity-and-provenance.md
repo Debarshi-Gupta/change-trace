@@ -131,6 +131,14 @@ Hosted failure evidence was supplied as https://github.com/Debarshi-Gupta/change
 
 Starting and ending tracked HEAD: `87d2c880146ef9cb30e185b0c93b3697bbee3993` on `main`. The implementation and evidence edits remain unstaged/uncommitted. `.pnpm-store/` remains untracked and is excluded from this pack. No push, PR, deployment, publication, tag or release occurred.
 
+## 19. Session 20 prompt and deployment provenance — 15 December 2026
+
+Prompt 17 preserves the current README/deployment documentation request verbatim. Prompt 18 is explicitly marked reconstructed and derives its scope from the participant's earlier deployment procedure, screenshot context, Wrangler project list and command transcript; its wording is not asserted to be the original user prompt. GPT 6 Luna attribution is participant-specified. High effort is estimated retrospectively, not verified through telemetry. Decision summaries record visible engineering choices and evidence, not hidden chain-of-thought.
+
+The participant reports deployment of Cloudflare Pages project `changetrace` at `changetrace-3ws.pages.dev` and Worker `changetrace-archive` at `changetrace-archive.debarshigupta47.workers.dev`, using the Free plan without payment details. On 15 Dec 2026, read-only checks observed Pages root HTTP 200, Worker health HTTP 200, the production Worker URL in the current Pages JavaScript bundle, a production-origin CORS preflight, and the synthetic sample label. These checks do not prove a successful live PR analysis, rejected unlisted CORS origin, account billing/usage configuration, or post-fix hosted CI.
+
+Repository state at the documentation session start was branch `main`, HEAD `8c39abe2370ba75df724b410f7e966d244130422`. The working tree already contained the participant's modification to `apps/archive-worker/wrangler.jsonc` with the Pages origins; it was preserved. The untracked `.pnpm-store/` cache was excluded. The incidental screenshot capture was deleted/omitted because it showed the Chrome profile and unrelated bookmarks. This documentation session performed no remote deployment, cloud configuration, push, or commit.
+
 ## 18. Latest commit-history refresh — 15 December 2026
 
 - Scope is initialization `ddd936e` plus commits #1–#19 (20 total), ending at `c6e6d7958c752bddddce3aad60c21e0ed544806f` on local `main`.

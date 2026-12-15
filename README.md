@@ -1,87 +1,137 @@
-# ChangeTrace
+<div align="center">
 
-ChangeTrace analyzes a public GitHub pull request from its recorded base and head commits. It compares bounded source snapshots, parses supported Java and TypeScript/JavaScript syntax, builds a limited evidence-bearing dependency graph, compares a subset of OpenAPI changes, discovers candidate tests, and writes a versioned JSON and Markdown report. It does not execute analyzed repository code, tests, builds, package scripts, or workflows.
+# ChangeTrace™
 
-## Current implementation scope
+### Follow the evidence from a pull request to the code and contracts it may affect.
 
-- **Syntax:** Tree-sitter WASM grammars for Java, TypeScript, TSX, and JavaScript. Parsing is syntactic and bounded; it does not provide compiler classpaths, complete overload/type resolution, framework DI, reflection, or runtime behavior.
-- **Graph:** unique local imports, selected inheritance/implementation links, unique local call candidates, explicit Maven module declarations, and heuristic directory groupings. Each relationship exposes evidence, detector, rule version, and confidence. Directory grouping is not proof of a deployable service.
-- **Contracts:** a bounded OpenAPI 3.0/3.1 subset. External references are never fetched; malformed, cyclic, and unresolved references are disclosed. This is not a complete OpenAPI compatibility checker.
-- **Browser cache:** opt-in report-only IndexedDB storage, keyed by repository, PR, immutable SHAs, default configuration, schema, engine and grammar versions. It expires after seven days, retains at most ten reports/100 MiB, and can be disabled or cleared from the start screen. Source archives and source text are not stored.
-- **Web:** a labelled offline synthetic report and a separate public PR analysis path. Live analysis requires `VITE_ARCHIVE_PROXY_URL` and processes snapshots in a Web Worker. The report UI provides routes, findings filters, an interactive graph with a synchronized keyboard list, a bounded base/head diff viewer, an evidence drawer, report downloads and a capabilities screen. A real unseen public PR (`sindresorhus/slugify#78`) was analyzed through the CLI and Action; the browser live path still requires a configured proxy, which this repository does not deploy.
-- **CLI and Action:** public GitHub PR and local immutable Git base/head CLI modes, config validation, capabilities command, Node 24 Action input/output wrapper, and local archive/worker build preparation. The local mode reads Git trees and blobs without checkout, filters, or user repository commands. Shipped CLI/Action bundles now initialize Tree-sitter correctly and were verified on a real public PR; hosted GitHub Actions execution remains unverified in this workspace.
-- **Completeness:** `completeness.status` is derived, not assumed. `COMPLETE` requires clean changed-source parsing, resolved evidence and no disclosed limit; any limit is `PARTIAL`; missing evidence is `INSUFFICIENT`. Machine-readable truncation codes are `PARSE_CAP`, `PATCH_CAP`, `GRAPH_CAP`, `IMPACT_DEPTH` and `FILE_LIST_CAP`, each prefixed to a human-readable limitation. `UNKNOWN` confidence is distinct from `LOW`.
+[![CI](https://github.com/Debarshi-Gupta/change-trace/actions/workflows/ci.yml/badge.svg)](https://github.com/Debarshi-Gupta/change-trace/actions/workflows/ci.yml)
+[![Live demo](https://img.shields.io/badge/demo-live-7b8cf0)](https://changetrace-3ws.pages.dev/)
+[![Languages](https://img.shields.io/badge/analysis-Java%20%7C%20TypeScript%20%7C%20JavaScript-43c8ad)](docs/changetrace-lld.md)
+[![License](https://img.shields.io/badge/license-custom%20noncommercial-f2b35e)](license.md)
 
-### Completeness, risk and `INSUFFICIENT_EVIDENCE`
+**[Open ChangeTrace](https://changetrace-3ws.pages.dev/) · [Explore the sample report](https://changetrace-3ws.pages.dev/sample/orders-contract) · [Deployment guide](docs/deployment-guide.md) · [Source specification](docs/changetrace-lld.md)**
 
-These three signals are related but independently justified, and the report never derives one from another after the fact:
+</div>
 
-| Signal | Question it answers | Computed from |
+> **Try the sample first:** [Open the precomputed contract-change report](https://changetrace-3ws.pages.dev/sample/orders-contract). It is synthetic demonstration data, clearly labelled in the app. It is not a live scan. From the home page, enter a public GitHub repository and pull-request number to start a live analysis.
+
+---
+
+## Navigate
+
+[What it does](#what-it-does) · [How it works](#how-it-works) · [Supported languages](#supported-languages) · [Run locally](#run-locally) · [CLI and Action](#cli-and-github-action) · [Deployment](#deployment) · [Project status](#project-status) · [Contributing](#contributing)
+
+## What it does
+
+ChangeTrace is a deterministic pull-request impact workbench. It compares the actual base and head snapshots, traces supported dependencies, spots a bounded set of API contract changes, and points reviewers to evidence and candidate tests.
+
+| Start with… | Then inspect… | Take away… |
 |---|---|---|
-| `completeness.status` | How much of the changed source was actually indexed? | Parser errors, unsupported/ignored files, truncations, graph/traversal caps and unresolved changed symbols |
-| `risk.recommendation` | What should a reviewer do with the evidence that exists? | Contract findings, confirmed/probable consumers, impact depth, service spread, coverage and verification state |
-| `INSUFFICIENT_EVIDENCE` | Can a recommendation be made at all? | The explicit completeness/evidence inputs; it overrides a positive risk recommendation but does not rewrite `completeness.status` |
+| A public GitHub PR, or the clearly labelled sample | Findings, impact paths, changed files, contracts, candidate tests, source evidence and declared limits | A versioned JSON or Markdown review report tied to immutable SHAs |
 
-A report can therefore be `PARTIAL` with a non-blocking recommendation (limited but usable evidence), or `INSUFFICIENT` with `INSUFFICIENT_EVIDENCE` (no defensible recommendation). It cannot be `COMPLETE` while a disclosed truncation exists, and a `COMPLETE` report can still recommend `CAUTION` because risk reflects the change, not the analysis confidence. `testsExecuted` is always `[]`; candidate tests are never presented as executed. Golden reports assert this separation, and no contradictory fixture is accepted.
+<details>
+<summary><strong>What makes a result trustworthy?</strong></summary>
 
-See [implementation status](docs/implementation-status.md) and the [acceptance audit](docs/implementation-audit.md) for requirement-level validation and remaining gaps. Closeout evidence (13 December 2026): strict CT acceptance **62/65 Pass (95.4%)**, separate requirement-weighted estimate **≈87.8%**, `pnpm verify` green (256 tests / 32 files), Chromium E2E 14/14. The remaining partial cases need a human screen-reader record or an authorized hosted Actions run; this is not a 100% or release-ready claim.
+- Relationships include detector, rule version, confidence and source evidence.
+- Reports keep completeness, risk recommendation and insufficient evidence as separate signals.
+- Unsupported files, parser errors, unresolved links and bounded-analysis limits are disclosed.
+- Candidate tests are suggestions to inspect. ChangeTrace never runs tests or repository code.
+- The release-review score is a deterministic heuristic, not a probability of failure or a release approval.
 
-## Requirements
+</details>
 
-- Node.js 24.x (`>=24 <25` in the workspace manifest)
-- pnpm 10.x (lockfile generated with pnpm 10.34.9)
-- Git 2.30+ for repository operations
-- Java is not required by the supplied LLD's Tree-sitter parser architecture.
+## How it works
+
+```mermaid
+flowchart LR
+  PR[Public pull request] --> GH[GitHub metadata and immutable SHAs]
+  GH --> ZIP[Constrained archive Worker]
+  ZIP --> BROWSER[Browser Web Worker]
+  BROWSER --> PARSE[Bounded syntax parsing]
+  PARSE --> GRAPH[Evidence-linked impact graph]
+  PARSE --> CONTRACT[OpenAPI subset checks]
+  GRAPH --> REPORT[Review report: JSON / Markdown]
+  CONTRACT --> REPORT
+  CLI[Local or public-PR CLI] --> ENGINE[Shared TypeScript analysis engine]
+  ACTION[GitHub Action] --> ENGINE
+  BROWSER --> ENGINE
+```
+
+The deployed Worker is a narrow GitHub archive streaming proxy. Analysis remains in the browser for the web app, or in the user's own CLI/Action runner. There is no hosted analysis API, database, source retention service, or LLM dependency.
+
+<details>
+<summary><strong>Choose a route through ChangeTrace</strong></summary>
+
+1. **See the interface:** open the [sample report](https://changetrace-3ws.pages.dev/sample/orders-contract), then switch between Overview, Findings, Impact graph, Changes, Contracts, Tests, Evidence and Report.
+2. **Analyze a live PR:** open the [home page](https://changetrace-3ws.pages.dev/), provide a public GitHub PR URL (or repository URL and PR number), and select **Analyze public PR**.
+3. **Work locally or in CI:** use the CLI for local base/head commits or public PRs; install the GitHub Action in a repository workflow. See [CLI and Action](#cli-and-github-action).
+
+</details>
+
+## Supported languages
+
+The current syntax-aware source analysis supports:
+
+- **Java**
+- **TypeScript and TSX**
+- **JavaScript**
+
+The parser uses bounded Tree-sitter grammars. This does not provide complete compiler type resolution, framework dependency-injection or reflection semantics, or runtime call graphs. Other languages and file types may be reported as unsupported or ignored; they are not silently treated as analyzed. OpenAPI support is a bounded 3.0/3.1 subset. AsyncAPI semantics and database-migration compatibility are disclosed as deferred/limited areas.
+
+## Run locally
+
+Requirements: Node.js `>=24 <25`, pnpm `10.34.9` (pinned in the workspace), and Git for local repository analysis.
 
 ```sh
 corepack enable
 pnpm install --frozen-lockfile
+pnpm --filter @changetrace/web dev
+```
+
+The Vite URL printed in the terminal opens the local app. The offline sample works without the archive proxy. To use live browser PR analysis locally, set `VITE_ARCHIVE_PROXY_URL` to a compatible archive Worker before starting/building the web app. The production endpoint and deployment instructions are in the [deployment guide](docs/deployment-guide.md).
+
+Workspace checks and build commands:
+
+```sh
 pnpm lint
 pnpm typecheck
 pnpm test
 pnpm test:e2e
 pnpm build
-pnpm verify   # lint + typecheck + test + fresh-build Action dist check
+pnpm verify
 ```
 
-Run the web app with `pnpm --filter @changetrace/web dev`. The precomputed sample does not need network access. The live public PR flow requires a separately configured, constrained archive proxy; this repository does not deploy one.
+`pnpm verify` includes lint, typecheck, unit tests and the Action distribution freshness check; `pnpm test:e2e` runs the browser suite separately.
 
-## CLI
+## CLI and GitHub Action
 
-Build and inspect capabilities/config:
+Build the CLI and inspect its capability report:
 
 ```sh
 pnpm --filter @changetrace/cli build
 node packages/cli/dist/changetrace.cjs capabilities
-node packages/cli/dist/changetrace.cjs config validate --file .changetrace.yml
 ```
 
-Configuration is optional and declarative. [`docs/changetrace.example.yml`](docs/changetrace.example.yml) is validated by the test suite and applies only fields this engine implements (services, modules, API specs, impact depth, possible-edge inclusion, and declared coverage reports). Fields that are accepted but not applied by engine 0.1.0 (`ignore.paths`, `analysis.maxFiles`, `analysis.maxSourceBytes`, `languageOverrides`, `provider`, `tests`) produce an explicit diagnostic warning; they never change behaviour silently. Unknown keys warn as well.
-
-Reports are deterministic except for `generatedAt`, phase durations and the correlation ID. `normalizeReportForComparison()` removes exactly those members before semantic comparisons.
-
-Public PR analysis:
+Analyze a public PR:
 
 ```sh
-node packages/cli/dist/changetrace.cjs analyze --repo https://github.com/owner/repo --pr 142 --format json,md --out ./changetrace-report
+node packages/cli/dist/changetrace.cjs analyze \
+  --repo https://github.com/owner/repo --pr 142 \
+  --format json,md --out ./changetrace-report
 ```
 
-Local Git base/head mode reads commits without modifying the worktree or index. The worktree is excluded. The CLI discovers candidate tests only; it never runs them.
+Analyze two local Git commits without changing the worktree or running repository commands:
 
 ```sh
-node packages/cli/dist/changetrace.cjs analyze --local . --base origin/main --head HEAD --format json,md --out ./changetrace-local-report
+node packages/cli/dist/changetrace.cjs analyze \
+  --local . --base origin/main --head HEAD \
+  --format json,md --out ./changetrace-local-report
 ```
 
-The local report labels its repository as local and records that only immutable Git objects were analyzed. It skips symlinks and submodules, and applies file, count, and selected-byte limits. The local parse cache is opt-in (`--cache-dir`, disabled with `--no-cache`) and stores parsed syntax facts only, never raw source. Reports are created without overwriting existing output files; choose a new `--out` prefix to write again.
-
-## GitHub Action
-
-The Action metadata is at [`action/action.yml`](action/action.yml), uses the Node 24 runtime, and writes JSON/Markdown artifacts plus a job summary. Permissions are read-only. The shipped bundle was exercised locally on a real public PR with canonical parity against the CLI; a hosted Actions run and artifact URL are still not recorded in this workspace.
-
-The sample below pins the ChangeTrace action to a full commit SHA; replace the SHA with a published release commit. `actions/upload-artifact` may use its documented major tag. Do not use `pull_request_target`.
+The [Action metadata](action/action.yml) documents the inputs and outputs. The example below is intentionally a template: pin `uses:` to the full commit SHA of a ChangeTrace Action revision you have reviewed and made available to your workflow.
 
 ```yaml
-name: ChangeTrace
+name: Pull request impact review
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -89,34 +139,58 @@ permissions:
   contents: read
   pull-requests: read
 jobs:
-  impact:
-    runs-on: ubuntu-latest
+  changetrace:
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - name: Run ChangeTrace
-        uses: example-org/changetrace-action@448a2527fa18719dd1d3912f4629658939931f18
+      - name: Analyze pull request
+        uses: Debarshi-Gupta/change-trace/action@<reviewed-full-commit-sha>
         with:
           repository: ${{ github.repository }}
           pull-number: ${{ github.event.pull_request.number }}
           format: json,md
           fail-on: never
-      - name: Upload report artifact
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: changetrace-report
-          path: changetrace-report.*
-          if-no-files-found: ignore
 ```
 
-## Specification source
+The Action is not published as a versioned release in this repository yet. The workflow snippet is a configuration shape, not a claim that the placeholder reference is runnable as-is. Do not use `pull_request_target` for untrusted pull-request code.
 
-The authoritative specification is [docs/changetrace-lld.md](docs/changetrace-lld.md), **document version 1.0 (design baseline)**. Its original SHA-256, verified before renaming, is `2F575E4AD54B287B91135D0F74BD48648B1B51A426457018ACD47B678A60A6B4`. It defines Tree-sitter as the baseline parser and lists 65 CT-001–CT-065 cases. The deployment companion is [docs/changetrace-free-deployment-plan.md](docs/changetrace-free-deployment-plan.md); it is informational and does not authorize deployment. The continuation prompt also described a different v1.0.0 document and parser architecture; the user selected the supplied 1.0 LLD as the source to follow.
+## Deployment
 
-## Safety and deployment
+### Current hosted services
 
-No analyzed repository code is executed. The Worker is an optional fixed-route archive proxy, not an analysis backend. No database, login service, LLM key, or source retention service is part of this implementation. Deployment and publication are not part of the coding work and have not been performed.
+| Component | Live address | Role |
+|---|---|---|
+| Cloudflare Pages | [changetrace-3ws.pages.dev](https://changetrace-3ws.pages.dev/) (project name: `changetrace`) | Static web app |
+| Archive Worker | [changetrace-archive.debarshigupta47.workers.dev/health](https://changetrace-archive.debarshigupta47.workers.dev/health) | Restricted public GitHub archive proxy; health returns `status: ok` |
+| Sample report | [orders-contract](https://changetrace-3ws.pages.dev/sample/orders-contract) | Synthetic precomputed demo, not live analysis |
 
-## License
+The production site and Worker health endpoint were checked on **15 December 2026**; the current Pages JavaScript bundle references the Worker URL above. This is a read-only endpoint check, not a full live-PR end-to-end verification. Deployments are performed manually with Wrangler; the repository's deployment workflows are not a configured automatic release pipeline.
 
-ChangeTrace's original project materials are available under the custom noncommercial terms in [license.md](license.md). Commercial use requires prior explicit written approval from Debarshi Gupta. Third-party components remain subject to their own licenses.
+See **[Free deployment guide](docs/deployment-guide.md)** for account prerequisites, exact Windows PowerShell commands, build variables, project/domain naming, CORS, smoke checks, rollback and provider limits. The expected setup uses Cloudflare's free services without a payment method, subject to provider plan changes and account-specific terms. No custom domain or hosted analysis backend is required.
+
+## Project status
+
+| Area | Current evidence-backed status |
+|---|---|
+| LLD acceptance | Last complete audit (13 Dec 2026): 62/65 strict Pass (95.4%); three cases Partial, principally human screen-reader and hosted Action evidence |
+| Weighted implementation estimate | ≈87.8% complete / ≈12.2% pending under the fixed A–I rubric in the implementation plan; a separate measure from strict CT acceptance |
+| Local verification | The same audit recorded `pnpm verify` and Chromium E2E 14/14 passing on Node 24.23.0. These results are historical and were not rerun for this README update. |
+| Hosted GitHub CI | The commit history includes several CI fixes. A successful hosted run after the latest fixes has not been captured in this working session. Check [Actions](https://github.com/Debarshi-Gupta/change-trace/actions) for current run status. |
+| Web deployment | Pages and Worker are live and endpoints responded during the 15 Dec 2026 read-only check; full production live-PR analysis is not verified here. |
+| Release and packages | npm/Action versioned publication and formal release remain pending. |
+
+See the [implementation status](docs/implementation-status.md), [acceptance audit](docs/implementation-audit.md), and [evidence pack](docs/codex-evidence-pack/README.md) for detail and evidence qualifications. The figures above are not a 100% or production-readiness claim.
+
+## Contributing
+
+Start with the [LLD](docs/changetrace-lld.md), [implementation plan](docs/implementation-plan.md), and [architecture decision records](docs/adr/). Keep analysis bounded and deterministic; preserve provenance and confidence; never execute the repository being analyzed. For setup, testing, and deployment procedures, follow the [deployment guide](docs/deployment-guide.md) and the workspace commands above.
+
+## License and attribution
+
+ChangeTrace's original project materials are offered under the custom terms in [`license.md`](license.md). **Commercial use requires prior explicit written approval from Debarshi Gupta.** Third-party components retain their own licenses. ChangeTrace™ · Independent software · **By Debarshi Gupta**.
+
+<div align="center">
+
+**[Try the sample](https://changetrace-3ws.pages.dev/sample/orders-contract) · [Open the live app](https://changetrace-3ws.pages.dev/) · [Read the deployment runbook](docs/deployment-guide.md)**
+
+</div>

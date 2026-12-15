@@ -39,6 +39,10 @@ The LLD hash above matches the exact SHA-256 reported by Codex in the latest use
 | Work type | Multi-session Codex implementation in an existing local clone | Participant-provided via conversation history |
 | Runtime | Windows, path previously reported as `D:\\change-trace` | Codex-reported; latest run used the current cloned workspace |
 
+## Deployment state — 15 December 2026
+
+The participant reports a Cloudflare Free deployment without payment details: Pages project **`changetrace`** at [changetrace-3ws.pages.dev](https://changetrace-3ws.pages.dev/) and Worker **`changetrace-archive`** at [changetrace-archive.debarshigupta47.workers.dev](https://changetrace-archive.debarshigupta47.workers.dev/health). A read-only check observed the Pages root responding 200, Worker `/health` returning `{"status":"ok","version":"0.1.0"}`, the deployed JS pointing at that Worker, and a 204 CORS preflight allowing the production Pages origin. These observations are not an end-to-end live PR analysis or account billing audit. See [`docs/deployment-guide.md`](../deployment-guide.md) for the runbook. Deployment was participant-performed/reported; no deployment command was run by Codex in Session 20.
+
 The model and mode values are recorded exactly as supplied by the participant. They are not inferred from source code or represented as OpenAI usage telemetry.
 
 ## 4. Contest context and evidence standard

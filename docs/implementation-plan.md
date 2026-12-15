@@ -290,6 +290,8 @@ checklists) may be marked `DONE`.
 | 10.7 | Tag/publish GitHub Action `v1` after parity passes | Plan §8 | Tag + example workflow verified | **PENDING (authorization required)** |
 | 10.8 | Release evidence: rollback notes, version matrix (web/CLI/Action/schema), Gate E record, final evidence-pack snapshot + `MANIFEST.sha256` | LLD §26, §28.16 | All §28 acceptance criteria demonstrably true | **PENDING** |
 
+**Deployment status update — 15 December 2026:** the participant reports manually deploying the frontend to Pages project `changetrace` (`changetrace-3ws.pages.dev`) and Worker `changetrace-archive` (`changetrace-archive.debarshigupta47.workers.dev`) on Cloudflare Free. Read-only checks confirmed basic endpoint reachability, the built frontend's Worker URL and an allowed-origin preflight. Tasks 10.3–10.5 remain pending because the specified redirect/archive-stream/security checks, live PR analysis and full production smoke checklist have not been recorded. This later deployment does not itself change the 13 December weighted audit; see [`deployment-guide.md`](deployment-guide.md).
+
 ---
 
 ## 13. Suggested execution order and dependency notes

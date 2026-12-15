@@ -209,3 +209,7 @@ Agent/model: OpenCode, DeepSeek V4.1 Flash (participant-directed implementation 
 - **Product requirement/progress status:** unchanged by this evidence-pack-only work. The most recent documented score remains the Session 17 snapshot, not a claim that every implementation-plan item is complete.
 - **CI status:** setup ordering, environment and E2E issues have code/test fixes in commits #12 and #14–#17, but a post-#19 successful hosted run remains unverified in this review.
 - **Current workspace:** branch `main`, HEAD `c6e6d7958c752bddddce3aad60c21e0ed544806f`; `.pnpm-store/` is untracked and excluded from evidence integrity inputs.
+
+## Session 20 — documentation and deployment evidence update
+
+No implementation-plan item, CT case, or weighted workstream score is credited from this documentation task. The README continues to present the last complete audit (13 Dec 2026): 62/65 strict CT Pass (95.4%), separately from ≈87.8% weighted implementation / ≈12.2% pending. Both are historical evidence snapshots, not a fresh audit. The Pages root, Worker health, bundled endpoint, allowed-origin preflight and sample fixture label were checked on 15 Dec 2026; full production live PR analysis, disallowed-origin behavior, account plan/quota review and post-fix hosted CI remain unverified.

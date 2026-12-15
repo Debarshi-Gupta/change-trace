@@ -4,5 +4,9 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-05",
   "workers_dev": true,
-  "vars": { "ALLOWED_ORIGINS": "https://changetrace.pages.dev", "MAX_ARCHIVE_BYTES": "15728640", "MAX_REDIRECTS": "3" }
+  "vars": {
+    "ALLOWED_ORIGINS": "https://changetrace-3ws.pages.dev,https://0c90cd65.changetrace-3ws.pages.dev",
+    "MAX_ARCHIVE_BYTES": "15728640",
+    "MAX_REDIRECTS": "3"
+  }
 }

@@ -620,3 +620,7 @@ No deployment, publishing, cloud configuration, release, tag or push is part of 
 - If the LLD and this plan disagree, the LLD wins; record the conflict as an ADR or a plan erratum.
 - If a task's estimate is exceeded by more than 50%, re-scope it in a decision-log entry rather than silently expanding it.
 - This plan expires when G1-G5 close; archive it with the release evidence and link the final commit and deployed URL.
+
+## Deployment status addendum — 15 December 2026
+
+The 13 December closeout statement that WP-12 was still awaiting deployment was accurate at that audit date. The participant subsequently reports manually deploying Cloudflare Pages project `changetrace` at [changetrace-3ws.pages.dev](https://changetrace-3ws.pages.dev/) and Worker `changetrace-archive` at [changetrace-archive.debarshigupta47.workers.dev](https://changetrace-archive.debarshigupta47.workers.dev/health) on the Free plan without payment details. Read-only endpoint checks confirmed Pages HTTP 200, Worker health HTTP 200, the frontend's compiled Worker endpoint and a production-origin CORS preflight. This resolves the narrow historical B-01 statement that no deployed Pages/Worker existed, but does not close WP-12 or tasks 10.3–10.5: a live PR archive/report, negative-origin CORS test, full Worker security/redirect checks, Pages header/CSP review and production smoke list remain unverified. No deployment was performed by Codex in the documentation session. See [`deployment-guide.md`](deployment-guide.md).

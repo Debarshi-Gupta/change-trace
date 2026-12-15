@@ -157,3 +157,12 @@ One earlier continuation prompt incorrectly described an alternate LLD version a
 - **Do not infer hosted success from a fix commit.** The workflow contains several CI adjustments, and user-provided failures identify successive issues. Without a later successful hosted run in the reviewed evidence, hosted CI remains pending.
 - **Record repository hygiene for follow-up.** Commit #18 includes a generated-looking Wrangler temporary file. Flag it for review without deleting it or assuming it is safe/unsafe solely from its path.
 - **Do not revise implementation progress.** A documentation refresh does not change the prior LLD/CT status measures.
+
+## Session 20 decisions — deployment documentation and README
+
+- **Document actual topology precisely:** Pages serves static assets; the Worker is a restricted archive proxy; ChangeTrace performs browser analysis locally. Do not describe the Worker as a source-analysis backend.
+- **Use the Pages identifier, not hostname:** Wrangler uses `changetrace`; supplied project-list output maps it to `changetrace-3ws.pages.dev`. The hostname previously passed as `--project-name` was rejected.
+- **Present demonstrations honestly:** link the sample for exploration but identify it as synthetic/precomputed. Endpoint checks are reachability/configuration evidence, not full live PR analysis proof.
+- **Preserve time and evidence qualifications:** retain the last audited scores with their date and distinction between strict CT acceptance and weighted estimate; do not rescore from documentation work.
+- **Keep incidental personal browser data out of the repo:** omit the candidate screenshot with Chrome profile/bookmarks; use badges, links, Mermaid and disclosure sections for README interaction.
+- **Keep prompt provenance explicit:** Prompt 17 is verbatim. Prompt 18 is an explicitly reconstructed deployment brief based on user-provided notes and output, not historical wording or private reasoning.

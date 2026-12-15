@@ -4,7 +4,7 @@
 **Repository:** https://github.com/Debarshi-Gupta/change-trace  
 **Evidence period:** 5–15 December 2026 (Asia/Kolkata; repository history, supplied prompts, and participant-provided hosted CI evidence)
 **Pack status:** Interim / implementation in progress  
-**Model and reasoning effort:** GPT 6 Luna, High mode (participant-reported) for Sessions 1–16; OpenCode, DeepSeek V4.1 Flash (participant-directed) for Session 17; Sessions 18–19 GPT 6 Luna / High (participant-specified; Session 19 effort retrospective) — **not independently verified from telemetry**
+**Model and reasoning effort:** GPT 6 Luna, High mode (participant-reported) for Sessions 1–16; OpenCode, DeepSeek V4.1 Flash (participant-directed) for Session 17; Sessions 18–20 GPT 6 Luna (participant-specified; later effort estimates retrospective) — **not independently verified from telemetry**
 
 ## Purpose
 
@@ -24,8 +24,8 @@ This is a **recommended participant evidence bundle**, not an official GeeksforG
 | `06-integrity-and-provenance.md` | Source document hashes, prompt provenance, transcript limitations and Git-state notes |
 | `07-limitations-and-next-steps.md` | Remaining work, release blockers and evidence still required |
 | `08-references.md` | Official contest and Codex workflow references consulted |
-| `09-commit-history-and-task-reconstruction.md` | Patch-level review of initialization plus commits #1–#19 with provenance-labeled task reconstructions |
-| `prompts/` | Verbatim implementation/continuation prompts captured for the Codex workstream |
+| `09-commit-history-and-task-reconstruction.md` | Patch-level review of initialization plus commits #1–#20 with provenance-labeled task reconstructions |
+| `prompts/` | Verbatim implementation/continuation prompts plus explicitly labeled reconstructed task briefs |
 | `session-records/` | Codex response excerpts and progress records supplied by the participant |
 | `MANIFEST.sha256` | SHA-256 integrity list for pack files (generated after content creation) |
 
@@ -48,13 +48,13 @@ This pack records **observable decision rationale** from Codex's explanations an
 
 The last complete Codex audit supplied by the participant reported **21/65 acceptance cases Pass, 16 Partial, 28 Unverified**, and roughly **40% P0/P1 implementation completion**. A subsequent continuation added local Git CLI and opt-in IndexedDB report-cache work; targeted checks passed, but the session ended after a test-harness timeout fix and a serial rerun had been started. Therefore, the 40% figure is the last complete audit baseline, **not a fresh percentage after the latest local Git/cache changes**. The current working-tree state and final post-rerun test status need a new local audit.
 
-No deployment, publication, commit, push, tag, PR or release is evidenced as having occurred during the recorded sessions. The latest continuation was cut off by the Codex usage limit before a final consolidated report was produced.
+The pack distinguishes participant-reported actions from actions performed by Codex. The participant reports that the Pages frontend and archive Worker were deployed on Cloudflare Free without payment details. This pack records a later read-only endpoint check; no deployment was performed by Codex in Sessions 1–20. Package publication/release status remains separate.
 
 ## Current status — 15 December 2026
 
-The reviewed local `main` history runs from initialization commit `ddd936e` through `c6e6d7958c752bddddce3aad60c21e0ed544806f` (commit #19), 20 commits total. Patch-level entries for commits #12–#19 have been added to [`09-commit-history-and-task-reconstruction.md`](09-commit-history-and-task-reconstruction.md). Prompt 16 preserves this update request verbatim. Historical task descriptions remain labeled reconstructed where exact prompt-to-commit provenance is unavailable.
+The reviewed local `main` history runs from initialization commit `ddd936e` through `8c39abe2370ba75df724b410f7e966d244130422` (commit #20; 21 commits total). Commit #20 updated the evidence pack through commit #19; this session now adds its patch-level record and documents the current README/deployment worktree changes. Prompt 16 preserves the preceding history-update request; Prompt 17 preserves the current request. Prompt 18 is explicitly reconstructed from deployment troubleshooting evidence, not presented as verbatim.
 
-The recorded CI fixes address pnpm setup order, Playwright's Ubuntu 26.04 dependency-install incompatibility, and an E2E test that clicked an already-expanded contract row. These changes do not establish a passing hosted run after commit #19; hosted CI remains unverified. The pack now records the visible creator attribution/license, autocomplete suppression, and responsive text wrapping changes too. Product completion metrics are retained from the latest prior audit and were not recalculated during this documentation update. `.pnpm-store/` is excluded from the pack manifest.
+The recorded CI fixes address pnpm setup order, Playwright's Ubuntu 26.04 dependency-install incompatibility, and an E2E test that clicked an already-expanded contract row. A successful hosted run after the latest fixes remains unverified in this documentation session. On 15 Dec, read-only checks observed the Pages root (HTTP 200), Worker health (HTTP 200), the configured Worker endpoint in the production bundle, a production-origin CORS preflight, and a clearly labelled synthetic sample. Full live PR analysis and account Free-plan/billing state were not verified. The root README and new [`docs/deployment-guide.md`](../deployment-guide.md) now provide current links, exact commands and limits. Product completion measures remain the last audit snapshot, not recalculated here. `.pnpm-store/` is excluded from the pack manifest.
 
 ## How to keep this pack current
 
