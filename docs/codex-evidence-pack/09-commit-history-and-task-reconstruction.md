@@ -1,8 +1,8 @@
 # 09 — Main-branch commit history and implementation task reconstruction
 
-**Review date:** 14 December 2026  
-**Branch:** `main`  
-**Reviewed HEAD:** `87d2c880146ef9cb30e185b0c93b3697bbee3993`  
+**Review date:** 15 December 2026
+**Branch:** `main`
+**Reviewed HEAD:** `c6e6d7958c752bddddce3aad60c21e0ed544806f`
 **Method:** Read-only review of each commit's metadata, changed paths and patch content, cross-checked against the current tree and the existing evidence-pack records. This is a repository-history analysis, not a transcript of the original Codex sessions.
 
 ## Evidence labels and limits
@@ -108,7 +108,7 @@ The initial repository commit plus commits #1–#11 are all ancestors of the rev
 
 ## Captured prompts and commit association
 
-Prompts 01–12 already exist in `prompts/`. They cover the initial implementation, successive LLD continuations, audit/roadmap, and roadmap execution. Prompts 13–15 preserve the three actual user messages for the present CI/history evidence task. The register distinguishes exact text from the retrospective task briefs above.
+Prompts 01–12 cover the initial implementation, successive LLD continuations, audit/roadmap, and roadmap execution. Prompts 13–15 preserve the CI/history planning exchange; Prompt 16 preserves the current latest-history request. Commit #13 and commits #16–#19 also have directly corresponding user requests in the conversation; other prompt-to-patch associations are described cautiously where exact linkage is not available. The register distinguishes exact text from the retrospective task briefs above.
 
 The commit subjects, dates, hashes, changed-file counts and patch summaries are repository evidence. Historical prompt wording for commits whose prompt was not preserved is not recoverable from Git; the briefs above are explicitly retrospective. No hidden reasoning transcript is claimed. Decision records summarize observable engineering rationale and consequences.
 
@@ -127,6 +127,77 @@ The commit subjects, dates, hashes, changed-file counts and patch summaries are 
 | UI bug-fix commit | [DiffView](../../apps/web/src/ui/DiffView.tsx), [EvidenceDrawer](../../apps/web/src/ui/EvidenceDrawer.tsx), [GraphView](../../apps/web/src/ui/GraphView.tsx), [ReportWorkspace](../../apps/web/src/ui/ReportWorkspace.tsx), [styles](../../apps/web/src/ui/styles.css), [LLD](../changetrace-lld.md) | Patch is directly visible in commit #11 (`git show 87d2c88`); no earlier commit-specific session record was found |
 | CI setup correction and current history documentation | [CI workflow](../../.github/workflows/ci.yml), this history file, Session Record 18 | [`18-ci-fix-and-main-history-audit.md`](session-records/18-ci-fix-and-main-history-audit.md), [`04-validation-ledger.md`](04-validation-ledger.md) Session 18 |
 
-## Current CI issue found after the committed history
+## CI and UI follow-up history through commit #19
 
-The supplied GitHub job URL is [run 49272482164, job 151594040740](https://github.com/Debarshi-Gupta/change-trace/actions/runs/49272482164/job/151594040740). Its annotation reports that `actions/setup-node@v4` could not locate executable `pnpm` while configuring `cache: pnpm`; the workflow enabled Corepack only in the following step. The failing run therefore did not reach dependency installation or the test/build steps. The workflow correction and the lack of a hosted post-fix run are documented in Session Record 18 and the validation ledger.
+The first recorded CI failure is [run 49272482164, job 151594040740](https://github.com/Debarshi-Gupta/change-trace/actions/runs/49272482164/job/151594040740): setup-node could not locate `pnpm` while configuring `cache: pnpm`, because Corepack was enabled later. Commit #12 fixes that ordering. Subsequent user-provided failures led to test-fixture corrections (#14–#15), an Ubuntu 24.04 runner pin after Playwright 1.53.2 dependency installation failed on Ubuntu 26.04 (#16), and an E2E disclosure-state correction after the `customerId` assertion timed out (#17). Commits #13, #18 and #19 address requested UI branding/license, browser autocomplete and horizontal overflow. These commits are listed after the initial #1–#11 review; they do not establish that the hosted workflow subsequently passed. See Session Records 18–19 and the validation ledger.
+
+## Commit #12 — `36c7bef8df4908be88cdcd2c8075f5443418aaa8` (14 Dec 2026)
+
+- **Patch-derived scope:** Updated the CI workflow and expanded the evidence pack with the first full-history record through commit #11 (17 files in the patch, including CI, pack documents, JSON, prompts and Session Record 18).
+- **Implementation detail:** `pnpm/action-setup@v4` installs pnpm 10.34.9 before `actions/setup-node@v4` resolves `cache: pnpm`; the Node 24 and pnpm cache configuration remains. A guard prints/checks Node major 24 and exact pnpm 10.34.9 before the frozen-lockfile install. The later `corepack enable` step was removed. Existing lint, typecheck, test, E2E, build and Action bundle steps were retained.
+- **Evidence/validation:** Session 18 records the supplied failed run 49272482164 and its `Unable to locate executable file: pnpm` annotation, static ordering review, lack of local actionlint and absence of post-fix hosted evidence. The run preceded this patch.
+- **Related prompt:** prompts 13–15 cover the captured CI/evidence scope and full-history clarification. They are not asserted to represent a unique prompt that generated every file in this aggregate commit.
+- **Reconstructed task brief — estimated effort: High:** Correct the observed pnpm cache initialization failure with a deterministic toolchain setup order and version check; preserve other CI gates; document the failure and audit the then-current `main` patches with clear prompt provenance.
+
+## Commit #13 — `db71bed99faa1d4b32b3df96671470d219a6cf39` (14 Dec 2026)
+
+- **Patch-derived scope:** Five files changed: root README, `apps/web/src/ui/App.tsx`, `ReportWorkspace.tsx`, UI styles and new `license.md`.
+- **Implementation detail:** Added a branded ChangeTrace™ header treatment and a site-wide creator attribution footer with a DG emblem, “By Debarshi Gupta,” and a short product motto. Updated landing, about, not-found, missing-report and report-workspace brand renderings. Added custom noncommercial terms requiring prior explicit written approval for commercial use, with third-party component licenses explicitly unaffected; the README links to those terms.
+- **Related prompt:** The captured user request asked for a sophisticated visible “By Debarshi Gupta” trademark treatment and a license restricting commercial use without explicit approval. This association is from the conversation, not encoded in Git metadata.
+- **Reconstructed task brief — estimated effort: Medium:** Add a distinctive, responsive creator attribution consistently across the UI and document the requested commercial-use boundary while preserving third-party license terms and linking the policy from the root README.
+
+## Commit #14 — `9e50ea6c696731537edae13b28579ee9f91ec034` (14 Dec 2026)
+
+- **Patch-derived scope:** Changed `apps/web/src/ui/ui-surfaces.test.tsx` only.
+- **Implementation detail:** Replaced assertions for aggregation of every node above 5,000 with tests that require the graph projection to keep evidence-backed impact paths under the node/edge display budget. The synthetic graph now supplies evidence records and impact paths; the tests assert selected changed-node retention and deterministic omissions. This changes test expectations and fixtures, not production graph code.
+- **Related prompt:** A GitHub CI failure was reported during this period. The exact prompt-to-patch relationship is not persisted in Git; see the captured CI conversation and this patch for the observable connection.
+- **Reconstructed task brief — estimated effort: Medium:** Align stale graph UI tests with the evidence-backed bounded projection contract, supply valid evidence/path fixtures, and assert both retained relationships and display-budget omissions.
+
+## Commit #15 — `6df31036cb30a7eb83885b0afc910c5a589b4643` (14 Dec 2026)
+
+- **Patch-derived scope:** Changed `apps/web/src/ui/App.test.tsx` and `packages/runtime-node/src/local-git.test.ts`.
+- **Implementation detail:** The UI test now clears stubbed environment values after each test and explicitly stubs the archive proxy URL as empty in the relevant test, avoiding dependence on CI environment configuration. Local-Git test cases use named 10,000-file and 32 MiB limits rather than 100 files, which allows the test to analyze the checked-out repository under current fixture size. The cache test receives an explicit 30-second timeout.
+- **Related prompt:** CI was still failing according to the user-provided run sequence; the exact request wording that maps to these two test-fixture changes is not established by commit metadata.
+- **Reconstructed task brief — estimated effort: Medium:** Make the relevant tests independent of ambient Vite environment variables and scale local Git test bounds to the actual checkout while preserving a bounded fixture and avoiding production limit changes.
+
+## Commit #16 — `ae0cb39b78907a3939ab84a9394adbfacc7c4081` (14 Dec 2026)
+
+- **Patch-derived scope:** Updated `.github/workflows/ci.yml` only.
+- **Implementation detail:** Pinned the runner from mutable `ubuntu-latest` to `ubuntu-24.04`, with a comment explaining that Playwright 1.53.2 cannot install system dependencies on Ubuntu 26.04. The pnpm setup ordering/version guard from #12 remains in the workflow.
+- **Related prompt:** User supplied a hosted failure showing `playwright install --with-deps chromium --only-shell` could not install dependencies on Ubuntu 26.04 with Playwright 1.53.2. The commit patch matches this reported incompatibility.
+- **Reconstructed task brief — estimated effort: Medium:** Keep the existing browser-test dependency path and pin the hosted runner to an OS release supported by the repository's Playwright version, documenting the compatibility reason.
+
+## Commit #17 — `e14f7559185b828bc58acaf4b3eca6db0b061943` (14 Dec 2026)
+
+- **Patch-derived scope:** Updated `apps/web/e2e/ui.spec.ts` only.
+- **Implementation detail:** The diff-viewer E2E now obtains the contract-file button and removed-property locator once, checks its initial expanded state and visible content, clicks to assert collapsed/hidden state, then reopens and asserts expanded/visible state. This removes an unreliable assumption that clicking an already expanded file reveals its content and makes the intended interaction explicit.
+- **Related prompt:** The user supplied a Playwright failure waiting for `customerId` after clicking the contract row in an E2E test, with the row already expanded in the UI. The test patch directly exercises the observed state transition.
+- **Reconstructed task brief — estimated effort: Medium:** Correct the failing E2E interaction by asserting the initial disclosure state and deliberately checking both collapse and re-expansion, rather than clicking an already-open row and expecting a state change.
+
+## Commit #18 — `6d19e7df3ee8628eeb9e2cede74ecb4b449a71a7` (14 Dec 2026)
+
+- **Patch-derived scope:** Updated `App.tsx` and `App.test.tsx`, and added a file at `.wrangler/tmp/bundle-H696EP/middleware-loader.entry.ts` (tracked in this commit; 134 lines).
+- **Implementation detail:** Set `autoComplete="off"` on both the repository/PR URL field and PR-number field. The UI test now asserts both attributes. The same commit includes a generated-looking Wrangler temporary middleware loader path; the history shows it as a tracked addition but does not establish why it was included or whether it is required.
+- **Related prompt:** The user explicitly requested that previous inputs not appear when either input is clicked. The implementation uses the browser autocomplete attribute; the test verifies the DOM attribute, not browser-specific suppression of every saved-form suggestion.
+- **Reconstructed task brief — estimated effort: Medium:** Suppress browser autofill suggestions for the two analysis inputs and add regression assertions. Review whether the temporary `.wrangler` loader file belongs in the source history before any cleanup; do not infer deployment activity from its path.
+
+## Commit #19 — `c6e6d7958c752bddddce3aad60c21e0ed544806f` (14 Dec 2026)
+
+- **Patch-derived scope:** Updated `apps/web/src/ui/styles.css` and `apps/web/e2e/ui.spec.ts`.
+- **Implementation detail:** Added responsive shrink and wrapping rules for long paths, hashes, identifiers, code, evidence locations, graph nodes and buttons; enabled wrapping for report tabs and result context; constrained inline report previews; and clipped horizontal body overflow. The mobile E2E now requires body min-width 0, checks document scroll width against a 375-pixel viewport before and after opening side-by-side diff, and retains graph sizing assertions.
+- **Related prompt:** The user requested that all UI text wrap and that no side scrollbar appear, with a supplied screenshot of overflow in a report evidence layout. The test patch covers horizontal document overflow at the tested mobile states; it does not prove every route/content combination at every viewport.
+- **Reconstructed task brief — estimated effort: High:** Trace the screenshot's narrow-panel overflow to min-content sizing and unbroken evidence/code strings, add bounded wrapping/shrink rules to key report surfaces, and strengthen the mobile E2E against document-level horizontal overflow.
+
+## Implementation and validation evidence index — latest commits
+
+| History area | Representative implementation paths | Evidence and qualification |
+|---|---|---|
+| CI toolchain and hosted runner | [Workflow](../../.github/workflows/ci.yml) | Commit #12 installs pnpm before setup-node cache setup; #16 pins Ubuntu 24.04 for the Playwright 1.53.2 dependency path. Session 18 records the first run's root cause; user-provided later failures are recorded above. Hosted post-fix success is not established by these commits. |
+| Branding and use terms | [App shell](../../apps/web/src/ui/App.tsx), [UI styles](../../apps/web/src/ui/styles.css), [license](../../license.md) | Commit #13 adds the branded creator footer and explicit commercial-approval terms. No legal review or deployment is claimed. |
+| Graph and local test fixtures | [UI surface tests](../../apps/web/src/ui/ui-surfaces.test.tsx), [App tests](../../apps/web/src/ui/App.test.tsx), [local Git tests](../../packages/runtime-node/src/local-git.test.ts) | Commits #14–#15 update bounded graph evidence assertions, isolate environment configuration and increase local checkout test budgets; these are test changes, not product behavior changes. |
+| Browser input and responsive overflow | [App](../../apps/web/src/ui/App.tsx), [UI styles](../../apps/web/src/ui/styles.css), [E2E tests](../../apps/web/e2e/ui.spec.ts) | Commit #18 requests autocomplete suppression and adds attribute assertions. Commit #19 adds responsive wrapping and 375px horizontal-overflow assertions. Browser-specific saved-value behavior and all-route/all-size overflow remain broader than these assertions. |
+| Tracked generated-looking artifact | `.wrangler/tmp/bundle-H696EP/middleware-loader.entry.ts` | Commit #18 adds this path. Its necessity is not established by the patch or current review; inspect before cleanup. It is not deployment evidence. |
+
+## Main history scope summary
+
+The pack records initialization `ddd936e` and commits #1–#19 (20 total), ending at `c6e6d7958c752bddddce3aad60c21e0ed544806f`. Earlier entries #1–#11 remain unchanged; this update adds patch-based entries #12–#19. The exact current user request is Prompt 16. Retrospective task briefs are explicitly labeled and are not presented as exact prompts or hidden reasoning.

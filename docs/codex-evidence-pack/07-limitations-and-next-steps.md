@@ -51,3 +51,11 @@
 The supplied hosted run [49272482164 / job 151594040740](https://github.com/Debarshi-Gupta/change-trace/actions/runs/49272482164/job/151594040740) failed before install because `actions/setup-node@v4` could not locate pnpm for cache initialization. The local workflow now installs pinned pnpm 10.34.9 first and checks toolchain versions. No hosted post-fix run is available. The next evidence needed is a GitHub run URL showing the full verify job, including E2E, build and tracked Action-bundle verification.
 
 The same run warns that checkout/setup-node action code targets Node 20 and is being forced to Node 24. This warning was not the reported failure; review compatible action revisions separately.
+
+## Session 19 follow-up items
+
+1. Obtain or inspect a successful GitHub Actions run after the latest CI changes before marking hosted CI verified. Existing workflow patches and prior failures are not a success result.
+2. Review whether commit #18's `.wrangler/tmp/bundle-H696EP/middleware-loader.entry.ts` should remain tracked; make any cleanup only as a separate, intentional source change.
+3. Treat commit #19's mobile overflow checks as targeted coverage. Broader route/content combinations and browser-specific layout behavior have not been exhaustively verified by this documentation-only session.
+4. The `autocomplete="off"` attributes and DOM assertions do not guarantee every browser will suppress saved form suggestions; confirm behavior in supported browsers if this remains a product acceptance requirement.
+5. Product status values in this pack remain at their previous evidence snapshot; do not interpret the history refresh or commit count as a 100% completion claim.

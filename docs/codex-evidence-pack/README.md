@@ -2,9 +2,9 @@
 
 **Project:** ChangeTrace — PR impact workbench  
 **Repository:** https://github.com/Debarshi-Gupta/change-trace  
-**Evidence period:** 5–14 December 2026 (Asia/Kolkata; repository history, supplied prompts, and participant-provided hosted CI evidence)
+**Evidence period:** 5–15 December 2026 (Asia/Kolkata; repository history, supplied prompts, and participant-provided hosted CI evidence)
 **Pack status:** Interim / implementation in progress  
-**Model and reasoning effort:** GPT 6 Luna, High mode (participant-reported) for Sessions 1–16; OpenCode, DeepSeek V4.1 Flash (participant-directed) for Session 17; Session 18 GPT 6 Luna / High (participant-specified, retrospective) — **not independently verified from telemetry**
+**Model and reasoning effort:** GPT 6 Luna, High mode (participant-reported) for Sessions 1–16; OpenCode, DeepSeek V4.1 Flash (participant-directed) for Session 17; Sessions 18–19 GPT 6 Luna / High (participant-specified; Session 19 effort retrospective) — **not independently verified from telemetry**
 
 ## Purpose
 
@@ -24,7 +24,7 @@ This is a **recommended participant evidence bundle**, not an official GeeksforG
 | `06-integrity-and-provenance.md` | Source document hashes, prompt provenance, transcript limitations and Git-state notes |
 | `07-limitations-and-next-steps.md` | Remaining work, release blockers and evidence still required |
 | `08-references.md` | Official contest and Codex workflow references consulted |
-| `09-commit-history-and-task-reconstruction.md` | Patch-level review of initialization plus commits #1–#11 with provenance-labeled task reconstructions |
+| `09-commit-history-and-task-reconstruction.md` | Patch-level review of initialization plus commits #1–#19 with provenance-labeled task reconstructions |
 | `prompts/` | Verbatim implementation/continuation prompts captured for the Codex workstream |
 | `session-records/` | Codex response excerpts and progress records supplied by the participant |
 | `MANIFEST.sha256` | SHA-256 integrity list for pack files (generated after content creation) |
@@ -50,11 +50,11 @@ The last complete Codex audit supplied by the participant reported **21/65 accep
 
 No deployment, publication, commit, push, tag, PR or release is evidenced as having occurred during the recorded sessions. The latest continuation was cut off by the Codex usage limit before a final consolidated report was produced.
 
-## Current status — 14 December 2026
+## Current status — 15 December 2026
 
-The committed `main` history was reviewed from initialization commit `ddd936e` through `87d2c88` (commit #11). Commit-level patch summaries and retrospective task briefs are in [`09-commit-history-and-task-reconstruction.md`](09-commit-history-and-task-reconstruction.md). Exact user messages 13–15 are preserved under `prompts/`; existing prompt-to-commit links are described as related only where evidence supports them. Unrecorded historical prompts are not represented as verbatim messages.
+The reviewed local `main` history runs from initialization commit `ddd936e` through `c6e6d7958c752bddddce3aad60c21e0ed544806f` (commit #19), 20 commits total. Patch-level entries for commits #12–#19 have been added to [`09-commit-history-and-task-reconstruction.md`](09-commit-history-and-task-reconstruction.md). Prompt 16 preserves this update request verbatim. Historical task descriptions remain labeled reconstructed where exact prompt-to-commit provenance is unavailable.
 
-The participant-supplied [GitHub run 49272482164, job 151594040740](https://github.com/Debarshi-Gupta/change-trace/actions/runs/49272482164/job/151594040740) failed before install because setup-node could not find pnpm for `cache: pnpm`. The local workflow now installs pnpm 10.34.9 before setup-node and checks the toolchain version. The hosted run is pre-fix; no post-fix hosted result, push, or commit is claimed. The untracked `.pnpm-store/` cache is excluded from the evidence manifest.
+The recorded CI fixes address pnpm setup order, Playwright's Ubuntu 26.04 dependency-install incompatibility, and an E2E test that clicked an already-expanded contract row. These changes do not establish a passing hosted run after commit #19; hosted CI remains unverified. The pack now records the visible creator attribution/license, autocomplete suppression, and responsive text wrapping changes too. Product completion metrics are retained from the latest prior audit and were not recalculated during this documentation update. `.pnpm-store/` is excluded from the pack manifest.
 
 ## How to keep this pack current
 
@@ -157,3 +157,13 @@ Agent/model: **OpenCode**, **DeepSeek V4.1 Flash** (participant-directed impleme
 - **Rework recorded:** wrong pre-fix real-PR report discarded; Action harness needed existing `GITHUB_OUTPUT`/`GITHUB_STEP_SUMMARY` files (harness only); dist guard depends on esbuild's current `createRequire3(__filename)` shim name while the `import_meta.url` absence check is primary. No gate, limit, confidence rule or schema constraint was loosened.
 - **Still open / not credited:** CT-048 manual record; CT-058/065 hosted run; WP-12 deployment/publication/release authorization; plan PENDING rows for unimplemented config fields (6.2-6.4, disclosed by warning), actionlint local script (7.9), p50/p95 benchmark (9.5), coverage thresholds (9.6) and large scale fixture (9.7). Task 3.6 is closed by the README report-semantics table and existing independence tests.
 - **Pack updated:** Session Record 17 added; Session 17 appended to `02-session-timeline.md`, `03-decision-log.md`, `04-validation-ledger.md`, `05-requirement-and-progress-status.md`, `06-integrity-and-provenance.md` and `07-limitations-and-next-steps.md`; `evidence/evidence-pack.json` refreshed; `MANIFEST.sha256` regenerated with 40 files and `bad=0`.
+
+## Session 19 — main history refresh (15 December 2026)
+
+Agent/model attribution: **Codex / GPT 6 Luna** (participant-specified, not telemetry-confirmed); **High** effort (retrospective estimate). Exact prompt: Prompt 16. Local `main` HEAD is `c6e6d7958c752bddddce3aad60c21e0ed544806f`; the history record now covers initialization plus commits #1–#19, 20 total. Commits #12–#19 were inspected at patch level and summarized in `09-commit-history-and-task-reconstruction.md`.
+
+- **Evidence updated:** patch-level history; CI and UI follow-up descriptions; timeline, decision log, validation ledger, progress snapshot, provenance, limitations, prompt register, JSON index and manifest.
+- **No product score change:** the prior CT/rubric measures remain the latest evidence-backed measures, not recalculated by this history review.
+- **CI qualification:** several fixes are committed, but this review has no proof that a hosted run after the latest changes passed.
+- **Workspace notes:** `.pnpm-store/` remains outside the evidence pack and its manifest. Commit #18 tracks a generated-looking `.wrangler/tmp/bundle-H696EP/middleware-loader.entry.ts`; this requires a separate hygiene decision.
+- **Validation:** only documentation integrity/whitespace checks; no package scripts/tests/build run. No commit or push.

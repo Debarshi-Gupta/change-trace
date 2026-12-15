@@ -149,3 +149,11 @@ One earlier continuation prompt incorrectly described an alternate LLD version a
 - **Separate warning from cause:** the Node 20 action-runtime warning is recorded for follow-up; it did not match the failure annotation and action upgrades were not mixed into this narrow correction.
 - **Evidence labels over fabricated history:** preserve current user messages verbatim; associate old prompts only where their contents support the association; mark missing historical prompt text as reconstructed task briefs derived from patches, not authentic transcripts.
 - **No percentage change:** CI setup and pack expansion do not change the rubric or LLD implementation score; hosted CI remains pending until GitHub runs the corrected workflow.
+
+## Session 19 decisions — history refresh
+
+- **Inspect patches, not just subjects.** Commit titles were not sufficient to distinguish changes to product code from test-fixture updates or to identify the temporary `.wrangler` file; summaries therefore follow changed paths and patch hunks.
+- **Keep prompt provenance explicit.** Preserve the current request as verbatim Prompt 16. Use patch-derived task briefs for commit-level intent when exact prompt mapping is absent; estimate effort separately from telemetry.
+- **Do not infer hosted success from a fix commit.** The workflow contains several CI adjustments, and user-provided failures identify successive issues. Without a later successful hosted run in the reviewed evidence, hosted CI remains pending.
+- **Record repository hygiene for follow-up.** Commit #18 includes a generated-looking Wrangler temporary file. Flag it for review without deleting it or assuming it is safe/unsafe solely from its path.
+- **Do not revise implementation progress.** A documentation refresh does not change the prior LLD/CT status measures.

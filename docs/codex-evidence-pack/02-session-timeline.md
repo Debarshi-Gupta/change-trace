@@ -46,3 +46,11 @@ The user requested a CI fix and an evidence-pack update covering all commits on 
 The complete local history from `ddd936e` through `87d2c88` was reviewed by commit metadata, changed paths and patch hunks. Existing prompts are linked only as related context; Git does not retain prompt IDs. Prompts 13–15 retain current user messages verbatim. Commit-derived task briefs are labeled retrospective, with estimated effort separated from any telemetry claim. No hidden reasoning transcript is represented.
 
 `git diff --check` passed and static ordering/version assertions were reviewed. `actionlint` was not installed; no package scripts/tests were run. The GitHub run is pre-fix; hosted verification remains pending. No commit or push was performed.
+
+## Session 19 — latest committed history
+
+- **History scope:** initialization `ddd936e` plus commits #1–#19, 20 commits total; HEAD `c6e6d7958c752bddddce3aad60c21e0ed544806f`. Eight new patch-reviewed entries (#12–#19) were added to the history register.
+- **Notable changes since the prior snapshot:** pnpm CI setup ordering; branded creator attribution and `license.md`; graph/test fixture updates; deterministic environment cleanup and local-Git test resource limits; Ubuntu 24.04 pin for Playwright; explicit expand/collapse E2E behavior; browser autocomplete suppression; responsive wrapping and mobile overflow assertions.
+- **Product completion measures:** not recomputed or credited from documentation/history work. Existing status remains the last evidence-backed status recorded in Session 17 (62/65 CT Pass; ~87.8% weighted rubric), with externally controlled evidence still open.
+- **Hosted CI:** the available commit history includes successive fixes but no evidence in this local review that a post-#19 hosted run passed. Preserve as unverified.
+- **Validation boundary:** documentation-only update. No package scripts or tests run. JSON parsing, manifest verification and whitespace check are recorded in Session 19.

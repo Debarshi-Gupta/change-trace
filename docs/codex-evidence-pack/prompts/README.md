@@ -35,3 +35,5 @@ GPT 6 Luna is the participant-specified model attribution for prompts 01–15. T
 | 08–09 | High | Retrospective scope estimate: continue remaining P0/P1 work in focused batches |
 | 10–12 | High | Participant-reported in the preserved prompt/session records |
 | 13–15 | High | Retrospective estimate for CI diagnosis, full commit-history review and evidence-pack update |
+
+| 16 | [`16-latest-main-history-update.md`](./16-latest-main-history-update.md) | Verbatim request to update the evidence pack with information about the latest commits. | Session 19. GPT 6 Luna is participant-specified; High effort is a retrospective estimate. |

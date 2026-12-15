@@ -307,3 +307,14 @@ Agent/model: OpenCode, DeepSeek V4.1 Flash (participant-directed). Runtime: **No
 | actionlint availability | Not run | `Get-Command actionlint` found no executable; no download/install attempted. |
 | Repository package scripts/tests/build | Not run | Per task boundary; no result is inferred from historical Session 17 validation. |
 | Post-fix hosted CI | Pending | The supplied run predates the change. No push, commit or post-fix run was performed. |
+
+## Session 19 validation — latest history evidence update (15 Dec 2026)
+
+| Check | Result | Qualification |
+|---|---|---|
+| Git history/patch inspection | Pass (read-only) | Reviewed commits #12–#19 by full hash, commit date, changed paths and relevant diffs; current local HEAD is `c6e6d7958c752bddddce3aad60c21e0ed544806f`. No package execution. |
+| Evidence JSON parse | Pass | Updated `evidence/evidence-pack.json` parses as JSON; this validates pack syntax only. |
+| Manifest integrity | Pass | Refreshed `MANIFEST.sha256` covers pack files only; every listed SHA-256 was recomputed and verified. `.pnpm-store/` is excluded. |
+| Whitespace check | Pass | `git diff --check` reports no whitespace errors; CRLF normalization advisories were handled. This does not validate application behavior. |
+| Package scripts, unit/E2E tests, build | Not run | This request is a documentation update; no test outcome is inferred. |
+| Post-commit #19 hosted GitHub Actions | Unverified | Commit patches and prior failure reports do not prove a later passing hosted run. |

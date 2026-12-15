@@ -202,3 +202,10 @@ Agent/model: OpenCode, DeepSeek V4.1 Flash (participant-directed implementation 
 - **Workflow correction:** pnpm 10.34.9 setup now precedes setup-node; Node 24 and pnpm caching remain; a toolchain version guard is added. No product source, LLD acceptance case or risk calculation changed.
 - **Status:** no new product completion percentage is credited. The last documented measures remain ≈87.8% weighted and 62/65 CT cases passing. Hosted CI remains unverified pending a post-fix GitHub run.
 - **Validation boundary:** static workflow ordering review and `git diff --check` only. actionlint was unavailable; repository package scripts/tests/builds were not run. Changes are local/unstaged; no push/commit was made.
+
+## Session 19 — history coverage refresh
+
+- **History count:** 20 commits total from initialization through commit #19, including eight newly documented commits #12–#19.
+- **Product requirement/progress status:** unchanged by this evidence-pack-only work. The most recent documented score remains the Session 17 snapshot, not a claim that every implementation-plan item is complete.
+- **CI status:** setup ordering, environment and E2E issues have code/test fixes in commits #12 and #14–#17, but a post-#19 successful hosted run remains unverified in this review.
+- **Current workspace:** branch `main`, HEAD `c6e6d7958c752bddddce3aad60c21e0ed544806f`; `.pnpm-store/` is untracked and excluded from evidence integrity inputs.

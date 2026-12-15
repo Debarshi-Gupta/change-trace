@@ -130,3 +130,10 @@ The history record `09-commit-history-and-task-reconstruction.md` covers root co
 Hosted failure evidence was supplied as https://github.com/Debarshi-Gupta/change-trace/actions/runs/49272482164/job/151594040740 and inspected in the browser. It confirms a setup-node failure due to pnpm missing at cache initialization; the post-fix workflow has not run on GitHub. Local static review and `git diff --check` passed; actionlint was unavailable and no package scripts/tests/builds ran.
 
 Starting and ending tracked HEAD: `87d2c880146ef9cb30e185b0c93b3697bbee3993` on `main`. The implementation and evidence edits remain unstaged/uncommitted. `.pnpm-store/` remains untracked and is excluded from this pack. No push, PR, deployment, publication, tag or release occurred.
+
+## 18. Latest commit-history refresh — 15 December 2026
+
+- Scope is initialization `ddd936e` plus commits #1–#19 (20 total), ending at `c6e6d7958c752bddddce3aad60c21e0ed544806f` on local `main`.
+- Commit identities/dates and changed-file summaries are taken from Git. Functional descriptions are based on patch inspection. Prompt associations are supported only where the conversation or prior evidence pack provides a connection; reconstructed briefs are labeled and carry estimated effort.
+- Prompt 16 is the verbatim current request. GPT 6 Luna is participant-specified, not telemetry-verified; High effort is a retrospective estimate.
+- The manifest includes only files under `docs/codex-evidence-pack/`; the untracked root `.pnpm-store/` cache is excluded. The tracked temporary `.wrangler` path in commit #18 is part of repository history, not the manifest scope.
