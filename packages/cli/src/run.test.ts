@@ -178,7 +178,7 @@ describe("CLI runner", () => {
     expect(await runCli(["analyze", "--local", ".", "--base", "main", "--format", "json,md", "--out", out], deps, capture().io)).toBe(0);
     const canonical = canonicalParityReport(JSON.parse(await readFile(`${out}.json`, "utf8")) as AnalysisReport);
     expect(canonical).toEqual(canonicalParityReport(parityReport));
-    expect(createHash("sha256").update(JSON.stringify(canonical)).digest("hex")).toBe("fdd823fc0ea9024aadb78aaaf1baf6f5d5a3515fadfa59a100feb5c3ba20a734");
+    expect(createHash("sha256").update(JSON.stringify(canonical)).digest("hex")).toBe("18f447044ae8cb92a520058239bff51a5eae0850c089827fbe575fe79fb24b03");
     expect(await readFile(`${out}.md`, "utf8")).toBe(renderMarkdown(parityReport));
   });
 });

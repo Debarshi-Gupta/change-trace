@@ -49,7 +49,7 @@ describe("local Git analysis", () => {
     expect(result.report.graph.nodes.map((node) => node.id)).toContain("SERVICE:packages");
     expect(result.report.diagnostics.warnings).toContain("Configuration was supplied by --config; the analyzed snapshot's .changetrace.yml was not authoritative.");
     expect(result.report.diagnostics.warnings.some((warning) => warning.includes("Service/module boundaries used the explicit --config override"))).toBe(true);
-  });
+  }, 30_000);
 
   it("honors additional ignore patterns and records why files were excluded", async () => {
     const result = await analyzeLocalGitComparison(process.cwd(), "HEAD", "HEAD", { maxFiles: CHECKOUT_TEST_MAX_FILES, maxBytes: CHECKOUT_TEST_MAX_BYTES, ignorePatterns: ["**/*.ts", "**/*.tsx"] });

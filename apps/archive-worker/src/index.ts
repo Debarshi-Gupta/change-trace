@@ -48,12 +48,41 @@ export default {
     const length = Number(response.headers.get("Content-Length"));
     if (Number.isFinite(length) && length > maxBytes) return json({ error: "ARCHIVE_TOO_LARGE" }, 413, cors);
     if (!response.body) return json({ error: "UPSTREAM_UNAVAILABLE" }, 502, cors);
+    // Content-Length is only an early rejection hint. Count the actual stream
+    // and retain at most the configured limit so absent or inaccurate headers
+    // cannot bypass the archive cap. Buffering is bounded and ephemeral; the
+    // Worker never persists or parses the archive.
+    const reader = response.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    try {
+      while (true) {
+        const item = await reader.read();
+        if (item.done) break;
+        total += item.value.byteLength;
+        if (total > maxBytes) {
+          await reader.cancel();
+          return json({ error: "ARCHIVE_TOO_LARGE" }, 413, cors);
+        }
+        chunks.push(item.value);
+      }
+    } catch {
+      return json({ error: "UPSTREAM_UNAVAILABLE" }, 502, cors);
+    } finally {
+      reader.releaseLock();
+    }
+    const archive = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+      archive.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
     const headers = new Headers(cors);
     headers.set("Content-Type", "application/zip");
     headers.set("Cache-Control", "public, max-age=300");
     headers.set("Content-Disposition", `attachment; filename="${owner}-${repo}-${sha}.zip"`);
-    if (Number.isFinite(length) && length > 0) headers.set("Content-Length", String(length));
-    return new Response(response.body, { status: 200, headers });
+    headers.set("Content-Length", String(total));
+    return new Response(archive, { status: 200, headers });
   }
 };
 

@@ -11,6 +11,22 @@ describe("normalizeRepositoryInput", () => {
   it.each(["http://github.com/acme/orders", "https://gitlab.com/acme/orders", "git@github.com:acme/orders.git", "https://alice:secret@github.com/acme/orders", "https://github.com/acme/orders?archive=1", "https://github.com/acme/orders/tree/main", "https://github.com/acme%2fother/orders"]) ("rejects unsafe or unsupported URLs: %s", (url) => {
     expect(() => normalizeRepositoryInput(url, 12)).toThrow();
   });
+  it.each([
+    "https://github.com/acme/orders#section",
+    "https://github.com:8443/acme/orders",
+    "https://github.com/acme//orders",
+    "https://github.com/_bad/orders",
+    "https://github.com/acme/orders/issues/1",
+    "https://github.com/acme/orders/pull/not-a-number",
+    "https://github.com/acme/orders/pull/9007199254740992",
+    "https://github.com/acme/orders/pull/142/extra"
+  ])("rejects malformed paths, owners, ports, fragments and unsafe PR values: %s", (url) => {
+    expect(() => normalizeRepositoryInput(url)).toThrow();
+  });
+  it("accepts a repository URL with one trailing slash and rejects malformed percent escapes", () => {
+    expect(normalizeRepositoryInput("https://github.com/acme/orders/", 12).number).toBe(12);
+    expect(() => normalizeRepositoryInput("https://github.com/acme/%ZZ", 12)).toThrow();
+  });
   it("rejects a conflicting or non-positive PR number", () => {
     expect(() => normalizeRepositoryInput("https://github.com/acme/orders/pull/142", 143)).toThrow();
     expect(() => normalizeRepositoryInput("https://github.com/acme/orders", 0)).toThrow();
@@ -43,6 +59,13 @@ describe("normalizeRepositoryInput", () => {
     const missingClient = new GitHubPublicClient({ fetcher: vi.fn().mockResolvedValue(new Response(JSON.stringify(missingHead), { status: 200 })) });
     await expect(missingClient.getPullRequest({ host: "github.com", owner: "acme", name: "repo", canonicalUrl: "https://github.com/acme/repo" }, 8)).rejects.toMatchObject({ code: "HEAD_COMMIT_UNAVAILABLE" });
   });
+  it("rejects incomplete PR metadata and non-object JSON responses", async () => {
+    const repository = { host: "github.com" as const, owner: "acme", name: "repo", canonicalUrl: "https://github.com/acme/repo" };
+    const incomplete = { head: { sha: "b".repeat(40), repo: { full_name: "acme/repo" } } };
+    const client = new GitHubPublicClient({ fetcher: vi.fn().mockResolvedValueOnce(Response.json(incomplete)).mockResolvedValueOnce(Response.json(null)) });
+    await expect(client.getPullRequest(repository, 1)).rejects.toMatchObject({ code: "GITHUB_API_UNAVAILABLE" });
+    await expect(client.getPullRequest(repository, 1)).rejects.toMatchObject({ code: "GITHUB_API_UNAVAILABLE" });
+  });
   it("follows a three-page changed-file response without dropping entries", async () => {
     const page = (start: number, count: number) => Array.from({ length: count }, (_, index) => ({ filename: `src/file-${start + index}.ts`, status: "modified", additions: 1, deletions: 0, changes: 1 }));
     const fetcher = vi.fn()
@@ -64,6 +87,23 @@ describe("normalizeRepositoryInput", () => {
     expect(result.files).toHaveLength(3_000);
     expect(result.truncated).toBe(true);
     expect(fetcher).toHaveBeenCalledTimes(30);
+  });
+  it("validates changed-file limits and rejects a non-array API response", async () => {
+    const repository = { host: "github.com" as const, owner: "acme", name: "repo", canonicalUrl: "https://github.com/acme/repo" };
+    const client = new GitHubPublicClient({ fetcher: vi.fn().mockResolvedValue(Response.json({ files: [] })) });
+    await expect(client.listPullRequestFiles(repository, 7, undefined, 0)).rejects.toMatchObject({ code: "INVALID_LIMIT" });
+    await expect(client.listPullRequestFiles(repository, 7)).rejects.toMatchObject({ code: "GITHUB_API_UNAVAILABLE" });
+    await expect(client.listPullRequestFiles(repository, 7, undefined, 3_001)).rejects.toMatchObject({ code: "INVALID_LIMIT" });
+  });
+  it("normalizes malformed file records and probes beyond an exact page cap", async () => {
+    const repository = { host: "github.com" as const, owner: "acme", name: "repo", canonicalUrl: "https://github.com/acme/repo" };
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json([{ filename: "src/a.ts", additions: -1, deletions: "bad", changes: Infinity, previous_filename: "src/old.ts", patch: "diff" }, ...Array.from({ length: 99 }, () => null)]))
+      .mockResolvedValueOnce(Response.json([]));
+    const client = new GitHubPublicClient({ fetcher });
+    const result = await client.listPullRequestFiles(repository, 7, undefined, 1);
+    expect(result).toEqual({ files: [{ filename: "src/a.ts", status: "unknown", additions: 0, deletions: 0, changes: 0, patch: "diff", previous_filename: "src/old.ts" }], truncated: false });
+    expect(fetcher).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -115,6 +155,19 @@ describe("bounded transient retry policy (CT-059)", () => {
     expect((error as Error).message).toContain("422");
     expect((error as Error).message).toContain("instead of retrying");
     expect((error as Error).message).toContain("Retry after 120.");
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(sleep).not.toHaveBeenCalled();
+  });
+  it.each([
+    [401, {}, "GITHUB_API_ERROR"],
+    [403, {}, "GITHUB_API_ERROR"],
+    [404, {}, "REPOSITORY_NOT_FOUND_OR_PRIVATE"],
+    [429, { "retry-after": "60" }, "GITHUB_RATE_LIMITED"]
+  ] as const)("classifies non-retryable HTTP %s without retrying", async (status, headers, code) => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response("error", { status, headers }));
+    const sleep = vi.fn<(ms: number) => Promise<void>>().mockResolvedValue(undefined);
+    const client = new GitHubPublicClient({ fetcher, sleep });
+    await expect(client.getPullRequest(repository, 7)).rejects.toMatchObject({ code });
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(sleep).not.toHaveBeenCalled();
   });

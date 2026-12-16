@@ -20,7 +20,7 @@ for (const entry of (await readdir(workflowsDirectory)).filter((name) => name.en
 }
 
 const readme = await readFile(join(root, "README.md"), "utf8");
-for (const match of readme.matchAll(/uses:\s*([^\s#]+)/g)) {
+for (const match of readme.matchAll(/^\s*uses:\s*([^\s#]+)/gm)) {
   const reference = match[1];
   if (reference.startsWith("actions/") && /@v\d+$/.test(reference)) continue;
   if (!/@[0-9a-f]{40}$/.test(reference)) fail(`README.md: sample workflow reference ${reference} must be pinned to a full 40-character commit SHA.`);

@@ -32,7 +32,7 @@ workerScope.onmessage = async (event: MessageEvent<WorkerInput>) => {
     const parsedHead = await parseSourcesInBrowserWithStats(head.files, head.sha, BROWSER_ARCHIVE_LIMITS.maxSelectedFiles, prioritized);
     lap("parse_head");
     phase("analyze");
-    const report = analyzeSnapshots({ repository, pullRequest, changedFiles, base, head, parsedBase: parsedBase.parsed, parsedHead: parsedHead.parsed, parseSkipped: parsedBase.skippedByCap + parsedHead.skippedByCap, parseCandidates: parsedBase.candidates + parsedHead.candidates, durationsMs });
+    const report = analyzeSnapshots({ repository, pullRequest, changedFiles, base, head, parsedBase: parsedBase.parsed, parsedHead: parsedHead.parsed, sourceKind: "github", parseSkipped: parsedBase.skippedByCap + parsedHead.skippedByCap, parseCandidates: parsedBase.candidates + parsedHead.candidates, durationsMs });
     workerScope.postMessage({ id, kind: "result", report });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Snapshot analysis failed.";

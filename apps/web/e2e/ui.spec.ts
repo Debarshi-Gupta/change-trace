@@ -152,6 +152,7 @@ test.describe("routed information surfaces", () => {
   });
 
   test("live cancellation during snapshot download leaves no partial report (CT-054)", async ({ page }) => {
+    let releaseHeadResponse: (() => void) | undefined;
     await page.route("https://api.github.com/**", async (route) => {
       const request = route.request();
       if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET,OPTIONS" } });
@@ -170,7 +171,7 @@ test.describe("routed information surfaces", () => {
         return;
       }
       // Keep the head request pending until the test cancels; the browser aborts the fetch.
-      await new Promise((resolve) => setTimeout(resolve, 15_000)).catch(() => undefined);
+      await new Promise<void>((resolve) => { releaseHeadResponse = resolve; });
       await route.fulfill({ status: 200, headers: { "content-type": "application/zip" }, body: archive }).catch(() => undefined);
     });
     await page.goto("/");
@@ -180,6 +181,7 @@ test.describe("routed information surfaces", () => {
     const cancel = page.getByRole("button", { name: "Cancel" });
     await expect(cancel).toBeVisible({ timeout: 10_000 });
     await cancel.click();
+    releaseHeadResponse?.();
     await expect(page.getByRole("alert")).toContainText("Analysis cancelled. No partial report was created.");
     await expect(page.getByRole("heading", { name: "Public GitHub pull request" })).toBeVisible();
     await expect(page.getByText("LIVE ANALYSIS")).toHaveCount(0);

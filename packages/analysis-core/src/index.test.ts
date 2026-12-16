@@ -39,6 +39,20 @@ describe("explicit configuration override", () => {
     expect(report.diagnostics.warnings).not.toContain("Configuration was supplied by --config; the analyzed snapshot's .changetrace.yml was not authoritative.");
   });
 
+  it("uses the pull-request changed-file list as authoritative when base and head branches diverge", () => {
+    const original = input();
+    const baseFile = original.head.files.find((file) => file.path === "override-src/b.ts")!;
+    const divergentHead = { ...baseFile, bytes: text("export const b = 2;"), sha256: "different-head-content" };
+    const report = analyzeSnapshots({
+      ...original,
+      sourceKind: "github",
+      head: { ...original.head, files: original.head.files.map((file) => file.path === divergentHead.path ? divergentHead : file) }
+    });
+    expect(report.changes.map((change) => change.newPath ?? change.oldPath)).toEqual(["snapshot-src/a.ts"]);
+    expect(report.diagnostics.counters.snapshotOnlyDiffs).toBe(1);
+    expect(report.diagnostics.warnings).toContain("The supplied base/head snapshots differ on 1 paths outside the authoritative pull-request changed-file list; those paths are not counted as PR changes. The branch may have diverged from the current base.");
+  });
+
   it("ignores oversized overrides and reports the truncation", () => {
     const report = analyzeSnapshots({ ...input(), configOverride: { text: "version: 1\n" + "#".repeat(64 * 1024), source: "--config" } });
     expect(report.graph.nodes.map((node) => node.id)).toContain("SERVICE:snapshot-src");
@@ -1225,6 +1239,52 @@ describe("coverage revision gating and unresolved graph evidence", () => {
     expect(report.testsExecuted).toEqual([]);
   });
 
+  it("discovers changed Java test files without mistaking an ordinary source name ending in lowercase 'it'", async () => {
+    const baseSha = "a".repeat(40), headSha = "e".repeat(40);
+    const files = [
+      { path: "src/main/java/org/example/PetController.java", bytes: text("package org.example; public class PetController {}\n"), sha256: "1" },
+      { path: "src/main/java/org/example/Visit.java", bytes: text("package org.example; public class Visit {}\n"), sha256: "2" },
+      { path: "src/main/java/org/example/Visit.ts", bytes: text("export class Visit {}\n"), sha256: "4" },
+      { path: "src/test/java/org/example/PetControllerTests.java", bytes: text("package org.example; public class PetControllerTests {}\n"), sha256: "3" }
+    ];
+    const parsedBase = await parseSourcesInNode(files, baseSha);
+    const parsedHead = await parseSourcesInNode(files, headSha);
+    const snapshot = (sha: string) => ({ sha, files, skipped: [], stats: { ...stats, entries: files.length, selectedFiles: files.length } });
+    const report = analyzeSnapshots({
+      repository, pullRequest: pr(baseSha, headSha),
+      changedFiles: [
+        { filename: "src/main/java/org/example/PetController.java", status: "modified", additions: 1, deletions: 1, changes: 2, patch: "@@ -1 +1 @@\n-package org.example; public class PetController {}\n+package org.example; public class PetController { public void handle() {} }\n" },
+        { filename: "src/test/java/org/example/PetControllerTests.java", status: "modified", additions: 1, deletions: 1, changes: 2, patch: "@@ -1 +1 @@\n-package org.example; public class PetControllerTests {}\n+package org.example; public class PetControllerTests { @Test void findsOwner() {} }\n" }
+      ],
+      base: snapshot(baseSha), head: snapshot(headSha), parsedBase, parsedHead, generatedAt: "2026-12-16T00:00:00.000Z"
+    });
+    expect(report.candidateTests.map((test) => test.path)).toEqual(["src/test/java/org/example/PetControllerTests.java"]);
+    expect(report.candidateTests[0]?.confidence).toBe("PROBABLE");
+    expect(report.evidence).toContainEqual(expect.objectContaining({ evidenceKind: "CHANGE_METADATA", path: "src/test/java/org/example/PetControllerTests.java" }));
+  });
+
+  it("classifies a root-level test.js file as a changed test and resolves its changed-source import", async () => {
+    const baseSha = "b".repeat(40), headSha = "f".repeat(40);
+    const files = [
+      { path: "src/slugify.js", bytes: text("export function slugify(value) { return value; }\n"), sha256: "1" },
+      { path: "test.js", bytes: text("import { slugify } from './src/slugify.js'; slugify('value');\n"), sha256: "2" }
+    ];
+    const parsedBase = await parseSourcesInNode(files, baseSha);
+    const parsedHead = await parseSourcesInNode(files, headSha);
+    const snapshot = (sha: string) => ({ sha, files, skipped: [], stats: { ...stats, entries: files.length, selectedFiles: files.length } });
+    const report = analyzeSnapshots({
+      repository, pullRequest: pr(baseSha, headSha),
+      changedFiles: [
+        { filename: "src/slugify.js", status: "modified", additions: 1, deletions: 1, changes: 2, patch: "@@ -1 +1 @@\n-export function slugify(value) { return value; }\n+export function slugify(value) { return value.trim(); }\n" },
+        { filename: "test.js", status: "modified", additions: 1, deletions: 1, changes: 2, patch: "@@ -1 +1 @@\n-import { slugify } from './src/slugify.js'; slugify('value');\n+import { slugify } from './src/slugify.js'; slugify(' value ');\n" }
+      ],
+      base: snapshot(baseSha), head: snapshot(headSha), parsedBase, parsedHead, generatedAt: "2026-12-16T00:00:00.000Z"
+    });
+    expect(report.changes.find((change) => change.newPath === "test.js")?.category).toBe("TEST");
+    expect(report.candidateTests.map((test) => test.path)).toEqual(["test.js"]);
+    expect(report.candidateTests[0]?.association).toContain("Direct static import");
+  });
+
   it("emits explicit UNKNOWN unresolved-import edges with evidence instead of fabricating a relationship", async () => {
     const baseSha = "c".repeat(40), headSha = "d".repeat(40);
     const files = [
@@ -1317,6 +1377,80 @@ describe("rename, binary, migration and file-cap classification", () => {
     expect(report.changes.find((change) => change.newPath === "src/core.ts")).toMatchObject({ status: "MODIFIED" });
     expect(report.changes.filter((change) => change.status === "ADDED")).toHaveLength(1);
     expect(report.changes.filter((change) => change.status === "DELETED")).toHaveLength(1);
+  });
+
+  it("handles unknown and incomplete GitHub file statuses without inferring missing-content deletion", async () => {
+    const baseSha = "5".repeat(40), headSha = "6".repeat(40);
+    const same = text("export const same = 1;");
+    const changed = (filename: string, status: string) => ({ filename, status, additions: 0, deletions: 0, changes: 0 });
+    const parsedBase = await parseSourcesInNode([
+      { path: "src/removed.ts", bytes: same },
+      { path: "src/unknown-existing.ts", bytes: same },
+      { path: "src/unknown-deleted.ts", bytes: same }
+    ], baseSha);
+    const parsedHead = await parseSourcesInNode([
+      { path: "src/renamed.ts", bytes: same },
+      { path: "src/unknown-existing.ts", bytes: same },
+      { path: "src/unknown-added.ts", bytes: same }
+    ], headSha);
+    const report = analyzeSnapshots({
+      repository, pullRequest: pr(baseSha, headSha), sourceKind: "github",
+      changedFiles: [
+        changed("src/renamed.ts", "renamed"),
+        changed("src/removed.ts", "removed"),
+        changed("src/unknown-existing.ts", "copied"),
+        changed("src/unknown-added.ts", "copied"),
+        changed("src/unknown-deleted.ts", "copied")
+      ],
+      base: { sha: baseSha, files: [
+        { path: "src/removed.ts", bytes: same, sha256: "removed-base" },
+        { path: "src/unknown-existing.ts", bytes: same, sha256: "same-base" },
+        { path: "src/unknown-deleted.ts", bytes: same, sha256: "deleted-base" }
+      ], skipped: [], stats },
+      head: { sha: headSha, files: [
+        { path: "src/renamed.ts", bytes: same, sha256: "renamed-head" },
+        { path: "src/unknown-existing.ts", bytes: same, sha256: "same-head" },
+        { path: "src/unknown-added.ts", bytes: same, sha256: "added-head" }
+      ], skipped: [{ path: "src/removed.ts", reason: "source_file_too_large" }], stats },
+      parsedBase, parsedHead,
+      generatedAt: "2026-12-07T00:00:00.000Z"
+    });
+    expect(report.changes.find((change) => change.newPath === "src/renamed.ts")).toMatchObject({ status: "RENAMED", confidence: "POSSIBLE" });
+    const unavailable = report.changes.find((change) => change.newPath === "src/removed.ts");
+    expect(unavailable?.status).toBe("MODIFIED");
+    expect(unavailable?.limitations.join(" ")).toContain("symbol mapping is withheld instead of assuming removal");
+    expect(report.changes.find((change) => change.newPath === "src/unknown-existing.ts")?.status).toBe("MODIFIED");
+    expect(report.changes.find((change) => change.newPath === "src/unknown-added.ts")?.status).toBe("ADDED");
+    expect(report.changes.find((change) => change.oldPath === "src/unknown-deleted.ts")?.status).toBe("DELETED");
+  });
+
+  it("maps parsed add/delete snapshots and discloses changed files missing from both snapshots", async () => {
+    const baseSha = "7".repeat(40), headSha = "8".repeat(40);
+    const removedText = "export const removed = true;", addedText = "export const added = true;";
+    const parsedBase = await parseSourcesInNode([{ path: "src/removed.ts", bytes: text(removedText) }], baseSha);
+    const parsedHead = await parseSourcesInNode([{ path: "src/added.ts", bytes: text(addedText) }], headSha);
+    const specPath = "openapi.yaml";
+    const changed = (filename: string, status: string) => ({ filename, status, additions: 0, deletions: 0, changes: 0 });
+    const report = analyzeSnapshots({
+      repository, pullRequest: pr(baseSha, headSha), sourceKind: "github",
+      changedFiles: [
+        changed("src/added.ts", "added"),
+        changed("src/removed.ts", "removed"),
+        changed("db/migration/V99__missing.sql", "modified"),
+        changed(specPath, "added")
+      ],
+      base: { sha: baseSha, files: [{ path: "src/removed.ts", bytes: text(removedText), sha256: "removed" }], skipped: [], stats },
+      head: { sha: headSha, files: [
+        { path: "src/added.ts", bytes: text(addedText), sha256: "added" },
+        { path: specPath, bytes: text("openapi: 3.1.0\ninfo: {}\npaths: {}\n"), sha256: "spec" }
+      ], skipped: [], stats },
+      parsedBase, parsedHead,
+      generatedAt: "2026-12-07T00:00:00.000Z"
+    });
+    expect(report.changes.find((change) => change.newPath === "src/added.ts")?.symbolChanges.map((item) => item.kind)).toContain("SYMBOL_ADDED");
+    expect(report.changes.find((change) => change.oldPath === "src/removed.ts")?.symbolChanges.map((item) => item.kind)).toContain("SYMBOL_REMOVED");
+    expect(report.changes.find((change) => change.newPath === "db/migration/V99__missing.sql")?.category).toBe("MIGRATION");
+    expect(report.contracts).toEqual([]);
   });
 
   it("surfaces binary and unsupported-language change counts (CT-020)", () => {
@@ -1566,6 +1700,6 @@ describe("three-runtime parity fixture", () => {
     const parsedHead = await parseSourcesInNode(PARITY_FIXTURE.head.map(({ path, text }) => ({ path, bytes: new TextEncoder().encode(text) })), PARITY_FIXTURE.pullRequest.headSha);
     const canonical = canonicalParityReport(analyzeSnapshots(createParityInput(parsedBase, parsedHead)));
     const hash = createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
-    expect(hash).toBe("fdd823fc0ea9024aadb78aaaf1baf6f5d5a3515fadfa59a100feb5c3ba20a734");
+    expect(hash).toBe("18f447044ae8cb92a520058239bff51a5eae0850c089827fbe575fe79fb24b03");
   });
 });

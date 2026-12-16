@@ -22,6 +22,7 @@ The exact prompt text is preserved in the sibling Markdown files. This register 
 | 16 | [`16-latest-main-history-update.md`](./16-latest-main-history-update.md) | Verbatim request to update the evidence pack with information about the latest commits. | Session 19. GPT 6 Luna is participant-specified; High effort is retrospective. |
 | 17 | [`17-deployment-docs-and-readme-refresh.md`](./17-deployment-docs-and-readme-refresh.md) | Verbatim request for deployment documentation, a creative/current README and prompt-aware evidence-pack updates. | Session 20. GPT 6 Luna is participant-specified; High effort is a retrospective estimate. |
 | 18 | [`18-deployment-troubleshooting-reconstruction.md`](./18-deployment-troubleshooting-reconstruction.md) | Reconstructed brief from the participant's deployment checklist, Cloudflare commands and troubleshooting context; explicitly not a verbatim prompt. | Session 20. GPT 6 Luna attribution and High effort are participant-specified/estimated, not telemetry. |
+| 19 | [`19-accuracy-audit-evidence-closeout.md`](./19-accuracy-audit-evidence-closeout.md) | Concise scope record for the accuracy audit, external PR validation and evidence closeout; records the separate release authorization boundary. | Session 21. |
 
 Commit-derived briefs in [`../09-commit-history-and-task-reconstruction.md`](../09-commit-history-and-task-reconstruction.md) are retrospective summaries, not additional verbatim user prompts. Their effort bands are estimates and are kept separate from model-session telemetry.
 

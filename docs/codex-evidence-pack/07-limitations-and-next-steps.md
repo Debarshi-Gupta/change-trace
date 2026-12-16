@@ -68,3 +68,12 @@ The same run warns that checkout/setup-node action code targets Node 20 and is b
 4. Inspect a successful GitHub Actions run after the latest CI fixes; this README/deployment session did not run or trigger hosted CI.
 5. Recheck the linked provider pricing/limits before future deployment because free plan quotas and onboarding terms can change.
 6. Keep the demo's sample clearly identified as precomputed. No screenshot was retained because the available capture exposed personal browser chrome/bookmarks; capture a clean app-only image/video separately if a visual artifact is still needed.
+
+## Session 21 closeout gates
+
+1. CT-048: obtain and retain a human screen-reader review against the LLD's keyboard/list expectations.
+2. CT-065: after separate deployment authorization, update the deployed browser and re-run slugify, tsup and Petclinic against the recorded immutable SHAs; require two tsup PR files (with divergence warning) and no `Visit.java` test candidate. Run the controlled hosted Action and retain artifact/step-summary URLs and canonical parity evidence.
+3. Recover and record the exact Petclinic base SHA from the original metadata/report or rerun metadata capture before treating its result as fully immutable input provenance.
+4. Diagnose Playwright shutdown and obtain a clean `pnpm test:e2e` exit. The observed 14/14 bodies are not a clean suite pass.
+5. Obtain a post-fix hosted CI run. The previous supplied run predates the fix and does not prove current hosted success.
+6. Only after the above and a separate release authorization, complete deployment smoke/security checks, publication/release gates and re-score Workstream I. Current status is not release-ready.

@@ -54,7 +54,7 @@ export async function analyzePublicPullRequest(repository: RepositoryRef, number
   timer.lap("parse_head");
   const parsedBase = baseParse.parsed, parsedHead = headParse.parsed;
   options.onProgress?.("analyze");
-  const report = analyzeSnapshots({ repository, pullRequest, changedFiles: selectedChanges.files, base: filteredBase, head: filteredHead, parsedBase, parsedHead, fileListIncomplete: changed.truncated, parseSkipped: baseParse.skippedByCap + headParse.skippedByCap, parseCandidates: baseParse.candidates + headParse.candidates, durationsMs: timer.durationsMs, ...(options.maxImpactDepth === undefined ? {} : { maxImpactDepth: options.maxImpactDepth }), ...(options.configText === undefined ? {} : { configOverride: { text: options.configText, source: options.configSource ?? "--config" } }) });
+  const report = analyzeSnapshots({ repository, pullRequest, changedFiles: selectedChanges.files, base: filteredBase, head: filteredHead, parsedBase, parsedHead, sourceKind: "github", fileListIncomplete: changed.truncated, parseSkipped: baseParse.skippedByCap + headParse.skippedByCap, parseCandidates: baseParse.candidates + headParse.candidates, durationsMs: timer.durationsMs, ...(options.maxImpactDepth === undefined ? {} : { maxImpactDepth: options.maxImpactDepth }), ...(options.configText === undefined ? {} : { configOverride: { text: options.configText, source: options.configSource ?? "--config" } }) });
   return { report, base: filteredBase, head: filteredHead, pullRequest };
 }
 

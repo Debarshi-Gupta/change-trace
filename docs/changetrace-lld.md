@@ -155,7 +155,7 @@ Each requirement below is independently testable. `Input`, `Processing`, `Output
 | FR-002 PR resolution | P0 | owner/repo/number → GET PR metadata → base/head refs, SHAs, state, fork info | 404, 403, 422, rate-limit, closed/deleted head | GitHub client | Report stores exact immutable base/head SHAs and PR state; no branch-only ambiguity |
 | FR-003 PR file/diff metadata | P0 | PR id → paginated changed-file API → statuses, patch metadata, counts | Respect 3,000 file cap; report truncated/unavailable patch | GitHub client | Handles pagination and marks incomplete responses |
 | FR-004 Source retrieval | P0 | owner/repo/SHA → archive API/stream → bounded snapshot file map | Archive size, entry, path, compression, symlink, LFS limits | Worker proxy, browser archive adapter | Fetches both exact SHAs; never executes extracted content |
-| FR-005 File change classification | P0 | base/head file maps + PR metadata → additions/modifications/deletions/renames/moves/config/spec/migration | Missing rename correspondence or binary/unavailable content | FR-003/004 | Every PR file accounted for as classified or unsupported |
+| FR-005 File change classification | P0 | authoritative PR changed-file metadata + base/head file maps → additions/modifications/deletions/renames/moves/config/spec/migration | Missing rename correspondence, snapshot-only divergence, or binary/unavailable content | FR-003/004 | Every PR-listed file accounted for as classified or unsupported; snapshot-only differences are disclosed and are not counted as PR changes |
 | FR-006 Repository indexing | P0 | One commit snapshot → filter, parse manifests and source → repository inventory | Max size/count/depth; malformed config | Parser adapters | Deterministic index keyed by repo/SHA/engine version |
 | FR-007 Language detection | P0 | file path/content/manifest → extension + content heuristics → supported/unsupported | Do not mislabel unknown extensions | Indexer | Every file has language status and reason |
 | FR-008 Java extraction | P0 | `.java` source → Tree-sitter AST query → package/import/types/methods/annotations/extends/implements | Syntax error recovery; generated files ignored/marked | Java grammar | Golden fixtures extract stable qualified declarations and source ranges |
@@ -321,7 +321,7 @@ flowchart TB
 4. For each resolved SHA, request `GET /repos/{archiveOwner}/{archiveRepo}/zipball/{sha}` via the constrained Worker stream proxy. The base archive uses `base.repo.full_name`; the head archive uses `head.repo.full_name` for fork PRs when present. If the head repository is missing/deleted, attempt the base repository only when GitHub confirms that the exact head SHA is available there; otherwise fail with `HEAD_COMMIT_UNAVAILABLE`. Use immutable SHAs, not mutable branch names.
 5. Validate and extract each archive under strict resource caps. No symlink materialization, script execution, or filesystem writes in browser.
 6. Build a base snapshot index and head snapshot index for supported files, contracts and manifests.
-7. Compare file maps and declarations; map changed files/symbols to changed graph nodes.
+7. Treat the complete GitHub PR changed-file list (or local Git diff metadata in local mode) as authoritative for which paths are PR changes. Compare those paths against the snapshots and map them to changed graph nodes. If other snapshot paths differ, disclose the count as possible base/head branch divergence; do not classify those paths as PR changes or include them in changed-file totals/findings. When the changed-file list is incomplete, disclose that incompleteness and do not claim complete change coverage.
 8. Build head dependency graph (with optional baseline graph for deleted/renamed symbol context); compute reverse impact.
 9. Compare OpenAPI specs and derive consumer candidates; discover relevant tests.
 10. Create findings, risk score, recommendation and blind-spot ledger.
@@ -489,7 +489,7 @@ The browser must request only metadata plus two archives per PR. Use ETag/condit
 
 ### 7.4 Archive acquisition and extraction
 
-The Worker route accepts only `GET /archive/v1/{owner}/{repo}/{sha}` where path segments match GitHub owner/repository/SHA rules. It constructs the GitHub zipball URL and follows only expected redirects to GitHub/codeload allowlisted hosts. It returns a streamed response with CORS headers, conservative cache headers, and `Content-Disposition` sanitized. It must not fetch arbitrary URL values or accept a free-form redirect target.
+The Worker route accepts only `GET /archive/v1/{owner}/{repo}/{sha}` where path segments match GitHub owner/repository/SHA rules. It constructs the GitHub zipball URL and follows only expected redirects to GitHub/codeload allowlisted hosts. It enforces the compressed-byte cap using bytes actually read from the upstream body; `Content-Length` is only an early-rejection hint and is never trusted as the sole limit check. The Worker may buffer at most the configured cap in transient memory so it can return HTTP 413 before sending a partial 200 response, then returns the bounded archive with CORS and conservative cache headers and sanitized `Content-Disposition`. It does not parse or persist the archive, and must not fetch arbitrary URL values or accept a free-form redirect target.
 
 The browser/CLI receives the ZIP stream and validates before use:
 
@@ -846,6 +846,7 @@ Test discovery is **P1**. It identifies tests likely relevant, not tests that pa
 | Signal | Confidence | Reason |
 |---|---|---|
 | Test imports or directly calls a changed symbol | Confirmed association signal | Syntax/reference evidence; still not behavior coverage guarantee |
+| A test-named file is changed in the PR | Probable | Changed-file metadata plus test filename convention; assertions and execution are not verified |
 | Test explicitly maps to service via `.changetrace.yml` | Confirmed declared mapping | User declaration |
 | Package/path mirror and recognized test class naming | Probable | Convention, not actual assertion scope |
 | Same service/module directory but no symbol link | Possible | Co-location only |
@@ -1055,7 +1056,7 @@ Cache-Control: public, max-age=300
 X-Content-Type-Options: nosniff
 ```
 
-CORS `OPTIONS` preflight may be supported for `GET`; do not allow arbitrary origins with credentials. Worker must validate route components, make upstream fetch with fixed GitHub URL, restrict redirect host, set max allowed redirects, propagate useful status, set timeouts where platform permits, and stream via response body without buffering. The Worker must not claim the archive is safe; browser extractor validates it again. Proposed limit is enforced by downstream reader as well, because a streaming Worker cannot buffer solely to count compressed body size without changing resource profile.
+CORS `OPTIONS` preflight may be supported for `GET`; do not allow arbitrary origins with credentials. Worker must validate route components, make upstream fetch with fixed GitHub URL, restrict redirect host, set max allowed redirects, propagate useful status, set timeouts where platform permits, and enforce the configured cap against actual upstream bytes even when `Content-Length` is missing or inaccurate. To preserve an accurate 413 response and avoid delivering a partial archive as success, the Worker buffers no more than the configured cap in transient memory before returning the body. The Worker must not claim the archive is safe; the browser extractor validates it again and independently enforces its own limits.
 
 ### 15.4 Internal TypeScript interfaces
 

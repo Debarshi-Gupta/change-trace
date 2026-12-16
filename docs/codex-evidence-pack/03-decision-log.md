@@ -166,3 +166,12 @@ One earlier continuation prompt incorrectly described an alternate LLD version a
 - **Preserve time and evidence qualifications:** retain the last audited scores with their date and distinction between strict CT acceptance and weighted estimate; do not rescore from documentation work.
 - **Keep incidental personal browser data out of the repo:** omit the candidate screenshot with Chrome profile/bookmarks; use badges, links, Mermaid and disclosure sections for README interaction.
 - **Keep prompt provenance explicit:** Prompt 17 is verbatim. Prompt 18 is an explicitly reconstructed deployment brief based on user-provided notes and output, not historical wording or private reasoning.
+
+## Session 21 decisions — correctness and evidence
+
+- **PR list is authoritative for PR scope.** Full snapshot comparison can include base/head divergence unrelated to a PR. Use the GitHub PR file list or local Git diff for changed paths; disclose snapshot-only differences as divergence diagnostics. ADR-0009 records the rationale and tests.
+- **Count the received bytes.** `Content-Length` is only an early rejection hint. The Worker enforces the archive cap while streaming, cancels upstream on overflow and returns a typed size error.
+- **Test candidates are not test execution.** Java suffix detection was corrected; candidate wording remains probabilistic and no test-run claim is inferred.
+- **Separate local correctness from deployed and hosted evidence.** The deployed browser served stale behavior on two real PRs. No remote deployment or workflow dispatch was authorized, so CT-065 stays Partial and release readiness stays No.
+- **Record an incomplete runner honestly.** Fourteen E2E test bodies passed, but a hung shutdown means the command did not cleanly pass.
+- **Do not credit a missing immutable input SHA.** Petclinic head SHA is recorded; its base SHA was not retained in the scratch report and remains a provenance follow-up, rather than guessing it.

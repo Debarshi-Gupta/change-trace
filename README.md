@@ -144,7 +144,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Analyze pull request
-        uses: Debarshi-Gupta/change-trace/action@<reviewed-full-commit-sha>
+        uses: Debarshi-Gupta/change-trace/action@960b8f1639a6de99d416763213460215cc74233c
         with:
           repository: ${{ github.repository }}
           pull-number: ${{ github.event.pull_request.number }}
@@ -152,7 +152,7 @@ jobs:
           fail-on: never
 ```
 
-The Action is not published as a versioned release in this repository yet. The workflow snippet is a configuration shape, not a claim that the placeholder reference is runnable as-is. Do not use `pull_request_target` for untrusted pull-request code.
+The Action is not published as a versioned release in this repository yet. The example pins the repository snapshot reviewed for this documentation and should be updated to a reviewed full commit SHA when adopting a newer Action. Do not use `pull_request_target` for untrusted pull-request code.
 
 ## Deployment
 
@@ -172,11 +172,11 @@ See **[Free deployment guide](docs/deployment-guide.md)** for account prerequisi
 
 | Area | Current evidence-backed status |
 |---|---|
-| LLD acceptance | Last complete audit (13 Dec 2026): 62/65 strict Pass (95.4%); three cases Partial, principally human screen-reader and hosted Action evidence |
+| LLD acceptance | Re-audit (16 Dec 2026): 63/65 strict Pass (96.9%); two cases Partial (manual screen-reader evidence and hosted Action/live-browser parity) |
 | Weighted implementation estimate | ≈87.8% complete / ≈12.2% pending under the fixed A–I rubric in the implementation plan; a separate measure from strict CT acceptance |
-| Local verification | The same audit recorded `pnpm verify` and Chromium E2E 14/14 passing on Node 24.23.0. These results are historical and were not rerun for this README update. |
+| Local verification | Session 21 `pnpm verify` passed (291 tests / 11 packages) and `pnpm build` passed on Node 24.24.0. All 14 Chromium test bodies passed, but Playwright hung during shutdown; no clean E2E suite pass is claimed. |
 | Hosted GitHub CI | The commit history includes several CI fixes. A successful hosted run after the latest fixes has not been captured in this working session. Check [Actions](https://github.com/Debarshi-Gupta/change-trace/actions) for current run status. |
-| Web deployment | Pages and Worker are live and endpoints responded during the 15 Dec 2026 read-only check; full production live-PR analysis is not verified here. |
+| Web deployment | Pages and Worker are live and endpoints responded during the 15 Dec 2026 read-only check. The deployed browser showed stale behavior for tsup and Petclinic PR cases; updated deployed parity has not been verified. |
 | Release and packages | npm/Action versioned publication and formal release remain pending. |
 
 See the [implementation status](docs/implementation-status.md), [acceptance audit](docs/implementation-audit.md), and [evidence pack](docs/codex-evidence-pack/README.md) for detail and evidence qualifications. The figures above are not a 100% or production-readiness claim.

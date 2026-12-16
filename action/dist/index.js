@@ -36610,7 +36610,11 @@ function analyzeSnapshots(input) {
   const migrationAssessments = /* @__PURE__ */ new Map();
   const asyncApiPaths = [];
   const renamedOldPaths = new Set(input.changedFiles.filter((file) => file.status.toLowerCase() === "renamed" && file.previous_filename).map((file) => file.previous_filename));
-  const paths = /* @__PURE__ */ new Set([...metadataByPath.keys(), ...baseFiles.keys(), ...headFiles.keys()]);
+  const changedFilesAuthoritative = input.sourceKind === "github" || input.sourceKind === "local";
+  const snapshotOnlyDiffs = [.../* @__PURE__ */ new Set([...baseFiles.keys(), ...headFiles.keys()])].filter((path) => !metadataByPath.has(path) && !renamedOldPaths.has(path) && baseFiles.get(path)?.sha256 !== headFiles.get(path)?.sha256).sort();
+  const paths = new Set(metadataByPath.keys());
+  if (!changedFilesAuthoritative) for (const path of [...baseFiles.keys(), ...headFiles.keys()]) paths.add(path);
+  for (const path of renamedOldPaths) paths.add(path);
   const changes = [];
   const changedPaths = /* @__PURE__ */ new Set();
   for (const path of [...paths].sort()) {
@@ -36620,9 +36624,8 @@ function analyzeSnapshots(input) {
     const renameSource = status === "renamed" ? metadata2?.previous_filename : void 0;
     const before = baseFiles.get(renameSource ?? path), after = headFiles.get(path);
     if (!metadata2 && before?.sha256 === after?.sha256) continue;
-    if (!metadata2 && Boolean(before) === Boolean(after) && before?.sha256 === after?.sha256) continue;
     const exactRename = status === "renamed" && before !== void 0 && after !== void 0 && before.sha256 === after.sha256;
-    const kind = status === "renamed" ? exactRename ? "RENAMED" : renameSource ? "MOVED" : "RENAMED" : status === "added" ? "ADDED" : status === "removed" ? headSkipped.has(path) ? "MODIFIED" : "DELETED" : status === "modified" ? "MODIFIED" : !before && after ? "ADDED" : !after && before ? "DELETED" : metadata2 || before?.sha256 !== after?.sha256 ? "MODIFIED" : "UNSUPPORTED";
+    const kind = status === "renamed" ? exactRename ? "RENAMED" : renameSource ? "MOVED" : "RENAMED" : status === "added" ? "ADDED" : status === "removed" ? headSkipped.has(path) ? "MODIFIED" : "DELETED" : status === "modified" ? "MODIFIED" : !before && after ? "ADDED" : !after && before ? "DELETED" : "MODIFIED";
     const confidence = status === "renamed" ? exactRename ? "CONFIRMED" : "POSSIBLE" : void 0;
     const category = classifyChangePath(path);
     const parsed = parsedHeadByPath.get(path) ?? parsedBaseByPath.get(path);
@@ -36688,7 +36691,8 @@ function analyzeSnapshots(input) {
   evidence.push(...boundaryGraph.evidence);
   const contractConsumerPaths = [...new Set(contractFindings.flatMap((finding) => finding.consumerNodeIds.map(sourcePathFromNodeId).filter((path) => Boolean(path))))].sort();
   const verificationScopePaths = [.../* @__PURE__ */ new Set([...changedSourcePaths, ...contractConsumerPaths])].sort();
-  const testDiscovery = discoverTests(verificationScopePaths, input.head.files, parsedHead, sourceGraph.edges, input.head.sha, evidence);
+  const changedTestPaths = changes.filter((change) => change.category === "TEST").map((change) => change.newPath ?? change.oldPath).filter((path) => Boolean(path));
+  const testDiscovery = discoverTests(verificationScopePaths, changedTestPaths, input.head.files, parsedHead, sourceGraph.edges, input.head.sha, evidence);
   const candidateTests = testDiscovery.candidates;
   const coverageEvidence = collectCoverageEvidence(input.head.files, input.head.sha, input.changedFiles, evidence, declaredCurrentCoverage);
   const graphNodeById = new Map([...sourceGraph.nodes, ...boundaryGraph.nodes].map((node) => [node.id, node]));
@@ -36837,7 +36841,7 @@ function analyzeSnapshots(input) {
     verificationGaps: gaps,
     findings: findings.sort((a, b) => a.severity.localeCompare(b.severity) || a.id.localeCompare(b.id)),
     risk,
-    diagnostics: { correlationId: input.correlationId ?? globalThis.crypto.randomUUID(), configFingerprint: fingerprintConfig(repositoryConfig ?? null), durationsMs: { ...input.durationsMs ?? {}, analysis: Math.max(0, performance.now() - startedAt) }, counters: { baseFiles: input.base.files.length, headFiles: input.head.files.length, changedFiles: changes.length, binaryFiles: binaryChanges, changedSymbols: changes.reduce((sum, change) => sum + change.symbolChanges.length, 0), parsedFiles: parsedAnyByPath.size, parseCandidates: input.parseCandidates ?? parsedAnyByPath.size, skippedByCap: parserCapped, parserErrors: parserErrorCount, graphNodes: graphNodes.length, graphEdges: graphEdges.length, impactPaths: impactPaths.length, unresolvedLocalImports: sourceGraph.unresolvedLocalImports, downloadedBytes: input.base.stats.compressedBytes + input.head.stats.compressedBytes }, warnings: [...sourceGraph.unresolvedLocalImports ? [`${sourceGraph.unresolvedLocalImports} local imports were unresolved within the indexed files.`] : [], ...impactTraversal.truncated ? ["Reverse impact results are incomplete because a graph traversal bound was reached."] : [], ...graphCapped ? [`The graph was truncated at ${GRAPH_NODE_CAP} nodes / ${GRAPH_EDGE_CAP} edges; impacted results are incomplete.`] : [], ...boundaryGraph.warnings, ...configWarnings] }
+    diagnostics: { correlationId: input.correlationId ?? globalThis.crypto.randomUUID(), configFingerprint: fingerprintConfig(repositoryConfig ?? null), durationsMs: { ...input.durationsMs ?? {}, analysis: Math.max(0, performance.now() - startedAt) }, counters: { baseFiles: input.base.files.length, headFiles: input.head.files.length, changedFiles: changes.length, snapshotOnlyDiffs: changedFilesAuthoritative ? snapshotOnlyDiffs.length : 0, binaryFiles: binaryChanges, changedSymbols: changes.reduce((sum, change) => sum + change.symbolChanges.length, 0), parsedFiles: parsedAnyByPath.size, parseCandidates: input.parseCandidates ?? parsedAnyByPath.size, skippedByCap: parserCapped, parserErrors: parserErrorCount, graphNodes: graphNodes.length, graphEdges: graphEdges.length, impactPaths: impactPaths.length, unresolvedLocalImports: sourceGraph.unresolvedLocalImports, downloadedBytes: input.base.stats.compressedBytes + input.head.stats.compressedBytes }, warnings: [...sourceGraph.unresolvedLocalImports ? [`${sourceGraph.unresolvedLocalImports} local imports were unresolved within the indexed files.`] : [], ...changedFilesAuthoritative && snapshotOnlyDiffs.length ? [`The supplied base/head snapshots differ on ${snapshotOnlyDiffs.length} paths outside the authoritative pull-request changed-file list; those paths are not counted as PR changes. The branch may have diverged from the current base.`] : [], ...impactTraversal.truncated ? ["Reverse impact results are incomplete because a graph traversal bound was reached."] : [], ...graphCapped ? [`The graph was truncated at ${GRAPH_NODE_CAP} nodes / ${GRAPH_EDGE_CAP} edges; impacted results are incomplete.`] : [], ...boundaryGraph.warnings, ...configWarnings] }
   };
   return AnalysisReportSchema.parse(report);
 }
@@ -37052,7 +37056,7 @@ function classifyChangePath(path) {
   if (ASYNCAPI_PATH.test(path)) return "CONTRACT";
   if (/\.(?:ya?ml|json)$/i.test(path) && (/(?:openapi|swagger|api[-.]?spec)/i.test(path) || /(?:openapi|swagger)/i.test(path))) return "CONTRACT";
   if (/(?:^|\/)(?:db\/migration|migrations?\/)|(?:^|\/)V\d+[^/]*__[^/]*\.sql$/i.test(path) || /\.sql$/i.test(path)) return "MIGRATION";
-  if (/(?:^|\/)(?:src\/test|__tests__\/)|\.(?:test|spec)\.[cm]?[jt]sx?$/i.test(path)) return "TEST";
+  if (/(?:^|\/)(?:src\/test|__tests__\/)|(?:^|\/)(?:test|tests|spec|specs)\.[cm]?[jt]sx?$|\.(?:test|spec)\.[cm]?[jt]sx?$/i.test(path)) return "TEST";
   if (/\.(?:java|ts|tsx|js|jsx|mjs|cjs)$/i.test(path)) return "SOURCE";
   if (/(?:pom\.xml|gradle|package\.json|pnpm-workspace\.yaml|docker-compose|\.changetrace\.ya?ml|CODEOWNERS|\.github\/workflows)/i.test(path)) return "CONFIG";
   if (/\.(?:md|rst|txt)$/i.test(path)) return "DOC";
@@ -37102,11 +37106,12 @@ function sourcePathFromNodeId(nodeId) {
 function openApiOperationNodeId(finding) {
   return `API_OPERATION:${finding.specPath}:${finding.operation}`;
 }
-function discoverTests(changedPaths, headFiles, parsedHead, graphEdges, sha, evidence) {
-  const testFiles = headFiles.filter((file) => /(?:Test|Tests|IT)\.java$|(?:Test|Tests|IT)\.[jt]sx?$|\.(?:test|spec)\.[cm]?[jt]sx?$|(?:^|\/)__tests__\//i.test(file.path));
+function discoverTests(changedPaths, changedTestPaths, headFiles, parsedHead, graphEdges, sha, evidence) {
+  const testFiles = headFiles.filter((file) => /(?:Test|Tests|IT)\.(?:java|[jt]sx?)$/.test(file.path) || /(?:^|\/)(?:test|tests|spec|specs)\.[cm]?[jt]sx?$|\.(?:test|spec)\.[cm]?[jt]sx?$|(?:^|\/)__tests__\//i.test(file.path));
   const candidates = /* @__PURE__ */ new Map();
   const parsedByPath = new Map(parsedHead.map((source) => [source.path, source]));
   const changed = new Set(changedPaths);
+  const changedTests = new Set(changedTestPaths);
   const targetsByTestPath = /* @__PURE__ */ new Map();
   for (const test of [...testFiles].sort((a, b) => a.path.localeCompare(b.path))) {
     const directEdges = graphEdges.filter((edge) => edge.type === "IMPORTS" && edge.from === `FILE:${test.path}` && changed.has(edge.to.slice("FILE:".length)) && edge.evidence.some((item) => item.snapshotSha === sha));
@@ -37116,6 +37121,13 @@ function discoverTests(changedPaths, headFiles, parsedHead, graphEdges, sha, evi
       const evidenceIds = [...new Set(importEvidence.map((item) => item.evidenceId))].sort();
       candidates.set(test.path, { id: `candidate:${test.path}`, path: test.path, framework: detectTestFramework(test.path, parsedByPath.get(test.path)), association: "Direct static import of changed source; this confirms the import only, not test execution or assertions.", confidence: "CONFIRMED", evidenceIds });
       targetsByTestPath.set(test.path, directTargets);
+      continue;
+    }
+    if (changedTests.has(test.path)) {
+      const evidenceId2 = `evidence:changed-test:${sha}:${test.path}`;
+      evidence.push({ evidenceId: evidenceId2, snapshotSha: sha, path: test.path, evidenceKind: "CHANGE_METADATA" });
+      candidates.set(test.path, { id: `candidate:${test.path}`, path: test.path, framework: detectTestFramework(test.path, parsedByPath.get(test.path)), association: "Test-named file changed in this pull request; assertions and execution are not verified.", confidence: "PROBABLE", evidenceIds: [evidenceId2] });
+      targetsByTestPath.set(test.path, []);
       continue;
     }
     const heuristics = changedPaths.filter((source) => fileStem(source).toLowerCase() === fileStem(test.path).toLowerCase() || serviceRoot(source) === serviceRoot(test.path));
@@ -37132,7 +37144,7 @@ function rankRecommendedTests(candidates) {
   const reasonFor = (candidate) => {
     if (candidate.confidence === "CONFIRMED" && candidate.association.startsWith("Direct static import")) return "DIRECT_SYMBOL_REFERENCE";
     if (candidate.association.startsWith("Same top-level directory")) return "SERVICE_MAPPING";
-    if (candidate.association.startsWith("Matching source/test file name")) return "PATH_CONVENTION";
+    if (candidate.association.startsWith("Matching source/test file name") || candidate.association.startsWith("Test-named file changed")) return "PATH_CONVENTION";
     return "LEXICAL";
   };
   const tier = { DIRECT_SYMBOL_REFERENCE: 0, SERVICE_MAPPING: 1, PATH_CONVENTION: 2, LEXICAL: 3 };
@@ -37276,7 +37288,7 @@ function normalizeRepositoryInput(input, prNumber) {
   if (!/^[A-Za-z0-9_.-]{1,100}$/.test(name2) || name2 === "." || name2 === "..") throw new ChangeTraceInputError("INVALID_REPOSITORY_URL", "The repository name is invalid.");
   let extracted;
   if (parts2.length === 4 && parts2[2] === "pull") extracted = parts2[3];
-  else if (!(parts2.length === 2 || parts2.length === 2 && url.pathname.endsWith("/"))) throw new ChangeTraceInputError("INVALID_REPOSITORY_URL", "Use a repository URL or a /pull/{number} URL.");
+  else if (parts2.length !== 2) throw new ChangeTraceInputError("INVALID_REPOSITORY_URL", "Use a repository URL or a /pull/{number} URL.");
   if (extracted && prNumber !== void 0 && String(prNumber) !== extracted) throw new ChangeTraceInputError("INVALID_PR_NUMBER", "The PR number conflicts with the pull request URL.");
   const rawNumber = extracted ?? (prNumber === void 0 ? "" : String(prNumber));
   if (!/^[1-9]\d*$/.test(rawNumber) || !Number.isSafeInteger(Number(rawNumber))) throw new ChangeTraceInputError("INVALID_PR_NUMBER", "Enter a positive whole-number pull request number.");
@@ -38152,7 +38164,7 @@ async function analyzePublicPullRequest(repository, number, options = {}) {
   timer.lap("parse_head");
   const parsedBase = baseParse.parsed, parsedHead = headParse.parsed;
   options.onProgress?.("analyze");
-  const report = analyzeSnapshots({ repository, pullRequest, changedFiles: selectedChanges.files, base: filteredBase, head: filteredHead, parsedBase, parsedHead, fileListIncomplete: changed.truncated, parseSkipped: baseParse.skippedByCap + headParse.skippedByCap, parseCandidates: baseParse.candidates + headParse.candidates, durationsMs: timer.durationsMs, ...options.maxImpactDepth === void 0 ? {} : { maxImpactDepth: options.maxImpactDepth }, ...options.configText === void 0 ? {} : { configOverride: { text: options.configText, source: options.configSource ?? "--config" } } });
+  const report = analyzeSnapshots({ repository, pullRequest, changedFiles: selectedChanges.files, base: filteredBase, head: filteredHead, parsedBase, parsedHead, sourceKind: "github", fileListIncomplete: changed.truncated, parseSkipped: baseParse.skippedByCap + headParse.skippedByCap, parseCandidates: baseParse.candidates + headParse.candidates, durationsMs: timer.durationsMs, ...options.maxImpactDepth === void 0 ? {} : { maxImpactDepth: options.maxImpactDepth }, ...options.configText === void 0 ? {} : { configOverride: { text: options.configText, source: options.configSource ?? "--config" } } });
   return { report, base: filteredBase, head: filteredHead, pullRequest };
 }
 function phaseTimer() {

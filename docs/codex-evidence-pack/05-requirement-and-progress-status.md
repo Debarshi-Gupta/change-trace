@@ -213,3 +213,12 @@ Agent/model: OpenCode, DeepSeek V4.1 Flash (participant-directed implementation 
 ## Session 20 — documentation and deployment evidence update
 
 No implementation-plan item, CT case, or weighted workstream score is credited from this documentation task. The README continues to present the last complete audit (13 Dec 2026): 62/65 strict CT Pass (95.4%), separately from ≈87.8% weighted implementation / ≈12.2% pending. Both are historical evidence snapshots, not a fresh audit. The Pages root, Worker health, bundled endpoint, allowed-origin preflight and sample fixture label were checked on 15 Dec 2026; full production live PR analysis, disallowed-origin behavior, account plan/quota review and post-fix hosted CI remain unverified.
+
+## Session 21 — code and evidence re-audit (16 Dec 2026)
+
+- **Strict acceptance:** CT-058 automated dispatch-input safety is now Pass. Current tally is **63 Pass / 2 Partial / 0 Unverified (96.9%)**. CT-048 needs a human screen-reader record; CT-065 needs hosted Action artifact/step-summary evidence and corrected deployed-browser parity.
+- **Weighted workstream estimate:** remains **≈87.8%** (A96/B95/C95/D95/E85/F90/G78/H88/I15), conservatively unchanged. It is not averaged with CT acceptance and is not a release-readiness score. Workstream I remains a later separately authorized phase.
+- **Correctness fixes:** actual streamed-byte archive cap; authoritative GitHub/local PR change list with snapshot divergence disclosure; Java test-name correction; workflow YAML-only `uses:` checks; added change-classification edge cases. ADR-0009 records the material source-of-truth decision.
+- **External PR set:** slugify #78, tsup #1429 and Spring Petclinic #2759 were analyzed locally. Exact available SHAs/results/hashes and known missing Petclinic base SHA are recorded in Session 21 of the validation ledger. No third-party repository command was run.
+- **Validation:** `pnpm verify` passed (291 tests/11 packages); `pnpm build` passed. E2E test bodies 14/14 passed but Playwright shutdown hung (not a clean pass). Coverage and performance figures are in the ledger.
+- **No release claim:** deployed browser showed stale behavior on tsup and Petclinic; hosted CI and Action artifact remain pending. No deploy/publication/release, commit or push was performed.

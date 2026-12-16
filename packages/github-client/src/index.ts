@@ -27,7 +27,7 @@ export function normalizeRepositoryInput(input: string, prNumber?: string | numb
   if (!/^[A-Za-z0-9_.-]{1,100}$/.test(name) || name === "." || name === "..") throw new ChangeTraceInputError("INVALID_REPOSITORY_URL", "The repository name is invalid.");
   let extracted: string | undefined;
   if (parts.length === 4 && parts[2] === "pull") extracted = parts[3];
-  else if (!(parts.length === 2 || (parts.length === 2 && url.pathname.endsWith("/")))) throw new ChangeTraceInputError("INVALID_REPOSITORY_URL", "Use a repository URL or a /pull/{number} URL.");
+  else if (parts.length !== 2) throw new ChangeTraceInputError("INVALID_REPOSITORY_URL", "Use a repository URL or a /pull/{number} URL.");
   if (extracted && prNumber !== undefined && String(prNumber) !== extracted) throw new ChangeTraceInputError("INVALID_PR_NUMBER", "The PR number conflicts with the pull request URL.");
   const rawNumber = extracted ?? (prNumber === undefined ? "" : String(prNumber));
   if (!/^[1-9]\d*$/.test(rawNumber) || !Number.isSafeInteger(Number(rawNumber))) throw new ChangeTraceInputError("INVALID_PR_NUMBER", "Enter a positive whole-number pull request number.");
