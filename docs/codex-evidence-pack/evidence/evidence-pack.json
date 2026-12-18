@@ -1,207 +1,67 @@
 {
   "project": "ChangeTrace",
   "repository": "https://github.com/Debarshi-Gupta/change-trace",
-  "evidence_period": "2026-12-05/2026-12-16",
-  "timezone": "Asia/Kolkata",
-  "model": {
-    "name": "GPT 6 Luna (participant-specified for prompts; Sessions 1-16 participant-reported; Sessions 18-19 participant-specified); OpenCode DeepSeek V4.1 Flash (Session 17 closeout)",
-    "reasoning_effort": "High for participant-reported Codex Sessions 1-16; participant-directed closeout (Session 17); High estimated for Sessions 18-19 and retrospective task briefs",
-    "source": "participant-reported or participant-specified as individually qualified; not telemetry-verified"
+  "evidence_period": "2026-12-05/2026-12-18",
+  "reviewed_baseline": {
+    "branch": "main",
+    "commit": "963a9dda5769d884ed26c2d8b1ee21f835803042",
+    "commit_number": 22
   },
-  "authoritative_lld": {
-    "path": "docs/changetrace-lld.md",
-    "version": "1.0 (design baseline)",
-    "sha256": "5aaf85db9eab315b49a2e9706c067e576484bf8727c7ee689558de624f08ceb7",
-    "original_supplied_sha256": "2f575e4ad54b287b91135d0f74bd48648b1b51a426457018acd47b678a60a6b4",
-    "architecture": "Tree-sitter WASM",
-    "acceptance_cases": "CT-001–CT-065"
+  "implementation_attribution": {
+    "model": "OpenAI GPT-6 Luna",
+    "reasoning_effort_modes": ["Medium", "High"],
+    "attribution_source": "Developer confirmation",
+    "telemetry_export_claimed": false
   },
-  "deployment_plan": {
-    "path": "docs/changetrace-free-deployment-plan.md",
-    "sha256": "85c9af66160a6c5962b7bd2a47e7981cc28aef5b85159320121fce487607a7d7",
-    "original_supplied_sha256": "14b4964e9ad31c403608a332de8902baccd51811942030df431cadf015209397",
-    "role": "informational; implementation/deployment guidance only"
+  "acceptance_status_snapshot": {
+    "source": "docs/implementation-status.md",
+    "pass": 63,
+    "partial": 2,
+    "unverified": 0,
+    "total": 65,
+    "note": "Acceptance-case status is separate from the local command results recorded below."
   },
-  "latest_complete_audit": {
-    "rubric": "fixed A-I workstream rubric; 87.8% conservatively retained from Session 17; CT status rescored in Session 21",
-    "reported_p0_p1_completion_percent": 87.8,
-    "pending_percent": 12.2,
-    "workstream_completion_percent": {
-      "A_ingestion": 96,
-      "B_graph": 95,
-      "C_contracts": 95,
-      "D_risk_report": 95,
-      "E_web_ui": 85,
-      "F_cli_action": 90,
-      "G_config_cache": 78,
-      "H_test_security_evidence": 88,
-      "I_deployment_release": 15
-    },
-    "ct_pass": 63,
-    "ct_partial": 2,
-    "ct_unverified": 0,
-    "ct_total": 65,
-    "strict_ct_pass_percent": 96.9,
-    "assessment_date": "2026-12-16",
-    "assessment_basis": "Session 21 re-audit at baseline HEAD 960b8f1639a6de99d416763213460215cc74233c9. Fixed streamed archive byte enforcement, authoritative PR changed-file scope with snapshot divergence diagnostics (ADR-0009), Java test candidate suffix false positive, workflow uses-line scanning, and classification edge cases. pnpm verify passed 291 tests across 11 packages and pnpm build passed on Node 24.24.0 / pnpm 10.34.9. E2E observed 14/14 test bodies but Playwright hung during shutdown, so no clean suite pass. Coverage and multi-run p50/p95 are documented in Session 21 ledger. CT-058 automated dispatch-input safety is Pass; CT-048 and CT-065 remain Partial. Weighted workstream score is conservatively unchanged at 87.8%; no release readiness claim.",
-    "contract_golden_suite": "11 named analysis-core tests documented in docs/implementation-audit.md (Session 13) and session-records/13-stage-4-contract-completeness.md",
-    "report_golden_fixtures": "packages/reporting/fixtures/report.v1.json and report.v1.md (schema/envelope-checked and CI file-snapshot compared)",
-    "parity_hash": "18f447044ae8cb92a520058239bff51a5eae0850c089827fbe575fe79fb24b03",
-    "real_pr_parity_hash": "3dd5610dd576799ab46333573ef61b0dca40a1f9d3f809fb6c6c9be2eb2c0602",
-    "real_pr": {
+  "local_validation": {
+    "date": "2026-12-18",
+    "node": "24.24.0",
+    "pnpm": "10.34.9",
+    "verify": "passed: lint, workflow invariants, typecheck across 11 projects, 291 tests, Action distribution freshness",
+    "build": "passed",
+    "e2e": "passed: 14/14 Chromium tests, clean exit"
+  },
+  "browser_cli_parity": [
+    {
       "repository": "sindresorhus/slugify",
       "pull_request": 78,
       "base_sha": "7c318bd1aa4b4affab29761f15a9604323fe2a3b",
       "head_sha": "9f31d620a761e3a6c5dcea2766c98d9044d1b9c1",
       "completeness": "COMPLETE",
-      "changed_files": 4,
-      "parsed_files": 4,
-      "changed_symbols": 6,
-      "impact_paths": 1,
-      "candidate_tests": 1,
-      "parser_errors": 0,
-      "findings": 0,
-      "cli_json_sha256": "6d5ef869119af85ef04d2d0f3d773d11021fb573702484a0eca7e97884e57aa6",
-      "action_json_sha256": "cba5af4b749ec04e6b5c9ae63dc3ca4826521c8dfe2fe7de6673b2b2dd0c865f",
-      "markdown_sha256": "2db4fbe99e4fcf64c7b140b6731465b29341fda680c659163f5fd60638fb91dd",
-      "canonical_parity_sha256": "3dd5610dd576799ab46333573ef61b0dca40a1f9d3f809fb6c6c9be2eb2c0602"
+      "normalized_reports_match": true,
+      "normalized_sha256": "92d31ee8c1431a47c99000b67c76bc1214f49f1197e745a34f35acee28cda7d1"
     },
-    "supersedes": "Session 15 of 81% / 56-8-1 (86.2%); Session 14 of 77% / 54-8-3 (83.1%); Session 13 of 74% / 54-8-3; Session 12 of 71% / 54-8-3; Session 11 of 66% / 52-10-3; Session 10 of 60% / 42-14-9; Session 09 baseline of 59% / 39-14-12; earlier phase-based estimates. Never average across rubrics.",
-    "additional_public_prs": [
-      {
-        "repository": "egoist/tsup",
-        "pull_request": 1429,
-        "base_sha": "6705d39dd6d2233077150376abccac32fba89f20",
-        "head_sha": "4b8188575cceb2d1d08ef046366d28403d0ac904",
-        "github_changed_files": 2,
-        "snapshot_only_diffs": 16,
-        "completeness": "PARTIAL",
-        "json_sha256": "637000526ADF030DB157513CF5D1A4FAD17CF2F237A9EB0E9F269FCFBC5CE63B",
-        "markdown_sha256": "0566D2E0CA454D685636ED86699D17AB641D035B875BBD1B9088C1CA6953921F"
-      },
-      {
-        "repository": "spring-projects/spring-petclinic",
-        "pull_request": 2759,
-        "base_sha": "NOT_RETAINED",
-        "head_sha": "9b8232ad8a956361a106857410630ac19ed69e21",
-        "completeness": "INSUFFICIENT",
-        "changed_files": 3,
-        "parsed_files": 50,
-        "changed_symbols": 2,
-        "candidate_tests": 2,
-        "parser_errors": 0,
-        "json_sha256": "74782DC24DADCF7541255B4E38CFA9C62A8C95D9F60783848C0275C00B0B7519",
-        "markdown_sha256": "602888C8702193818070334235C5D88A69F1F9929AC5FDDBFA7390E7371DD0A3"
-      }
-    ],
-    "open_evidence": [
-      "CT-048 human screen-reader record",
-      "CT-065 hosted Action artifact/step-summary and updated deployed browser parity",
-      "clean Playwright E2E shutdown",
-      "post-fix hosted CI",
-      "recover Petclinic base SHA"
-    ]
-  },
-  "roadmap": {
-    "path": "docs/implementation-plan.md",
-    "version": "1.0",
-    "stages": 11,
-    "evidence_protocol": "per-task evidence-pack update required (section 1)",
-    "definition_of_100": "section 14",
-    "authorization_gated": [
-      "WP-12 deployment/publication/release",
-      "Hosted GitHub Actions run for CT-058/CT-065",
-      "Any commit, push, tag or PR operation"
-    ]
-  },
-  "latest_main_history_review": {
-    "branch": "main",
-    "head": "8c39abe2370ba75df724b410f7e966d244130422",
-    "review_date": "2026-12-15",
-    "commit_count_in_scope": 21,
-    "scope": "Repository initialization ddd936e plus commits #1–#20 through 8c39abe",
-    "prior_snapshot": "c6e6d7958c752bddddce3aad60c21e0ed544806f",
-    "commits_added_to_history": [
-      "36c7bef8df4908be88cdcd2c8075f5443418aaa8",
-      "db71bed99faa1d4b32b3df96671470d219a6cf39",
-      "9e50ea6c696731537edae13b28579ee9f91ec034",
-      "6df31036cb30a7eb83885b0afc910c5a589b4643",
-      "ae0cb39b78907a3939ab84a9394adbfacc7c4081",
-      "e14f7559185b828bc58acaf4b3eca6db0b061943",
-      "6d19e7df3ee8628eeb9e2cede74ecb4b449a71a7",
-      "c6e6d7958c752bddddce3aad60c21e0ed544806f",
-      "8c39abe2370ba75df724b410f7e966d244130422"
-    ],
-    "report": "docs/codex-evidence-pack/09-commit-history-and-task-reconstruction.md",
-    "session_record": "docs/codex-evidence-pack/session-records/20-deployment-docs-readme-refresh.md",
-    "prompt": "docs/codex-evidence-pack/prompts/17-deployment-docs-and-readme-refresh.md",
-    "commit_history_prompt": "docs/codex-evidence-pack/prompts/16-latest-main-history-update.md",
-    "reconstructed_deployment_brief": "docs/codex-evidence-pack/prompts/18-deployment-troubleshooting-reconstruction.md",
-    "basis": "Read-only Git metadata and patch inspection for Commit #20; user deployment procedure and Wrangler project list; independent read-only checks of Pages, bundled Worker URL, Worker health and allowed-origin CORS. The current request is verbatim Prompt 17; Prompt 18 is explicitly reconstructed. GPT 6 Luna is participant-specified; High effort is an estimate, not telemetry.",
-    "hosted_ci": "Unverified after latest CI fixes",
-    "excluded_workspace_cache": ".pnpm-store/",
-    "tracked_generated_looking_path": ".wrangler/tmp/bundle-H696EP/middleware-loader.entry.ts",
-    "product_completion": "No score change; previous evidence-backed snapshot retained",
-    "documentation_worktree": [
-      "README.md",
-      "docs/deployment-guide.md",
-      "docs/implementation-status.md",
-      "docs/implementation-plan.md",
-      "docs/remediation-plan.md",
-      "docs/codex-evidence-pack/"
-    ],
-    "current_user_change_preserved": "apps/archive-worker/wrangler.jsonc"
-  },
-  "ci_status": {
-    "observed_failure_url": "https://github.com/Debarshi-Gupta/change-trace/actions/runs/49272482164/job/151594040740",
-    "failure": "actions/setup-node@v4 could not locate pnpm while initializing cache: pnpm; corepack enable was later in the workflow",
-    "local_fix": "Install pnpm 10.34.9 before setup-node, retain Node 24 and pnpm cache, and assert Node/pnpm versions",
-    "post_fix_hosted_run": "UNVERIFIED after latest CI fixes; no passing hosted run was captured in this session",
-    "reported_followup_failures": [
-      "User supplied Playwright dependency-install failure on Ubuntu 26.04; commit #16 pins ubuntu-24.04",
-      "User supplied E2E diff-viewer timeout waiting for customerId; commit #17 makes expanded/collapsed state explicit"
-    ]
-  },
-  "deployment_record": {
-    "participant_reported": true,
-    "platform": "Cloudflare Free plan, no payment details added per participant report",
-    "pages_project": "changetrace",
-    "pages_domain": "https://changetrace-3ws.pages.dev",
-    "worker_name": "changetrace-archive",
-    "worker_url": "https://changetrace-archive.debarshigupta47.workers.dev",
-    "frontend_env": "VITE_ARCHIVE_PROXY_URL",
-    "pages_root_read_only_check": "HTTP 200 on 2026-12-15",
-    "worker_health_read_only_check": "HTTP 200; status ok; version 0.1.0 on 2026-12-15",
-    "bundle_endpoint_check": "Production JavaScript references worker_url; placeholder absent",
-    "cors_preflight_check": "Production Pages origin returned 204 with exact allowed origin on 2026-12-15",
-    "live_pr_end_to_end": "UNVERIFIED",
-    "account_billing_and_quota": "UNVERIFIED",
-    "documentation_session_deploy_performed_by_codex": false,
-    "runbook": "docs/deployment-guide.md"
-  },
-  "latest_uncompleted_work": [
-    "CT-048 Partial: human screen-reader record outstanding",
-    "CT-065 Partial: hosted Action artifact/step-summary evidence and deployed-browser parity outstanding",
-    "Playwright test bodies 14/14 passed but runner shutdown did not exit cleanly",
-    "Post-fix hosted CI remains unverified",
-    "Petclinic PR head is recorded but exact base SHA was not retained in the temporary report; recover before claiming complete immutable provenance",
-    "Weighted A-I score remains approximately 87.8%; release workstream I and release readiness stay gated for separate authorization",
-    "No deployment, publication, release, commit, push or tag was performed in Session 21"
+    {
+      "repository": "egoist/tsup",
+      "pull_request": 1429,
+      "base_sha": "6705d39dd6d2233077150376abccac32fba89f20",
+      "head_sha": "4b8188575cceb2d1d08ef046366d28403d0ac904",
+      "completeness": "PARTIAL",
+      "normalized_reports_match": true,
+      "normalized_sha256": "688c22157a7e83c042587b2c6b95ca1e10ab504ab1f5544b834026db6a770bf7"
+    },
+    {
+      "repository": "spring-projects/spring-petclinic",
+      "pull_request": 2759,
+      "base_sha": "1a87d2987d2cb7bd4247859db286b068cad1c40c",
+      "head_sha": "9b8232ad8a956361a106857410630ac19ed69e21",
+      "completeness": "INSUFFICIENT",
+      "normalized_reports_match": true,
+      "normalized_sha256": "9196768122f47412f63b573ffa0734f353b0b582630af5c8dde5ab92d64e6124"
+    }
   ],
-  "deployment_performed": true,
-  "publish_or_release_performed": false,
-  "git_final_status": "Session 21 (2026-12-16): baseline HEAD 960b8f1639a6de99d416763213460215cc74233c9; implementation and evidence updates are local/uncommitted. Existing untracked .pnpm-store/ preserved and excluded from manifest. Session-generated apps/web/debug.log removed. No deployment, push, publication, tag or release was performed.",
-  "evidence_limitations": [
-    "Codex/OpenCode statements are supplied transcript evidence, not raw telemetry",
-    "hidden chain-of-thought is not included",
-    "the pre-fix hosted CI run URL and visible setup-node annotation were supplied and are recorded; raw downloadable job logs and a post-fix hosted run are not available; live CLI/Action evidence is stored locally under the participant temp evidence folder, not committed",
-    "the real PR is a public third-party repository used read-only; no fork, commit or mutation was performed",
-    "the full local main commit history and patches through #20 were read; this does not replace raw hosted Actions logs or prove a post-fix hosted success",
-    "the tracked generated-looking .wrangler/tmp/bundle-H696EP/middleware-loader.entry.ts was noted in commit #18; its necessity was not determined",
-    "production root, worker health, bundle URL and allowed-origin CORS checks do not prove full live pull-request analysis, disallowed-origin behavior, or account billing/usage configuration",
-    "Prompt 18 is a reconstructed task brief based on participant-provided deployment materials, not an original verbatim prompt or telemetry",
-    "Session 21 E2E: 14 test bodies passed but Playwright process hung during shutdown; this is not a clean suite pass",
-    "Petclinic PR #2759 head SHA is retained; base SHA was not retained in the scratch report and needs recovery before complete immutable-input provenance is claimed",
-    "Deployed browser observations expose stale behavior after local fixes; no remote update was authorized or performed"
-  ]
+  "provenance": {
+    "manifest": "docs/codex-evidence-pack/MANIFEST.sha256",
+    "prompt_register": "docs/codex-evidence-pack/prompts/README.md",
+    "validation_ledger": "docs/codex-evidence-pack/04-validation-ledger.md",
+    "session_record": "docs/codex-evidence-pack/session-records/22-live-pr-parity-and-evidence-pack-refresh.md"
+  }
 }

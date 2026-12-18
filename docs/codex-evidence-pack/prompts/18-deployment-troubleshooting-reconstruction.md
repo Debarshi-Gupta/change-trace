@@ -12,6 +12,6 @@ This is a **reconstructed task brief**, not a verbatim historical prompt. It sum
 
 - **Basis:** Participant-provided deployment checklist and command transcript; screenshot showing the archive-download error; later Wrangler account identity and Pages project list showing project `changetrace` with domain `changetrace-3ws.pages.dev`; repository Worker config; read-only production endpoint, bundle and CORS checks on 15 December 2026.
 - **Confidence:** High for the observed project-name/domain mismatch and the need to align Vite Worker URL with the allowlisted production origin. The screenshot itself does not independently prove which of those conditions caused the earlier error; both were checked against the supplied deployment state.
-- **Model attribution:** GPT 6 Luna, participant-specified; not independently verified from telemetry.
-- **Reasoning effort:** High, retrospective estimate for cross-checking frontend build-time configuration, Pages project identity, Worker CORS and health; not execution telemetry.
+- **Implementation attribution:** OpenAI GPT-6 Luna; Medium/High modes only, per developer confirmation.
+- **Reasoning effort:** High task estimate; no per-session telemetry claimed.
 - **Boundary:** This reconstruction does not represent the actual original prompt, a private reasoning transcript, or authorization to repeat a deployment.

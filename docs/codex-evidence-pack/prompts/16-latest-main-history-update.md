@@ -6,8 +6,8 @@
 
 ## Attribution
 
-- **Model:** GPT 6 Luna (participant-specified; not telemetry-confirmed).
-- **Reasoning effort:** High (retrospective estimate for reviewing eight commits and reconciling linked evidence documents; not execution telemetry).
+- **Implementation attribution:** OpenAI GPT-6 Luna; Medium/High modes only, per developer confirmation.
+- **Reasoning effort:** High task estimate; no per-session telemetry claimed.
 - **Date:** 15 December 2026.
 - **Scope:** Review the local `main` history beyond the previous evidence-pack snapshot, inspect the actual commit patches, and update the pack's history, provenance, current status, and integrity manifest.
 

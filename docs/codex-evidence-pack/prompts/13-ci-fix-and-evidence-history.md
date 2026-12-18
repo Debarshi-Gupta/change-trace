@@ -1,7 +1,7 @@
 # Prompt 13 — CI fix and evidence-pack history request
 
-**Received:** 14 December 2026 (Asia/Kolkata)  
-**Model attribution:** GPT 6 Luna (participant-specified; not telemetry-verified)  
+**Received:** 14 December 2026 (Asia/Kolkata)
+**Model attribution:** OpenAI GPT-6 Luna (developer-confirmed attribution)
 **Reasoning effort:** High (retrospective estimate for the combined workflow diagnosis and full-history evidence update; not telemetry-verified)
 
 ## Verbatim user message

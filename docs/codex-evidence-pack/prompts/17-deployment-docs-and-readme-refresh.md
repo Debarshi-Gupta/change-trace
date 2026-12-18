@@ -10,8 +10,8 @@
 
 ## Attribution and scope
 
-- **Model:** GPT 6 Luna (participant-specified; not telemetry-confirmed).
-- **Reasoning effort:** High (retrospective estimate for reconciling product state, deployment configuration, provider instructions, README narrative, and evidence provenance; not execution telemetry).
+- **Implementation attribution:** OpenAI GPT-6 Luna; Medium/High modes only, per developer confirmation.
+- **Reasoning effort:** High task estimate; no per-session telemetry claimed.
 - **Date:** 15 December 2026.
 - **Requested deliverables:** root README refresh; deployment runbook with relevant provider and project links; evidence-pack updates that distinguish exact prompts from reconstruction.
 

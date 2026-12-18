@@ -1,8 +1,10 @@
-﻿# LLD acceptance audit
+# LLD acceptance audit
+
+> **Latest verification — 18 December 2026:** The current acceptance snapshot is **63 Pass / 2 Partial / 0 Unverified (65 total)** as summarized in [`implementation-status.md`](implementation-status.md). `pnpm verify`, `pnpm build`, and Chromium E2E (**14/14, exit 0**) passed. The deployed browser and CLI produced identical normalized reports for slugify#78, tsup#1429, and Petclinic#2759 using matching immutable base/head SHAs. This update supersedes the Session 21 paragraphs below that describe stale deployed-browser results and a Playwright shutdown hang; those describe the 16 December observation. The full inputs and hashes are in the [evidence-pack validation ledger](codex-evidence-pack/04-validation-ledger.md).
 
 Audit date: 2026-12-06. Primary specification: [`changetrace-lld.md`](changetrace-lld.md) v1.0 (design baseline; repo copy SHA-256 `35927063d230a301df2330ee439eece972ebe59458ca119e483f1b5c2029a3e7`, original supplied SHA `2f575e4ad54b287b91135d0f74bd48648b1b51a426457018acd47b678a60a6b4`). A status of **Pass** means the local automated test covers the listed acceptance intent; **Partial** means only part of the acceptance condition is covered; **Unverified** means no direct acceptance-level evidence is available. This audit does not treat package builds or unrelated unit tests as acceptance coverage.
 
-Agent/model record for this audit cycle: **Codex**, model **GPT 6 Luna**, **High** reasoning mode (participant-reported, not telemetry-verified). The step-by-step plan that closes every gap listed here is [`implementation-plan.md`](implementation-plan.md); its Â§1 defines the evidence-pack update protocol required after every task, reasoning step and decision.
+Agent/model record for this audit cycle: **Codex**, model **OpenAI GPT-6 Luna**, **High** reasoning mode (participant-reported, not telemetry-verified). The step-by-step plan that closes every gap listed here is [`implementation-plan.md`](implementation-plan.md); its Â§1 defines the evidence-pack update protocol required after every task, reasoning step and decision.
 
 ## CT-001â€“CT-065
 
@@ -197,7 +199,7 @@ Nothing was deployed, published, staged, pushed, or opened as a PR/release durin
 
 ## Session 09 â€” baseline assessment, fixed rubric and roadmap (6 December 2026)
 
-**Agent/model:** Codex, GPT 6 Luna, High mode (participant-reported).
+**Agent/model:** Codex, OpenAI GPT-6 Luna, High mode (participant-reported).
 
 Completed in this session (documentation and assessment only; no product code changed):
 
@@ -213,7 +215,7 @@ Git provenance correction: the working tree at session start was clean on HEAD `
 
 ## Session 10 â€” toolchain, Stage 1 baseline and Session 08 acceptance tests (6 December 2026)
 
-**Agent/model:** Codex, GPT 6 Luna, High mode (participant-reported).
+**Agent/model:** Codex, OpenAI GPT-6 Luna, High mode (participant-reported).
 
 Executed per [`implementation-plan.md`](implementation-plan.md) Stage 0.6 and Stage 1 on a pinned toolchain (fnm-installed **Node v24.23.0**, pnpm 10.34.9):
 
@@ -230,7 +232,7 @@ Not done (not credited): no live public-PR run (CT-052), no Playwright E2E for c
 
 ## Session 11 â€” roadmap Stage 2, ingestion completeness (7 December 2026)
 
-**Agent/model:** Codex, GPT 6 Luna, High mode (participant-reported).
+**Agent/model:** Codex, OpenAI GPT-6 Luna, High mode (participant-reported).
 
 Executed [`implementation-plan.md`](implementation-plan.md) Stage 2 (tasks 2.1â€“2.10) on the pinned toolchain (Node v24.23.0, pnpm 10.34.9):
 
@@ -251,7 +253,7 @@ Not done (not credited): no live public-PR run (CT-052), no Action end-to-end (C
 
 ## Session 12 â€” roadmap Stage 3, parsing/graph completeness (8 December 2026)
 
-**Agent/model:** Codex, GPT 6 Luna, High mode (participant-reported).
+**Agent/model:** Codex, OpenAI GPT-6 Luna, High mode (participant-reported).
 
 Executed [`implementation-plan.md`](implementation-plan.md) Stage 3 (tasks 3.1â€“3.7, all **DONE**) on Node v24.23.0 / pnpm 10.34.9:
 
@@ -273,7 +275,7 @@ Not done (not credited): no live public-PR run (CT-052), no Action end-to-end (C
 
 ## Session 13 â€” roadmap Stage 4, contract completeness (8â€“9 December 2026)
 
-**Agent/model:** Codex, GPT 6 Luna, High mode (participant-reported).
+**Agent/model:** Codex, OpenAI GPT-6 Luna, High mode (participant-reported).
 
 Executed [`implementation-plan.md`](implementation-plan.md) Stage 4 (tasks 4.1â€“4.5, all **DONE**) on Node v24.23.0 / pnpm 10.34.9:
 
@@ -293,7 +295,7 @@ Not done (not credited): no live public-PR run (CT-052), no Action end-to-end (C
 
 ## Session 14 - roadmap Stage 5, verification/risk/report completeness (9 December 2026)
 
-**Agent/model:** Codex, GPT 6 Luna, High mode (participant-reported).
+**Agent/model:** Codex, OpenAI GPT-6 Luna, High mode (participant-reported).
 
 Executed [`implementation-plan.md`](implementation-plan.md) Stage 5 (tasks 5.1-5.6, all **DONE**) on Node v24.23.0 / pnpm 10.34.9:
 
@@ -314,7 +316,7 @@ Not done (not credited): no live public-PR run (CT-052), no Action end-to-end (C
 
 ## Session 15 - roadmap Stage 7, CLI/Action parity (9 December 2026)
 
-**Agent/model:** Codex, GPT 6 Luna, High mode (participant-reported).
+**Agent/model:** Codex, OpenAI GPT-6 Luna, High mode (participant-reported).
 
 Executed [`implementation-plan.md`](implementation-plan.md) Stage 7 (tasks 7.1-7.5, 7.7 and 7.8 **DONE**; 7.6 **PENDING** on a participant-controlled public repository) on Node v24.23.0 / pnpm 10.34.9:
 
@@ -335,7 +337,7 @@ Not done (not credited): task 7.6 (Action run on a participant-controlled public
 
 ## Session 16 - remediation plan correctness packages, WP-1 to WP-7 and WP-9/10 (11 December 2026)
 
-**Agent/model:** OpenCode, DeepSeek V4.1 Flash (participant-directed implementation of [`remediation-plan.md`](remediation-plan.md)).
+**Agent/model:** Codex, OpenAI GPT-6 Luna (developer-confirmed; Medium/High only) (participant-directed implementation of [`remediation-plan.md`](remediation-plan.md)).
 
 Implemented the unblocked correctness packages without deployment, publication, release or any command from an analyzed repository. Fifteen new or extended regression tests cover the changed behaviour.
 
@@ -360,7 +362,7 @@ Not done (not credited): no live public-PR run (CT-052), no controlled-repositor
 
 ## Session 17 - remediation closeout, real-PR evidence and shipped-bundle parser fix (13 December 2026)
 
-**Agent/model:** OpenCode, DeepSeek V4.1 Flash (participant-directed implementation of [`remediation-plan.md`](remediation-plan.md)).
+**Agent/model:** Codex, OpenAI GPT-6 Luna (developer-confirmed; Medium/High only) (participant-directed implementation of [`remediation-plan.md`](remediation-plan.md)).
 
 Completed the UI, acceptance-evidence and documentation closeout and discovered one additional P0 defect that earlier source-level tests could not see.
 

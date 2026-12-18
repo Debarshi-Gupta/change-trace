@@ -4,7 +4,7 @@
 
 **Plan version:** 1.0
 **Authored:** 6 December 2026 (Asia/Kolkata)
-**Authoritative agent/model record:** Codex, GPT 6 Luna, High reasoning mode (participant-reported; recorded per `docs/codex-evidence-pack/README.md`)
+**Authoritative agent/model record:** Codex, OpenAI GPT-6 Luna, High reasoning mode (participant-reported; recorded per `docs/codex-evidence-pack/README.md`)
 **Primary specification:** [`docs/changetrace-lld.md`](changetrace-lld.md) v1.0 (design baseline)
 **Companion (informational only):** [`docs/changetrace-free-deployment-plan.md`](changetrace-free-deployment-plan.md)
 **Companion acceptance matrix:** [`implementation-audit.md`](implementation-audit.md)

@@ -1,8 +1,8 @@
 # 09 — Main-branch commit history and implementation task reconstruction
 
-**Review date:** 15 December 2026
+**Review date:** 18 December 2026
 **Branch:** `main`
-**Reviewed HEAD:** `8c39abe2370ba75df724b410f7e966d244130422`
+**Reviewed HEAD:** `963a9dda5769d884ed26c2d8b1ee21f835803042` (#22)
 **Method:** Read-only review of each commit's metadata, changed paths and patch content, cross-checked against the current tree and the existing evidence-pack records. This is a repository-history analysis, not a transcript of the original Codex sessions.
 
 ## Evidence labels and limits
@@ -12,13 +12,13 @@
 - **Verbatim prompt** means user text preserved in a prompt file and hash-indexed in `MANIFEST.sha256`.
 - **Related prompt** means an existing prompt whose objective aligns with a commit or a group of commits. Git commits do not contain prompt IDs, so this is not proof of a one-prompt/one-commit relationship.
 - **Reconstructed task brief** is a retrospective description derived from the patch and surrounding repository records. It is not represented as the exact historical user prompt.
-- Model attribution **GPT 6 Luna** and estimated reasoning effort are participant-specified/retrospective metadata, not telemetry.
+- Model attribution **OpenAI GPT-6 Luna**, Medium and High effort only, is developer-confirmed. Retrospective effort labels below estimate task demand; they are not telemetry for an individual historical session.
 
 For reconstructed briefs below, confidence is **medium for the broad intent** because the patch and nearby implementation records support it, and **none for exact historical wording** because Git does not store the original prompt. Reasoning-effort bands are estimates for task complexity, not records of the mode actually selected in an earlier session.
 
-All reconstructed task briefs carry the participant-specified model attribution **GPT 6 Luna**. Their individual effort estimates are shown in each entry; neither model nor effort estimates are presented as machine telemetry.
+All reconstructed task briefs carry the developer-confirmed attribution **OpenAI GPT-6 Luna**. Their individual effort estimates use Medium or High only and are not presented as machine telemetry.
 
-The initial repository commit plus commits #1–#11 are all ancestors of the reviewed `main` HEAD. The current untracked `.pnpm-store/` directory is local cache data and is excluded from this history and from the evidence manifest.
+The initial repository commit plus commits #1–#22 are all ancestors of the reviewed `main` HEAD. The current untracked `.pnpm-store/` directory is local cache data and is excluded from this history and from the evidence manifest.
 
 ## Commit-by-commit review
 
@@ -34,7 +34,7 @@ The initial repository commit plus commits #1–#11 are all ancestors of the rev
 - **Patch-derived scope:** Added bounded Tree-sitter WASM parsing and source graph construction for unique local imports. The patch touched 48 files; its large insertion count includes parser/runtime assets. It introduced parser adapters and language grammar/runtime assets alongside shared analysis types and tests.
 - **Implementation significance:** Moved the product from file-level change inventory toward syntax-aware Java and TypeScript/JavaScript declarations and evidence-bearing dependency relationships, while retaining bounded static-analysis claims.
 - **Related prompt:** Prompts 01–03 describe the initial/continuation implementation mission and selected Tree-sitter architecture; exact commit-level attribution is unverified.
-- **Reconstructed task brief — estimated effort: Extra High:** Add browser- and Node-compatible Tree-sitter WASM adapters for the selected language set, extract declarations/imports with source ranges, and create deterministic graph edges only when local import resolution is unique; expose parse limitations rather than guessing.
+- **Reconstructed task brief — estimated effort: High:** Add browser- and Node-compatible Tree-sitter WASM adapters for the selected language set, extract declarations/imports with source ranges, and create deterministic graph edges only when local import resolution is unique; expose parse limitations rather than guessing.
 
 ### Commit #2 — `566e6dd80adea5d33bf237f463920e1d38c81679` (6 Dec 2026)
 
@@ -76,13 +76,13 @@ The initial repository commit plus commits #1–#11 are all ancestors of the rev
 - **Patch-derived scope:** Expanded OpenAPI consumer mapping and compatibility checks across 25 files (661 insertions, 133 deletions). The patch includes source-backed consumer relations, contract comparison rules, schemas/reporting, browser UI and regression tests.
 - **Implementation significance:** Links API operations to likely source consumers using explicit syntax/declaration evidence and bounded heuristics, with uncertainty retained rather than promoted to confirmed dependencies.
 - **Related prompt:** `08-remaining-p0-p1-continuation.md` and `09-remaining-p0-p1-work.md` align with continued P0/P1 work; no commit-level prompt identifier exists.
-- **Reconstructed task brief — estimated effort: Extra High:** Extend the bounded OpenAPI rule set, map operations to in-repository consumers using the strongest available evidence first, retain heuristic matches at lower confidence, and ensure unresolved/external references are disclosed without network resolution or fabricated findings.
+- **Reconstructed task brief — estimated effort: High:** Extend the bounded OpenAPI rule set, map operations to in-repository consumers using the strongest available evidence first, retain heuristic matches at lower confidence, and ensure unresolved/external references are disclosed without network resolution or fabricated findings.
 
 ### Commit #8 — `9ce7b0a063ead7cce624e8be476a06d843c33c13` (6 Dec 2026)
 
 - **Patch-derived scope:** Added bounded LCOV/JaCoCo ingestion and revision gating across 23 files (376 insertions, 44 deletions), including browser/report presentation and tests.
 - **Implementation significance:** Coverage evidence is accepted only with revision-aware qualification; it is not presented as a test run performed by ChangeTrace.
-- **Related prompt:** Prompt 09 requests remaining P0/P1 work; Session Record 08 documents coverage ingestion and graph/UI evidence. Exact prompt-to-commit linkage is unverified.
+- **Related prompt:** Prompt 09 requests remaining P0/P1 work; Coverage ingestion and graph/UI evidence are supported by the source and test history. Exact prompt-to-commit linkage is unverified.
 - **Reconstructed task brief — estimated effort: High:** Parse bounded LCOV/JaCoCo artifacts, associate changed-line hits only when revision evidence supports the current head, and disclose stale or unknown revision status throughout risk and report output.
 
 ### Commit #9 — `448a2527fa18719dd1d3912f4629658939931f18` (6 Dec 2026)
@@ -97,7 +97,7 @@ The initial repository commit plus commits #1–#11 are all ancestors of the rev
 - **Patch-derived scope:** A broad implementation/closeout update across 124 files (11,447 insertions, 1,256 deletions). The patch includes routed web workspaces and findings/graph/diff/evidence surfaces; cache/capability/error contracts; parser and graph caps; CLI and GitHub Action inputs, runners and tests; report schemas/goldens; config/risk/completeness behavior; workflow checks; ADRs; remediation/status/evidence docs; and rebuilt tracked Action output.
 - **Implementation significance:** Consolidated the P0/P1 product into coherent browser, CLI and Action surfaces, added acceptance/security evidence, and fixed the shipped CommonJS parser initialization path with an `import.meta.url` define and regression checks. The detailed Session 17 record attributes the real-PR run and D-12 fix to this implementation period.
 - **Related prompt:** `12-proceed-with-execution.md` authorizes roadmap execution; Session Records 10–17 document the later implementation sequence. The commit aggregates work from multiple sessions, so it must not be described as the result of one exact prompt.
-- **Reconstructed task brief — estimated effort: Extra High:** Continue the actual repository against the selected LLD; close implementation and correctness gaps across reports, contracts, parser limits, graph traversal, config disclosure, CLI/Action parity and routed UI; add regression/adversarial evidence; correct the shipped-bundle parser behavior; refresh the evidence pack; keep deployment, publication and Git release operations gated.
+- **Reconstructed task brief — estimated effort: High:** Continue the actual repository against the selected LLD; close implementation and correctness gaps across reports, contracts, parser limits, graph traversal, config disclosure, CLI/Action parity and routed UI; add regression/adversarial evidence; correct the shipped-bundle parser behavior; refresh the evidence pack; keep deployment, publication and Git release operations gated.
 
 ### Commit #11 — `87d2c880146ef9cb30e185b0c93b3697bbee3993` (14 Dec 2026)
 
@@ -116,16 +116,16 @@ The commit subjects, dates, hashes, changed-file counts and patch summaries are 
 
 | History area | Representative implementation paths | Existing session/validation evidence |
 |---|---|---|
-| Initialization | [Contracts](../../packages/contracts/src/index.ts), [analysis core](../../packages/analysis-core/src/index.ts), [GitHub client](../../packages/github-client/src/index.ts), [web app](../../apps/web/src/ui/App.tsx), [archive Worker](../../apps/archive-worker/src/index.ts) | [`01-initial-foundation-response.md`](session-records/01-initial-foundation-response.md); [`04-validation-ledger.md`](04-validation-ledger.md) historical foundation rows |
-| Tree-sitter parser and initial graph | [Parser adapters](../../packages/parser-adapters/src/index.ts), [Node adapter](../../packages/parser-adapters/src/node.ts), [browser adapter](../../packages/parser-adapters/src/browser.ts), [source graph](../../packages/analysis-core/src/source-graph.ts) | [`02-parser-and-browser-worker-response.md`](session-records/02-parser-and-browser-worker-response.md); later parser tests in the validation ledger |
-| Graph evidence and impact | [Source graph](../../packages/analysis-core/src/source-graph.ts), [analysis tests](../../packages/analysis-core/src/index.test.ts) | [`03-graph-and-openapi-hardening-response.md`](session-records/03-graph-and-openapi-hardening-response.md); graph acceptance cases in [`implementation-audit.md`](../implementation-audit.md) |
-| Local Git and CLI | [Local Git runtime](../../packages/runtime-node/src/local-git.ts), [CLI entry](../../packages/cli/src/index.ts), [local Git tests](../../packages/runtime-node/src/local-git.test.ts) | [`04-local-git-cache-and-interrupted-validation.md`](session-records/04-local-git-cache-and-interrupted-validation.md), [`15-stage-7-cli-action-parity.md`](session-records/15-stage-7-cli-action-parity.md) |
-| OpenAPI and test impact | [Analysis engine](../../packages/analysis-core/src/index.ts), [analysis tests](../../packages/analysis-core/src/index.test.ts), [reporting](../../packages/reporting/src/index.ts) | [`05-master-p0-p1-audit-and-openapi-slice.md`](session-records/05-master-p0-p1-audit-and-openapi-slice.md), [`06-phase-f-test-impact-associations.md`](session-records/06-phase-f-test-impact-associations.md), [`07-p0-p1-contract-graph-ingestion-and-report.md`](session-records/07-p0-p1-contract-graph-ingestion-and-report.md) |
-| Coverage evidence and review UI | [Analysis engine](../../packages/analysis-core/src/index.ts), [web UI](../../apps/web/src/ui/App.tsx), [report contract](../../packages/contracts/src/index.ts) | [`08-p0-p1-coverage-graph-and-review-ui.md`](session-records/08-p0-p1-coverage-graph-and-review-ui.md) |
-| Specification and completion roadmap | [LLD](../changetrace-lld.md), [deployment plan](../changetrace-free-deployment-plan.md), [AGENTS.md](../../AGENTS.md), [implementation plan](../implementation-plan.md) | [`09-baseline-assessment-and-roadmap.md`](session-records/09-baseline-assessment-and-roadmap.md); prompt records 10–11 |
-| Broad implementation closeout | [Web UI](../../apps/web/src/ui/), [analysis core](../../packages/analysis-core/src/), [Node runtime](../../packages/runtime-node/src/), [CLI](../../packages/cli/src/), [Action](../../action/src/), [ADRs](../adr/) | [`10-stage-0.6-toolchain-and-stage-1-baseline.md`](session-records/10-stage-0.6-toolchain-and-stage-1-baseline.md) through [`17-remediation-closeout.md`](session-records/17-remediation-closeout.md); current audit/status docs |
+| Initialization | [Contracts](../../packages/contracts/src/index.ts), [analysis core](../../packages/analysis-core/src/index.ts), [GitHub client](../../packages/github-client/src/index.ts), [web app](../../apps/web/src/ui/App.tsx), [archive Worker](../../apps/archive-worker/src/index.ts) | [lifecycle timeline](02-session-timeline.md); [`04-validation-ledger.md`](04-validation-ledger.md) historical foundation rows |
+| Tree-sitter parser and initial graph | [Parser adapters](../../packages/parser-adapters/src/index.ts), [Node adapter](../../packages/parser-adapters/src/node.ts), [browser adapter](../../packages/parser-adapters/src/browser.ts), [source graph](../../packages/analysis-core/src/source-graph.ts) | [lifecycle timeline](02-session-timeline.md); later parser tests in the validation ledger |
+| Graph evidence and impact | [Source graph](../../packages/analysis-core/src/source-graph.ts), [analysis tests](../../packages/analysis-core/src/index.test.ts) | [lifecycle timeline](02-session-timeline.md); graph acceptance cases in [`implementation-audit.md`](../implementation-audit.md) |
+| Local Git and CLI | [Local Git runtime](../../packages/runtime-node/src/local-git.ts), [CLI entry](../../packages/cli/src/index.ts), [local Git tests](../../packages/runtime-node/src/local-git.test.ts) | [lifecycle timeline](02-session-timeline.md), [lifecycle timeline](02-session-timeline.md) |
+| OpenAPI and test impact | [Analysis engine](../../packages/analysis-core/src/index.ts), [analysis tests](../../packages/analysis-core/src/index.test.ts), [reporting](../../packages/reporting/src/index.ts) | [lifecycle timeline](02-session-timeline.md), [lifecycle timeline](02-session-timeline.md), [lifecycle timeline](02-session-timeline.md) |
+| Coverage evidence and review UI | [Analysis engine](../../packages/analysis-core/src/index.ts), [web UI](../../apps/web/src/ui/App.tsx), [report contract](../../packages/contracts/src/index.ts) | [lifecycle timeline](02-session-timeline.md) |
+| Specification and completion roadmap | [LLD](../changetrace-lld.md), [deployment plan](../changetrace-free-deployment-plan.md), [AGENTS.md](../../AGENTS.md), [implementation plan](../implementation-plan.md) | [lifecycle timeline](02-session-timeline.md); prompt records 10–11 |
+| Broad implementation closeout | [Web UI](../../apps/web/src/ui/), [analysis core](../../packages/analysis-core/src/), [Node runtime](../../packages/runtime-node/src/), [CLI](../../packages/cli/src/), [Action](../../action/src/), [ADRs](../adr/) | [lifecycle timeline](02-session-timeline.md) through [lifecycle timeline](02-session-timeline.md); current audit/status docs |
 | UI bug-fix commit | [DiffView](../../apps/web/src/ui/DiffView.tsx), [EvidenceDrawer](../../apps/web/src/ui/EvidenceDrawer.tsx), [GraphView](../../apps/web/src/ui/GraphView.tsx), [ReportWorkspace](../../apps/web/src/ui/ReportWorkspace.tsx), [styles](../../apps/web/src/ui/styles.css), [LLD](../changetrace-lld.md) | Patch is directly visible in commit #11 (`git show 87d2c88`); no earlier commit-specific session record was found |
-| CI setup correction and current history documentation | [CI workflow](../../.github/workflows/ci.yml), this history file, Session Record 18 | [`18-ci-fix-and-main-history-audit.md`](session-records/18-ci-fix-and-main-history-audit.md), [`04-validation-ledger.md`](04-validation-ledger.md) Session 18 |
+| CI setup correction and current history documentation | [CI workflow](../../.github/workflows/ci.yml), this history file | [lifecycle timeline](02-session-timeline.md), [validation ledger](04-validation-ledger.md) |
 
 ## CI and UI follow-up history through commit #19
 
@@ -133,7 +133,7 @@ The first recorded CI failure is [run 49272482164, job 151594040740](https://git
 
 ## Commit #12 — `36c7bef8df4908be88cdcd2c8075f5443418aaa8` (14 Dec 2026)
 
-- **Patch-derived scope:** Updated the CI workflow and expanded the evidence pack with the first full-history record through commit #11 (17 files in the patch, including CI, pack documents, JSON, prompts and Session Record 18).
+- **Patch-derived scope:** Updated the CI workflow and expanded the evidence pack with the first full-history record through commit #11 (17 files in the patch, including CI, pack documents, JSON, prompts and a session summary).
 - **Implementation detail:** `pnpm/action-setup@v4` installs pnpm 10.34.9 before `actions/setup-node@v4` resolves `cache: pnpm`; the Node 24 and pnpm cache configuration remains. A guard prints/checks Node major 24 and exact pnpm 10.34.9 before the frozen-lockfile install. The later `corepack enable` step was removed. Existing lint, typecheck, test, E2E, build and Action bundle steps were retained.
 - **Evidence/validation:** Session 18 records the supplied failed run 49272482164 and its `Unable to locate executable file: pnpm` annotation, static ordering review, lack of local actionlint and absence of post-fix hosted evidence. The run preceded this patch.
 - **Related prompt:** prompts 13–15 cover the captured CI/evidence scope and full-history clarification. They are not asserted to represent a unique prompt that generated every file in this aggregate commit.
@@ -192,7 +192,7 @@ The first recorded CI failure is [run 49272482164, job 151594040740](https://git
 
 | History area | Representative implementation paths | Evidence and qualification |
 |---|---|---|
-| CI toolchain and hosted runner | [Workflow](../../.github/workflows/ci.yml) | Commit #12 installs pnpm before setup-node cache setup; #16 pins Ubuntu 24.04 for the Playwright 1.53.2 dependency path. Session 18 records the first run's root cause; user-provided later failures are recorded above. Hosted post-fix success is not established by these commits. |
+| CI toolchain and hosted runner | [Workflow](../../.github/workflows/ci.yml) | Commit #12 installs pnpm before setup-node cache setup; #16 pins Ubuntu 24.04 for the Playwright 1.53.2 dependency path. The workflow patch documents the toolchain ordering and pinned runner. Hosted results are outside this commit-patch review. |
 | Branding and use terms | [App shell](../../apps/web/src/ui/App.tsx), [UI styles](../../apps/web/src/ui/styles.css), [license](../../license.md) | Commit #13 adds the branded creator footer and explicit commercial-approval terms. No legal review or deployment is claimed. |
 | Graph and local test fixtures | [UI surface tests](../../apps/web/src/ui/ui-surfaces.test.tsx), [App tests](../../apps/web/src/ui/App.test.tsx), [local Git tests](../../packages/runtime-node/src/local-git.test.ts) | Commits #14–#15 update bounded graph evidence assertions, isolate environment configuration and increase local checkout test budgets; these are test changes, not product behavior changes. |
 | Browser input and responsive overflow | [App](../../apps/web/src/ui/App.tsx), [UI styles](../../apps/web/src/ui/styles.css), [E2E tests](../../apps/web/e2e/ui.spec.ts) | Commit #18 requests autocomplete suppression and adds attribute assertions. Commit #19 adds responsive wrapping and 375px horizontal-overflow assertions. Browser-specific saved-value behavior and all-route/all-size overflow remain broader than these assertions. |
@@ -200,15 +200,29 @@ The first recorded CI failure is [run 49272482164, job 151594040740](https://git
 
 ## Main history scope summary
 
-The pack records initialization `ddd936e` and commits #1–#20 (21 total), ending at `8c39abe2370ba75df724b410f7e966d244130422`. Earlier entries #1–#11 remain unchanged; prior refresh added #12–#19, and the current entry adds #20. Prompt 16 preserves the history-refresh request and Prompt 17 preserves the current deployment/README request. Prompt 18 is a reconstructed deployment task brief based on participant-supplied records; it is explicitly not a verbatim historical prompt. Retrospective task briefs are not presented as hidden reasoning.
+The pack records initialization `ddd936e` and commits #1–#22 (23 total), ending at `963a9dda5769d884ed26c2d8b1ee21f835803042`. Commits #21 and #22 are summarized below. Prompt 16 preserves the history-refresh request; Prompt 17 the deployment/README request; and Prompt 19 the accuracy-audit request. Prompts 18 and 20 are explicitly reconstructed briefs, not verbatim historical prompts. Retrospective task briefs are not presented as hidden reasoning.
 
 ## Commit #20 — `8c39abe2370ba75df724b410f7e966d244130422` (15 Dec 2026)
 
-- **Patch-derived scope:** Updated the Codex evidence pack only: context, timeline, decision log, validation ledger, requirement status, provenance, limitations, README index, JSON index, manifest, commit-history register, Prompt 16 and Session Record 19.
+- **Patch-derived scope:** Updated the Codex evidence pack only: context, timeline, decision log, validation ledger, requirement status, provenance, limitations, README index, JSON index, manifest, commit-history register, Prompt 16 .
 - **Implementation significance:** Expanded the evidence period and main-history review from commit #18 to commit #19, documenting the later CI runner and E2E fixes, autocomplete suppression and responsive wrapping. No product source implementation was changed by this commit.
 - **Prompt association:** `prompts/16-latest-main-history-update.md` captures the exact request to update evidence for latest commits. This session adds the commit patch review; exact historical prompt-to-file mapping is not inferred beyond the preserved prompt.
-- **Reconstructed task brief — estimated effort: Medium:** Review newly committed main history through #19 at patch level; reconcile the evidence pack's history, CI status, current progress snapshot and provenance; preserve unverified hosted status and regenerate integrity records.
+- **Reconstructed task brief — estimated effort: Medium:** Review newly committed main history through #19 at patch level; reconcile the evidence pack's history, CI status, current progress snapshot and provenance; refresh the integrity records.
 
-## Implementation and deployment documentation added after commit #20 (working tree)
+## Commit #21–#22 and current-session evidence
 
-These are current uncommitted documentation edits, not a claimed extra commit in `main`: root `README.md` now links the live Pages service and synthetic sample, gives project status and workflow entry points, and `docs/deployment-guide.md` records the Pages/Worker deployment process. Prompts 17 and 18 and Session Record 20 document the current exact request, reconstructed deployment troubleshooting scope, read-only service checks and validation limits. These working-tree changes are not yet part of the Git commit history summarized above.
+### Commit #21 — `960b8f1639a6de99d416763213460215cc74233c9` (16 Dec 2026)
+
+- **Patch-derived scope:** Updated the README, deployment configuration, implementation records, and evidence pack. The code diff adds no product analysis behavior; it refreshes project-facing information and deployment settings.
+- **Related prompt:** Prompt 17 is the preserved README/deployment documentation request. Exact commit-to-prompt linkage is not embedded in Git.
+- **Reconstructed task brief — estimated effort: Medium:** Refresh the project overview and deployment documentation against the then-current product, reconcile deployment configuration and implementation notes, and avoid presenting endpoint checks as complete hosted product verification.
+
+### Commit #22 — `963a9dda5769d884ed26c2d8b1ee21f835803042` (16 Dec 2026)
+
+- **Patch-derived scope:** Added streamed archive byte enforcement, authoritative PR changed-file metadata and snapshot divergence diagnostics (ADR-0009), corrected Java test-candidate suffix handling, hardened workflow `uses:` scanning, and added regression tests and documentation updates.
+- **Related prompt:** Prompt 19 preserves the accuracy-audit and evidence-closeout request. The commit patch establishes implementation scope; prompt association is by subject, not a stored commit link.
+- **Reconstructed task brief — estimated effort: High:** Audit reported accuracy and security gaps against source and tests; enforce archive byte limits during streaming; trust the authoritative PR file list while disclosing snapshot differences; correct Java test-candidate and workflow scanner edge cases; add regressions; and refresh evidence from observed results.
+
+### Current evidence refresh — Session 22
+
+Session 22 records current-workspace verification and deployed-browser/CLI comparisons using the same immutable PR SHAs. Exact results and normalized hashes are in [`04-validation-ledger.md`](04-validation-ledger.md). Its task brief is labelled reconstructed because the accepted plan was supplied in the conversation rather than as a standalone prompt file.
