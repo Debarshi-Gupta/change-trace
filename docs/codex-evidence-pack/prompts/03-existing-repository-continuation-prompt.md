@@ -1,3 +1,15 @@
+# Prompt 03 — Codex Continuation Prompt — Finish the Existing ChangeTrace Implementation
+
+## Record metadata
+
+- **Date:** 2026-12-06
+- **Commit:** #2
+- **Implementation environment:** Existing local ChangeTrace workspace
+- **Project:** ChangeTrace
+- **Repository:** [https://github.com/Debarshi-Gupta/change-trace](https://github.com/Debarshi-Gupta/change-trace)
+
+## User prompt text
+
 # Codex Continuation Prompt — Finish the Existing ChangeTrace Implementation
 
 **Repository:** `https://github.com/Debarshi-Gupta/change-trace`  
@@ -394,3 +406,7 @@ At the end, provide a concise but evidence-based engineering completion report c
 Do not claim completion because the app builds or because the test count increased. The central ChangeTrace value is a verifiable chain from an actual PR change to parsed source evidence, impacted dependencies/consumers, contract risks, candidate tests and an explainable release recommendation. Complete that chain first.
 
 **Start now with Phase 0 in this already-open repository and this same Codex conversation. Do not clone, reinitialize, scaffold a replacement, or start over. Audit the actual current working tree, preserve every existing valid or uncommitted change, and then implement the remaining scope phase by phase until the LLD P0/P1 release gates are met or a real external blocker prevents further progress. Leave all changes uncommitted and unstaged for the user.**
+
+## Archive notes
+
+None.

@@ -1,3 +1,15 @@
+# Prompt 01 — Codex Master Implementation Prompt — ChangeTrace
+
+## Record metadata
+
+- **Date:** 2026-12-05
+- **Commit:** Repository initialization
+- **Implementation environment:** Existing local ChangeTrace workspace
+- **Project:** ChangeTrace
+- **Repository:** [https://github.com/Debarshi-Gupta/change-trace](https://github.com/Debarshi-Gupta/change-trace)
+
+## User prompt text
+
 # Codex Master Implementation Prompt — ChangeTrace
 
 ## Mission
@@ -590,3 +602,7 @@ When implementation reaches the local release-readiness gate, provide a concise 
 Do not describe the implementation as complete if release gates remain open. Do not finish with only a proposal or list of future tasks: implement as much of the LLD as possible first, then report any genuine remaining limitations.
 
 **Begin now by inspecting the empty project directory, locating and reading both specifications in full, and creating the root `AGENTS.md`. Then execute the phases above in order.**
+
+## Archive notes
+
+None.

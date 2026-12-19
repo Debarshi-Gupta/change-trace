@@ -1,3 +1,15 @@
+# Prompt 05 — Codex Continuation Prompt — Complete the Remaining ChangeTrace v1.0 LLD Scope
+
+## Record metadata
+
+- **Date:** 2026-12-06
+- **Commit:** #4
+- **Implementation environment:** Existing local ChangeTrace workspace
+- **Project:** ChangeTrace
+- **Repository:** [https://github.com/Debarshi-Gupta/change-trace](https://github.com/Debarshi-Gupta/change-trace)
+
+## User prompt text
+
 # Codex Continuation Prompt — Complete the Remaining ChangeTrace v1.0 LLD Scope
 
 **Repository:** `https://github.com/Debarshi-Gupta/change-trace`  
@@ -371,3 +383,7 @@ Do not claim release readiness solely because build/lint/typecheck/unit tests pa
 **actual base/head PR change → parsed source evidence → supported dependency graph → direct/transitive impacted components → contract findings/consumers → test candidates and verification gaps → explainable risk/release recommendation → validated JSON/Markdown and usable UI.**
 
 Complete that chain before optional polish. Continue now in this same workspace.
+
+## Archive notes
+
+None.

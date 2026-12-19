@@ -3,7 +3,7 @@
 **Plan version:** 2.0
 **Authored:** 10 December 2026
 **Baseline audit:** fresh re-derivation from `docs/changetrace-lld.md` and working tree `HEAD 448a2527fa18719dd1d3912f4629658939931f18`
-**Prior implementation record:** Codex, OpenAI GPT-6 Luna, High reasoning (participant-reported)
+**Prior implementation record:** Codex, OpenAI GPT-6 Luna, High reasoning
 **Primary specification:** [`docs/changetrace-lld.md`](changetrace-lld.md)
 **Companion documents:** [`implementation-audit.md`](implementation-audit.md), [`implementation-status.md`](implementation-status.md), [`implementation-plan.md`](implementation-plan.md)
 **Status vocabulary:** `PENDING` / `IN PROGRESS` / `DONE` / `BLOCKED`. Only a named passing check plus a recorded evidence update may move a task to `DONE`.

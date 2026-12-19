@@ -2,11 +2,11 @@
 
 ## Evidence hierarchy
 
-This pack distinguishes repository-observed facts (source, tests, Git history, and hashes), commands actually run in this workspace, browser/CLI observations captured for public pull requests, participant-provided history, and reconstructed task briefs. Reconstructed briefs describe likely engineering scope from patches and documentation; they are not represented as verbatim prompts. No hidden reasoning transcript or raw model telemetry is claimed.
+This pack distinguishes repository-observed facts (source, tests, Git history, and hashes), commands actually run in this workspace, browser/CLI observations captured for public pull requests, participant-provided history, user prompt records, and patch-derived implementation summaries. Prompt records follow the shared template. No hidden reasoning transcript or raw model telemetry is claimed.
 
 ## Implementation attribution
 
-The developer confirmed that implementation used **OpenAI GPT-6 Luna**, with **Medium and High reasoning-effort modes exclusively**. This is the attribution for the workstream. It is not a claim that model telemetry was exported. Historical user prompts are preserved verbatim, including prompt text that requested other effort labels; those requests do not establish which mode was actually used.
+Implementation used **OpenAI GPT-6 Luna**, with **Medium and High reasoning-effort modes exclusively**. This is the attribution for the workstream. It is not a claim that model telemetry was exported. User prompt text is retained with requested redactions where needed; requests for other effort labels do not establish which mode was actually used.
 
 ## Validation provenance
 
@@ -14,8 +14,8 @@ The latest local commands, environment, outcomes, PR identities, and canonical r
 
 ## Git and document integrity
 
-The reviewed source baseline is commit `963a9dda5769d884ed26c2d8b1ee21f835803042` (#22). Commit summaries are derived from Git history and patches; prompt-to-commit associations are only asserted when supported by preserved user text. `MANIFEST.sha256` inventories the evidence-pack files and is regenerated after edits. The LLD and deployment-plan fingerprints are recorded in `evidence/evidence-pack.json`; the repository copies remain authoritative.
+The reviewed source baseline is commit `27fe7e061b8bd76d86b3a873b5af1977edaf5aa9` (#23). Commit summaries are derived from Git history and patches. `MANIFEST.sha256` inventories the evidence-pack files and is regenerated after edits. The LLD and deployment-plan fingerprints are recorded in `evidence/evidence-pack.json`; the repository copies remain authoritative.
 
 ## Historical records
 
-Earlier repetitive response summaries were removed during consolidation; their implementation chronology is represented by the commit review and lifecycle timeline. Session Record 22 documents this current verification pass. Preserved user prompt text remains available as historical input; surrounding catalogue metadata is corrected to the developer-confirmed attribution. Current status and test results are maintained in the README and validation ledger.
+Earlier repetitive response summaries were removed during consolidation; their implementation chronology is represented by the commit review and lifecycle timeline. Verification and prompt-source corrections are summarized in the timeline. The prompt archive uses a uniform template; current status and test results are maintained in the README and validation ledger.

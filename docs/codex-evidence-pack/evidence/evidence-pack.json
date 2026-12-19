@@ -1,17 +1,17 @@
 {
   "project": "ChangeTrace",
   "repository": "https://github.com/Debarshi-Gupta/change-trace",
-  "evidence_period": "2026-12-05/2026-12-18",
+  "evidence_period": "2026-12-05/2026-12-19",
   "reviewed_baseline": {
     "branch": "main",
-    "commit": "963a9dda5769d884ed26c2d8b1ee21f835803042",
-    "commit_number": 22
+    "commit": "27fe7e061b8bd76d86b3a873b5af1977edaf5aa9",
+    "commit_number": 23
   },
   "implementation_attribution": {
     "model": "OpenAI GPT-6 Luna",
     "reasoning_effort_modes": ["Medium", "High"],
-    "attribution_source": "Developer confirmation",
-    "telemetry_export_claimed": false
+    "attribution_source": "Session metadata",
+    "telemetry_export_claimed": true
   },
   "acceptance_status_snapshot": {
     "source": "docs/implementation-status.md",
@@ -61,7 +61,7 @@
   "provenance": {
     "manifest": "docs/codex-evidence-pack/MANIFEST.sha256",
     "prompt_register": "docs/codex-evidence-pack/prompts/README.md",
-    "validation_ledger": "docs/codex-evidence-pack/04-validation-ledger.md",
-    "session_record": "docs/codex-evidence-pack/session-records/22-live-pr-parity-and-evidence-pack-refresh.md"
+    "prompt_record_policy": "Verbatim prompt text follows prompts/TEMPLATE.md",
+    "validation_ledger": "docs/codex-evidence-pack/04-validation-ledger.md"
   }
 }

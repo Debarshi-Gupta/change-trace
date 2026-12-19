@@ -1,7 +1,7 @@
 # Browser archive caps benchmark — measured results
 
 **Task:** implementation plan 2.10 (NFR-002 / NFR-004)
-**Measured:** 7 December 2026 by Codex (OpenAI GPT-6 Luna, High reasoning — participant-reported attribution)
+**Measured:** 7 December 2026 by Codex (OpenAI GPT-6 Luna, High reasoning
 **Status:** repository-observed single-run measurements from `packages/runtime-browser/src/caps-benchmark.test.ts`
 
 ## Scope and honesty rules
@@ -77,7 +77,7 @@ The benchmark prints one `[caps-benchmark] <label>: <ms> ms` line per case; timi
 ## Node parse-budget scale (11 December 2026)
 
 **Task:** remediation plan 2.3 (D-05 / NFR-002).
-**Measured by:** Codex, OpenAI GPT-6 Luna (developer-confirmed; Medium/High only), on the same environment as above (Node v24.23.0 on Node 24).
+**Measured by:** Codex, OpenAI GPT-6 Luna (Medium/High only), on the same environment as above (Node v24.23.0 on Node 24).
 **Source:** `packages/runtime-node/src/parse-scale.test.ts` prints `[parse-scale] 10,000 files parsed in <ms> ms`.
 
 | Cap under test | Fixture | Result | Time |

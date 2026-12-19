@@ -1,3 +1,15 @@
+# Prompt 06 — master implementation prompt
+
+## Record metadata
+
+- **Date:** 2026-12-06
+- **Commit:** #5
+- **Implementation environment:** Existing local ChangeTrace workspace
+- **Project:** ChangeTrace
+- **Repository:** [https://github.com/Debarshi-Gupta/change-trace](https://github.com/Debarshi-Gupta/change-trace)
+
+## User prompt text
+
 Codex Master Implementation Prompt — Complete ChangeTrace Against LLD v1.0
 Repository: https://github.com/Debarshi-Gupta/change-trace
 Working directory: use the already-open cloned repository in the current Codex workspace
@@ -250,7 +262,7 @@ At the end of each implementation task/phase, update the Evidence Pack before mo
 Recommended append-only files (adapt to an existing pack instead of duplicating):
 - README.md: index, scope, how to interpret evidence and explicit statement that pack contents are historical/not authoritative.
 - prompts/: exact prompts, including this master prompt and each subsequent user prompt.
-- session-records/: one concise record per task/phase, in chronological order.
+- Task notes: concise records per task/phase, in chronological order.
 - decision-log.md: append dated decisions/ADRs with linked requirements and tests.
 - validation-ledger.md: append command/test evidence, runtime versions and outcomes.
 - requirement-status.md: current FR/CT matrix derived from source/test audit, with last verified commit.
@@ -280,8 +292,12 @@ At the end of this session, provide an evidence-based engineering report:
 6. Exact validation commands, Node/pnpm versions, lint/typecheck/unit/integration/E2E/build/CLI/Action/security/performance results. Clearly label live GitHub and Action tests not run.
 7. Implementation completion percentage and pending percentage, effort-weighted with explanation. Separately report strictly Pass CT cases /65. Separately report deployment preparation and actual deployment status; actual deployment must remain Not deployed.
 8. Remaining blockers by P0/P1 priority and any LLD deviation/ADR.
-9. Evidence Pack files updated, exact prompt(s) captured, latest session record and manifest status.
+9. Evidence Pack files updated, exact prompt(s) captured, latest task note and manifest status.
 10. Confirm all changes are unstaged and ready for the user to inspect and commit manually.
 Do not say “complete”, “release-ready” or provide a high percentage because the project builds. The central acceptance is the evidence-backed chain from actual PR changes to impacted dependencies/consumers, contract findings, candidate tests, verification gaps and a defensible recommendation—with equivalent core report semantics across browser, CLI and Action.
 Start now
 Begin with the Phase 0 audit. Read the supplied LLD and deployment plan, inspect the current Git working tree and all relevant source/tests, verify the LLD fingerprint, and update the Evidence Pack with this master prompt and the audit task record. Then implement the remaining P0/P1 work continuously. Do not deploy, publish, stage, commit or push anything.
+
+## Archive notes
+
+None.

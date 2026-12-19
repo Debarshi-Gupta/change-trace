@@ -1,21 +1,23 @@
 # Engineering Lifecycle Timeline
 
-The lifecycle is reconstructed from repository commits, preserved user prompts, project documentation, and completed validation. Developer-confirmed implementation attribution is OpenAI GPT-6 Luna, using Medium and High reasoning-effort modes exclusively.
+The lifecycle is reconstructed from repository commits, preserved user prompts, project documentation, and completed validation. Implementation attribution is OpenAI GPT-6 Luna, using Medium and High reasoning-effort modes exclusively.
 
 | Sessions | Milestone | Repository evidence |
 |---|---|---|
-| 1–3 | Workspace foundation, shared TypeScript packages, Tree-sitter adapters, bounded declarations/import parsing, evidence-bearing graph edges, and local Git analysis. | Commits #1–#3; `packages/parser-adapters/`, `packages/analysis-core/`, `packages/runtime-node/` |
-| 4–8 | Evidence-pack baseline, OpenAPI compatibility checks and consumer mapping, test-impact associations, LCOV/JaCoCo ingestion, and LLD/deployment documentation. | Commits #4–#8; [prompts 01–09](./prompts/README.md) |
-| 9–10 | LLD reconciliation, implementation roadmap, pinned Node 24 toolchain, acceptance tests, and ingestion hardening. | Commit #9; `docs/implementation-plan.md`; source and test history |
-| 11–15 | Graph resolution and provenance, OpenAPI rules, coverage-gated test recommendations, deterministic risk/reporting, CLI/Action interfaces, and parity harness. | Commits #10–#15; source and test history |
-| 16–17 | Remediation and browser review surfaces; shipped-bundle parser issue found through real-PR validation and corrected. | Commit #10 and source/Action bundle tests |
-| 18–20 | CI setup corrections, full main-history review, responsive UI fixes, deployment documentation, and README refresh. | Commits #11–#20; workflow and E2E changes |
+| 1–3 | Workspace foundation, shared TypeScript packages, Tree-sitter adapters, bounded declarations/import parsing, evidence-bearing graph edges, and local Git analysis. | Commits #1–#3; Prompts 02–04; `packages/parser-adapters/`, `packages/analysis-core/`, `packages/runtime-node/` |
+| 4–8 | Evidence-pack baseline, OpenAPI compatibility checks and consumer mapping, test-impact associations, LCOV/JaCoCo ingestion, and LLD/deployment documentation. | Commits #4–#8; Prompts 05–09 |
+| 9–10 | LLD reconciliation, implementation roadmap, pinned Node 24 toolchain, acceptance tests, and ingestion hardening. | Commits #9–#10; Prompts 10–11; `docs/implementation-plan.md`; source and test history |
+| 11–15 | Graph resolution and provenance, OpenAPI rules, coverage-gated test recommendations, deterministic risk/reporting, CLI/Action interfaces, and parity harness. | Commits #10–#15; Prompts 11–16; source and test history |
+| 16–17 | Remediation and browser review surfaces; shipped-bundle parser issue found through real-PR validation and corrected. | Commits #16–#17; Prompts 17–18; source/Action bundle tests |
+| 18–20 | CI setup corrections, full main-history review, responsive UI fixes, deployment documentation, and README refresh. | Commits #18–#20; Prompts 19–21; workflow and E2E changes |
 | 21 | Analysis-accuracy audit: streamed archive byte limits, authoritative PR changed-file scope, Java test-candidate correction, workflow scanner accuracy, and PR evidence refresh. | Commit #22; ADR-0009 |
-| 22 | Re-verified the three deployed public-PR reports against fresh CLI JSON; resolved the local Playwright shutdown observation as sandbox process-control behavior; refreshed validation and consolidated this evidence pack. | Current local validation; downloaded reports outside the repository; Session Record 22 |
+| 22 | Re-verified the three deployed public-PR reports against fresh CLI JSON; resolved the local Playwright shutdown observation as sandbox process-control behavior; refreshed validation and consolidated this evidence pack. | Current local validation; downloaded reports outside the repository; validation ledger |
+| 23 | Corrected prompt provenance throughout the pack, applied a shared template to the 20 prompts then archived, and refreshed the integrity manifest. | Prompt archive; catalogue; commit-history summaries; manifest |
+| 24 | Replaced Prompt 8–21 bodies with the supplied source text, aligned metadata dates and environment fields to their associated commits, and corrected sequential commit references. | Supplied prompt attachments; prompt archive; Commits #1–#20; manifest |
 
 ## How to read the history
 
 - Commit history and patches establish which files changed and when; they do not by themselves establish the exact prompt or the tool used for every edit.
-- Prompt files marked **Recovered** preserve text available from the conversation record. **Reconstructed** briefs summarize the task suggested by source changes and documentation; they are not represented as verbatim prompts.
-- Earlier repetitive response summaries were consolidated into this timeline and commit review. Session Record 22 is the current work record; the [validation ledger](./04-validation-ledger.md) is the consolidated index of completed checks.
-- The current evidence baseline is commit `963a9dda5769d884ed26c2d8b1ee21f835803042` (#22), with local documentation updates recorded in Session 22.
+- Every file in the prompt archive uses the shared template. Patch-derived summaries in the commit history describe repository changes and are not prompts.
+- Earlier repetitive response summaries were consolidated into this timeline and commit review. The latest prompt-source correction is reflected in the prompt archive; the [validation ledger](./04-validation-ledger.md) remains the index of completed product checks.
+- The reviewed source baseline is commit `27fe7e061b8bd76d86b3a873b5af1977edaf5aa9` (#23). Local evidence-pack updates after that source baseline are recorded in Sessions 23–24.

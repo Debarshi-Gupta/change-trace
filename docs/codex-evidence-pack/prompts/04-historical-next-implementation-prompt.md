@@ -1,3 +1,15 @@
+# Prompt 04 — ChangeTrace — Continue Implementation to LLD v1.0.0 Completion
+
+## Record metadata
+
+- **Date:** 2026-12-06
+- **Commit:** #3
+- **Implementation environment:** Existing local ChangeTrace workspace
+- **Project:** ChangeTrace
+- **Repository:** [https://github.com/Debarshi-Gupta/change-trace](https://github.com/Debarshi-Gupta/change-trace)
+
+## User prompt text
+
 # ChangeTrace — Continue Implementation to LLD v1.0.0 Completion
 
 ## Mission
@@ -575,3 +587,7 @@ At the end, provide an evidence-based report with:
 This continuation is successful only if the existing repository is materially closer to the LLD's full P0/P1 release gate, especially the canonical Java/TypeScript parsing and end-to-end evidence graph. A green build alone, an added parser package, a static graph view, or more documentation does not constitute completion.
 
 The goal is not to make the completion percentage look high. The goal is to make ChangeTrace's central analysis chain correct, deterministic, traceable and testable, while preserving the existing work and leaving all commits, pushes, releases and deployment to me.
+
+## Archive notes
+
+None.

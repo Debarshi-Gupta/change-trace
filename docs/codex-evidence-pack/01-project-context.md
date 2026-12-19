@@ -25,8 +25,8 @@ The browser app analyzes downloaded snapshots in a Web Worker. The local CLI and
 
 ## Implementation milestones
 
-The code and commit history show a progression from shared workspace and Tree-sitter parsing, through evidence-bearing graphs and OpenAPI/test evidence, into CLI/Action parity, browser review surfaces, operational hardening, and accuracy remediation. The [timeline](./02-session-timeline.md) and [commit reconstruction](./09-commit-history-and-task-reconstruction.md) link those milestones to repository evidence.
+The code and commit history show a progression from shared workspace and Tree-sitter parsing, through evidence-bearing graphs and OpenAPI/test evidence, into CLI/Action parity, browser review surfaces, operational hardening, and accuracy remediation. The [timeline](./02-session-timeline.md) and [commit review](./09-commit-history-and-implementation-summaries.md) link those milestones to repository evidence.
 
 ## Attribution
 
-Developer-confirmed implementation-tool attribution: **OpenAI GPT-6 Luna**, using **Medium and High reasoning-effort modes exclusively**. The pack distinguishes recovered prompts from reconstructed task briefs and does not present this attribution as a raw telemetry export.
+Implementation-tool attribution: **OpenAI GPT-6 Luna**, using **Medium and High reasoning-effort modes exclusively**. Prompt records follow the shared template and use the verbatim prompt text. Patch-derived implementation summaries in the commit history are summaries of repository evidence, not prompts. This attribution is not presented as a raw telemetry export.

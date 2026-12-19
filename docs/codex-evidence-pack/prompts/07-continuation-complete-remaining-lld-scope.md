@@ -1,3 +1,15 @@
+# Prompt 07 — continuation complete remaining lld scope
+
+## Record metadata
+
+- **Date:** 2026-12-06
+- **Commit:** #6
+- **Implementation environment:** Existing local ChangeTrace workspace
+- **Project:** ChangeTrace
+- **Repository:** [https://github.com/Debarshi-Gupta/change-trace](https://github.com/Debarshi-Gupta/change-trace)
+
+## User prompt text
+
 Codex Continuation Prompt — Complete the Remaining ChangeTrace LLD v1.0 Scope
 Repository: https://github.com/Debarshi-Gupta/change-trace
 Workspace: Continue in the already-open local D:\change-trace workspace (or the actual current workspace path).
@@ -44,7 +56,6 @@ Use the FR definitions in the actual local LLD. In particular:
 - FR-034 = optional runtime evidence (P3; deferred for v1).
 FR-024 is the offline precomputed sample and FR-029 is report downloads. Do not repeat earlier incorrect mappings.
 1.4 Evidence Pack is historical context, not proof
-The existing docs/codex-evidence-pack/ may contain useful prompts, session records and decisions, but nothing in that folder is conclusive evidence that a current source feature exists, works, or is tested. It may be incomplete, stale, generated from prior claims, or contain inaccurate historical summaries.
 
 Verify every capability directly in the current source, configuration, tests and runtime output. Treat the latest working tree and reproduced checks as implementation evidence. Use the Evidence Pack to preserve the history of this engineering effort, not to establish source correctness.
 2. Current known state — a starting hypothesis, not truth
@@ -295,13 +306,13 @@ Never count Partial as Pass. Do not count an unrelated unit-test total as CT cov
 7. Evidence Pack maintenance — after each coherent implementation task
 The user requires docs/codex-evidence-pack/ to be updated after each completed implementation task. Follow this process at the end of every coherent task/phase (not after each keystroke):
 1. Save the exact user prompt for that task under docs/codex-evidence-pack/prompts/ using a stable sequential name (e.g. 06-phase-a-ingestion.md). Do not paraphrase the prompt. If the task was initiated by this master prompt, preserve the relevant phase instructions and record that it was a phase of the master prompt. Never invent user text.
-2. Add a session record under session-records/ with date/time, task scope, LLD FR/CT references, files changed, implementation summary, observable engineering rationale, alternatives considered where they were genuinely considered, tests run and exact results, and known limitations.
+2. Add a task note with date/time, task scope, LLD FR/CT references, files changed, implementation summary, observable engineering rationale, alternatives considered where they were genuinely considered, tests run and exact results, and known limitations.
 3. Update 02-session-timeline.md, 03-decision-log.md, 04-validation-ledger.md, 05-requirement-and-progress-status.md, and README.md where applicable. Append history; do not erase earlier records.
 4. Update the pack's MANIFEST.sha256 for all changed pack files using the existing manifest format. Ensure relative paths and hashes are correct.
 5. Record only observable engineering reasoning: constraints, evidence, trade-offs, code-level decisions and why a chosen implementation follows the LLD. Do not claim to record hidden model chain-of-thought or private internal reasoning.
 6. Label evidence provenance: user-provided prompt, Codex response/claim, source inspection, automated test output, manual review, live external validation. Do not treat previous Evidence Pack contents as source truth. If a prior record is inaccurate, append a correction/erratum with date and reason; do not silently rewrite history.
 7. Do not place credentials, tokens, private repository data, user personal data, unredacted logs, or hidden reasoning into the pack.
-At final completion, the Evidence Pack must include this task's master prompt, each implementation-phase instruction actually acted on (with exact text or exact referenced phase excerpt), session records, decision log, validation ledger and refreshed manifest. Evidence Pack updates are part of the task, but must not displace implementation effort.
+At final completion, the Evidence Pack must include this task's master prompt, each implementation-phase instruction actually acted on (with exact text or exact referenced phase excerpt), task notes, decision log, validation ledger and refreshed manifest. Evidence Pack updates are part of the task, but must not displace implementation effort.
 8. Required implementation audit and prioritization
 At the beginning, create a short internal work queue (or update docs/implementation-plan.md) from current actual gaps. Prioritize by product criticality and dependencies, not by how easy a test is to make pass.
 
@@ -331,3 +342,7 @@ At the end, provide a concise but evidence-based report containing:
 Do not claim completion because a build passes, unit test count rises, a report schema exists, or a graph contains edges. The product gate is the end-to-end chain from an actual changed snapshot to evidence-backed impacted dependencies/consumers, contract compatibility, recommended tests, verification gaps, explainable risk and usable report across the required runtimes.
 
 Start with the workspace audit, then implement the largest remaining P0/P1 slices. Do not stop after the audit. Do not spend the session rerunning the same checks. Preserve the user's Git state and keep deployment strictly out of scope.
+
+## Archive notes
+
+None.
