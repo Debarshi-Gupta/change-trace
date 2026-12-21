@@ -2,11 +2,11 @@
 
 ## Evidence hierarchy
 
-This pack distinguishes repository-observed facts (source, tests, Git history, and hashes), commands actually run in this workspace, browser/CLI observations captured for public pull requests, participant-provided history, user prompt records, and patch-derived implementation summaries. Prompt records follow the shared template. No hidden reasoning transcript or raw model telemetry is claimed.
+This pack distinguishes repository-observed facts (source, tests, Git history, and hashes), commands actually run in this workspace, browser/CLI observations captured for public pull requests, participant-provided history, user prompt records, patch-derived implementation summaries, and the supplied raw OpenTelemetry export. Prompt records follow the shared template. The included file is telemetry evidence; it is not a hidden reasoning transcript.
 
 ## Implementation attribution
 
-Implementation used **OpenAI GPT-6 Luna**, with **Medium and High reasoning-effort modes exclusively**. This is the attribution for the workstream. It is not a claim that model telemetry was exported. User prompt text is retained with requested redactions where needed; requests for other effort labels do not establish which mode was actually used.
+All 21 conversation starts and their completed responses identify **OpenAI GPT-6 Luna** (`gpt-6-luna`). The first completed-response effort for each session is recorded in the [model and reasoning-effort analysis](./model-and-reasoning-effort-analysis.md); High, Medium, and Low all occur. Some sessions contain later effort changes. Telemetry availability is claimed and validated as true: the supplied file is included unchanged, parses as JSONL, and its key record counts and attribution fields were checked. This does not establish that effort caused implementation quality or validation outcomes.
 
 ## Validation provenance
 
@@ -14,7 +14,7 @@ The latest local commands, environment, outcomes, PR identities, and canonical r
 
 ## Git and document integrity
 
-The reviewed source baseline is commit `27fe7e061b8bd76d86b3a873b5af1977edaf5aa9` (#23). Commit summaries are derived from Git history and patches. `MANIFEST.sha256` inventories the evidence-pack files and is regenerated after edits. The LLD and deployment-plan fingerprints are recorded in `evidence/evidence-pack.json`; the repository copies remain authoritative.
+The reviewed source baseline is commit `27fe7e061b8bd76d86b3a873b5af1977edaf5aa9` (#23). Commit summaries are derived from Git history and patches. `MANIFEST.sha256` inventories the evidence-pack files and is regenerated after edits. The included telemetry file was copied byte-for-byte from `C:\Users\Fallen Angel\Downloads\opentelemetry_changetrace.jsonl`; its SHA-256 is `d057082c05b79180aada3546efb734787f190bb1851ed888446b54cbd86339e9`. The LLD and deployment-plan fingerprints are recorded in `evidence/evidence-pack.json`; the repository copies remain authoritative.
 
 ## Historical records
 

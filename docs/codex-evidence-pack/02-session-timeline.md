@@ -1,6 +1,6 @@
 # Engineering Lifecycle Timeline
 
-The lifecycle is reconstructed from repository commits, preserved user prompts, project documentation, and completed validation. Implementation attribution is OpenAI GPT-6 Luna, using Medium and High reasoning-effort modes exclusively.
+The lifecycle is reconstructed from repository commits, preserved user prompts, project documentation, completed validation, and the included OpenTelemetry export. All 21 conversation-start records identify `gpt-6-luna`; the first completed-response effort maps by session order to the 21 archived prompts. The export also records later within-session effort changes and 23 user-prompt events, so the prompt/session mapping is not one-to-one at event level. See [model and reasoning-effort analysis](./model-and-reasoning-effort-analysis.md).
 
 | Sessions | Milestone | Repository evidence |
 |---|---|---|

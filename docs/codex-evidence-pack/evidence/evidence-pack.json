@@ -9,9 +9,20 @@
   },
   "implementation_attribution": {
     "model": "OpenAI GPT-6 Luna",
-    "reasoning_effort_modes": ["Medium", "High"],
-    "attribution_source": "Session metadata",
-    "telemetry_export_claimed": true
+    "model_identifier": "gpt-6-luna",
+    "reasoning_effort_modes": [
+      "High",
+      "Medium",
+      "Low"
+    ],
+    "effort_mapping": "First response.completed model_reasoning_effort per conversation-start session, in session order",
+    "attribution_source": "Included OpenTelemetry export, prompt archive, and commit history",
+    "telemetry_export_claimed": true,
+    "telemetry_export_validated": true,
+    "telemetry_file": "docs/codex-evidence-pack/evidence/opentelemetry_changetrace.jsonl",
+    "telemetry_sha256": "d057082c05b79180aada3546efb734787f190bb1851ed888446b54cbd86339e9",
+    "conversation_starts": 21,
+    "user_prompt_events": 23
   },
   "acceptance_status_snapshot": {
     "source": "docs/implementation-status.md",
@@ -62,6 +73,9 @@
     "manifest": "docs/codex-evidence-pack/MANIFEST.sha256",
     "prompt_register": "docs/codex-evidence-pack/prompts/README.md",
     "prompt_record_policy": "Verbatim prompt text follows prompts/TEMPLATE.md",
-    "validation_ledger": "docs/codex-evidence-pack/04-validation-ledger.md"
+    "validation_ledger": "docs/codex-evidence-pack/04-validation-ledger.md",
+    "telemetry_export": "docs/codex-evidence-pack/evidence/opentelemetry_changetrace.jsonl",
+    "model_and_reasoning_analysis": "docs/codex-evidence-pack/model-and-reasoning-effort-analysis.md",
+    "telemetry_validation": "Included JSONL parses; counts 21 conversation starts and 23 user-prompt events; model/effort fields reconciled."
   }
 }

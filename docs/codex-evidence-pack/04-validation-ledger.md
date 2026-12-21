@@ -31,3 +31,22 @@ This ledger reports the latest verification executed against the current workspa
 ## Validation boundaries
 
 ChangeTrace inspects source statically. Tests listed in reports are candidates; repository code, build scripts, workflows, migrations, containers, and tests from analyzed repositories are never run. The local PR runs are read-only public inputs. Hosted workflow evidence is not implied by local validation.
+
+## Telemetry artifact validation — evidence-pack update
+
+The supplied file `C:\Users\Fallen Angel\Downloads\opentelemetry_changetrace.jsonl` was copied byte-for-byte to [`evidence/opentelemetry_changetrace.jsonl`](./evidence/opentelemetry_changetrace.jsonl). Its SHA-256 is `d057082c05b79180aada3546efb734787f190bb1851ed888446b54cbd86339e9`.
+
+| Check | Result |
+|---|---|
+| Source and copied artifact SHA-256 comparison | Passed; both are `d057082c05b79180aada3546efb734787f190bb1851ed888446b54cbd86339e9`. |
+| JSONL parse, one JSON object per line | Passed. |
+| `codex.conversation_starts` count | 21. |
+| `codex.user_prompt` count | 23; one conversation contains three prompt events. |
+| Model and effort records | All conversation starts identify `gpt-6-luna`; completed responses have recorded reasoning-effort values. |
+| Prompt/session matrix | Reconciled by conversation-start order to the 21 archived prompt records; first completed-response effort is authoritative, with subsequent changes separately documented. |
+
+Commands used for this artifact check: `Copy-Item -LiteralPath ... -Destination ... -Force`, `Get-FileHash -Algorithm SHA256 ...`, and a read-only Python JSONL parse/count/reconciliation script. The source and destination hash comparison, parse, counts, and field reconciliation passed. These checks validate telemetry presence and structure, not product implementation correctness. Product tests and builds were not rerun for this documentation-only update.
+
+## Decision and conclusion traceability
+
+The [decision log](./03-decision-log.md) records choices visible in the architecture and implementation history, with ADR links for material architectural decisions. The [commit review](./09-commit-history-and-implementation-summaries.md) provides patch-derived conclusions for individual changes. This ledger records the resulting validation evidence: aggregate local verification and browser/CLI parity above, plus telemetry artifact integrity here. Telemetry commands and outputs are retained as historical event attributes, not silently substituted for these validation records. Hosted CI after the specifically documented runs remains unverified.
