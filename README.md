@@ -2,85 +2,130 @@
 
 # ChangeTrace™
 
-### Follow the evidence from a pull request to the code and contracts it may affect.
+### See what your pull request might affect.
 
+Trace changes through code, contracts, and candidate tests with evidence you can inspect.
+
+[![Live app](https://img.shields.io/badge/Live%20app-Open%20ChangeTrace-798bf2)](https://changetrace-3ws.pages.dev/)
 [![CI](https://github.com/Debarshi-Gupta/change-trace/actions/workflows/ci.yml/badge.svg)](https://github.com/Debarshi-Gupta/change-trace/actions/workflows/ci.yml)
-[![Live demo](https://img.shields.io/badge/demo-live-7b8cf0)](https://changetrace-3ws.pages.dev/)
-[![Languages](https://img.shields.io/badge/analysis-Java%20%7C%20TypeScript%20%7C%20JavaScript-43c8ad)](docs/changetrace-lld.md)
-[![License](https://img.shields.io/badge/license-custom%20noncommercial-f2b35e)](license.md)
+[![Languages](https://img.shields.io/badge/Analysis-Java%20%7C%20TypeScript%20%7C%20JavaScript-43c8ad)](https://changetrace-3ws.pages.dev/capabilities)
+[![License](https://img.shields.io/badge/License-Custom%20noncommercial-f2b35e)](license.md)
 
-**[Open ChangeTrace](https://changetrace-3ws.pages.dev/) · [Explore the sample report](https://changetrace-3ws.pages.dev/sample/orders-contract) · [Deployment guide](docs/deployment-guide.md) · [Source specification](docs/changetrace-lld.md)**
+[Live demonstration](#changetrace-live-run-demonstration) · [Features offered](#features-offered) · [How it works](#how-it-works) · [Get started locally](#get-started-locally)
 
 </div>
 
-> **Try the sample first:** [Open the precomputed contract-change report](https://changetrace-3ws.pages.dev/sample/orders-contract). It is synthetic demonstration data, clearly labelled in the app. It is not a live scan. From the home page, enter a public GitHub repository and pull-request number to start a live analysis.
+## ChangeTrace Live Run Demonstration
 
----
+See a public pull request move from its GitHub URL to an evidence-backed review workspace.
 
-## Navigate
+[![Watch the ChangeTrace live demonstration](docs/media/changetrace/demo-poster.jpg)](docs/media/changetrace/live-demonstration.mp4)
 
-[What it does](#what-it-does) · [How it works](#how-it-works) · [Supported languages](#supported-languages) · [Run locally](#run-locally) · [CLI and Action](#cli-and-github-action) · [Deployment](#deployment) · [Project status](#project-status) · [Contributing](#contributing)
-
-## What it does
-
-ChangeTrace is a deterministic pull-request impact workbench. It compares the actual base and head snapshots, traces supported dependencies, spots a bounded set of API contract changes, and points reviewers to evidence and candidate tests.
-
-| Start with… | Then inspect… | Take away… |
-|---|---|---|
-| A public GitHub PR, or the clearly labelled sample | Findings, impact paths, changed files, contracts, candidate tests, source evidence and declared limits | A versioned JSON or Markdown review report tied to immutable SHAs |
+**[Watch or download the full demonstration · MP4 · 3:26](docs/media/changetrace/live-demonstration.mp4)**
 
 <details>
-<summary><strong>What makes a result trustworthy?</strong></summary>
+<summary>Inline player for compatible Markdown viewers</summary>
 
-- Relationships include detector, rule version, confidence and source evidence.
-- Reports keep completeness, risk recommendation and insufficient evidence as separate signals.
-- Unsupported files, parser errors, unresolved links and bounded-analysis limits are disclosed.
-- Candidate tests are suggestions to inspect. ChangeTrace never runs tests or repository code.
-- The release-review score is a deterministic heuristic, not a probability of failure or a release approval.
+<video controls preload="none" width="100%" src="docs/media/changetrace/live-demonstration.mp4"></video>
+
+[Open the MP4 directly](docs/media/changetrace/live-demonstration.mp4)
 
 </details>
+
+### Run your own analysis
+
+1. Open [ChangeTrace](https://changetrace-3ws.pages.dev/).
+2. Enter the GitHub repository URL, such as [spring-petclinic/spring-petclinic-rest](https://github.com/spring-petclinic/spring-petclinic-rest), and pull request number **356**.
+3. Click **Analyze public PR**. ChangeTrace resolves the PR’s base and head commits and analyzes the supported evidence in your browser.
+4. Click **Overview** to see the review summary, impact counts, review heuristic, and analysis coverage.
+5. Click **Findings** to filter review findings and inspect their severity, confidence, and supporting evidence.
+6. Click **Impact graph** to explore supported dependency paths from changed code to potentially affected components.
+7. Click **Changes** to inspect changed files and available patches in unified or side-by-side view.
+8. Click **Contracts** to review detected OpenAPI compatibility changes and their evidence.
+9. Click **Tests** to see ranked candidate tests, revision-matched coverage evidence when available, and verification gaps.
+10. Click **Evidence** to inspect the snapshot references and locations supporting report claims.
+11. Click **Report** to preview the report and download it as JSON or Markdown.
+
+The example uses a public PR. Results depend on its snapshots and the supported scope. The review score is a deterministic heuristic, and candidate tests remain unexecuted.
+
+## Features Offered
+
+From the first PR input to the final review report, ChangeTrace brings the evidence behind a change into a focused workspace.
+
+- **Live public PR analysis** — Start with a GitHub repository and PR number. ChangeTrace resolves the actual base and head SHAs, including fork heads, and analyzes the corresponding snapshots.
+- **Syntax-aware source analysis** — Explore Java, TypeScript, TSX, and JavaScript declarations, imports, and selected references using versioned Tree-sitter grammars.
+- **Interactive impact graph** — Follow supported reverse-dependency paths through files, selected symbols, and service boundaries. Search nodes and inspect paths through the graph or keyboard-accessible list.
+- **Traceable evidence** — Inspect the detector, rule version, confidence, snapshot SHA, and source location behind supported graph edges and findings.
+- **Service and module mapping** — See how manifests, project conventions, and declared mappings connect source files to services and modules.
+- **Change explorer** — Browse changed files and symbol summaries, switch between unified and side-by-side patches, and move between hunks when patch text is available.
+- **OpenAPI compatibility review** — Compare supported OpenAPI 3.0/3.1 documents for changes such as removed response properties, required request properties, and narrowed request constraints.
+- **Consumer mapping** — Connect contract changes to potential consumers using declared mappings, generated clients, endpoint literals, dependencies, and cautious name or path matches.
+- **Actionable findings** — Filter by severity, confidence, category, or search terms. Inspect explanations, affected nodes, evidence, suggested actions, and limitations.
+- **Ranked candidate tests** — Find tests associated through direct imports or naming and path conventions. Review why each candidate was selected and where verification evidence is missing.
+- **Coverage evidence** — Inspect LCOV and JaCoCo reports against the analyzed head revision. Stale or unverified reports remain explicitly identified.
+- **Review heuristic** — See a deterministic review score, recommendation, and contributing factors to help prioritize investigation. The score does not predict failure probability or approve a release.
+- **Transparent analysis coverage** — See unsupported files, parser errors, unresolved links, and truncation limits. Confidence labels distinguish direct evidence from inferred or unknown relationships.
+- **Migration and event classification** — Identify bounded migration classifications and AsyncAPI documents for follow-up. Database semantics and event compatibility remain outside the current analysis scope.
+- **Portable reports** — Preview and download versioned JSON and Markdown with commit SHAs, findings, evidence references, and limitations. Reports omit source excerpts.
+- **Browser workspace** — Follow analysis progress, cancel a run, and explore responsive report views. An optional browser-local report cache can be enabled, cleared, or disabled.
+- **Local-first inspection** — The browser analyzes snapshots in a Web Worker. The CLI and Action analyze in their own environments, and analyzed repository code and tests are never executed.
+- **Ready-to-explore samples** — Open clearly labelled precomputed scenarios to tour the workspace. Live analyses always use the requested PR snapshots.
+- **CLI and GitHub Action** — Analyze public PRs from the command line or a workflow, compare local Git commits with the CLI, and use configurable finding thresholds in automation.
+- **Declarative configuration** — Describe service roots, API specs, consumer mappings, impact depth, and current coverage reports in a validated `.changetrace.yml` file.
+- **One shared engine** — The browser, CLI, and GitHub Action use the same TypeScript analysis core and versioned report contracts for consistent results.
+
+### Live screenshots
+
+**Home** · Launch an analysis or explore a sample.
+
+![ChangeTrace home page with public PR analysis form](docs/media/changetrace/home.png)
+
+**Overview** · See the review summary and analysis coverage.
+
+![ChangeTrace live report overview with review summary and coverage](docs/media/changetrace/overview.png)
+
+**Changes** · Inspect a tightened OpenAPI request pattern in the PR patch.
+
+![ChangeTrace Changes tab showing an OpenAPI patch](docs/media/changetrace/changes.png)
+
+**About** · Explore the principles and shared engine behind the workspace.
+
+![ChangeTrace About page describing evidence and the shared engine](docs/media/changetrace/about.png)
 
 ## How it works
 
 ```mermaid
 flowchart LR
-  PR[Public pull request] --> GH[GitHub metadata and immutable SHAs]
-  GH --> ZIP[Constrained archive Worker]
-  ZIP --> BROWSER[Browser Web Worker]
-  BROWSER --> PARSE[Bounded syntax parsing]
-  PARSE --> GRAPH[Evidence-linked impact graph]
-  PARSE --> CONTRACT[OpenAPI subset checks]
-  GRAPH --> REPORT[Review report: JSON / Markdown]
-  CONTRACT --> REPORT
-  CLI[Local or public-PR CLI] --> ENGINE[Shared TypeScript analysis engine]
+  PR[Public pull request] --> META[Resolve PR metadata and SHAs]
+  META --> SNAP[Read base and head snapshots]
+  SNAP --> ENGINE[Shared TypeScript engine]
+  ENGINE --> PARSE[Bounded syntax and contract analysis]
+  PARSE --> GRAPH[Evidence-linked impact paths]
+  GRAPH --> REPORT[Review workspace and reports]
+  CLI[CLI] --> ENGINE
   ACTION[GitHub Action] --> ENGINE
-  BROWSER --> ENGINE
 ```
 
-The deployed Worker is a narrow GitHub archive streaming proxy. Analysis remains in the browser for the web app, or in the user's own CLI/Action runner. There is no hosted analysis API, database, source retention service, or LLM dependency.
+The browser runs analysis in a Web Worker. A narrow archive Worker streams public GitHub snapshots to the browser. The CLI and GitHub Action use the same analysis engine in the local environment or runner. Reports carry paths, ranges, hashes, detector information, and confidence without source excerpts.
 
-<details>
-<summary><strong>Choose a route through ChangeTrace</strong></summary>
+## Capabilities and boundaries
 
-1. **See the interface:** open the [sample report](https://changetrace-3ws.pages.dev/sample/orders-contract), then switch between Overview, Findings, Impact graph, Changes, Contracts, Tests, Evidence and Report.
-2. **Analyze a live PR:** open the [home page](https://changetrace-3ws.pages.dev/), provide a public GitHub PR URL (or repository URL and PR number), and select **Analyze public PR**.
-3. **Work locally or in CI:** use the CLI for local base/head commits or public PRs; install the GitHub Action in a repository workflow. See [CLI and Action](#cli-and-github-action).
+| Area | Current scope |
+| --- | --- |
+| Languages | Java, TypeScript, TSX, and JavaScript syntax via versioned Tree-sitter grammars. |
+| Relationships | Unique local imports and selected inheritance and call links. Runtime dispatch, dependency injection, reflection, and full compiler resolution remain outside scope. |
+| Contracts | Bounded OpenAPI 3.0/3.1 comparison with local references. AsyncAPI documents are classified; event compatibility remains deferred. |
+| Migrations | Database migration changes are classified. Dialect semantics and data loss are not established. |
+| Evidence | Findings and graph edges retain provenance and confidence. Unsupported or unresolved evidence is disclosed, and UNKNOWN remains distinct from LOW. |
+| Execution | Analyzed repository code, builds, scripts, migrations, and tests are never executed. Candidate tests are suggestions for review. |
 
-</details>
+The browser accepts up to **100 changed files** and bounds archives to **15 MiB compressed**, **20,000 entries**, **1,500 selected files**, and **20 MiB of extracted text**. Limits can stop a run or appear in the report. The CLI and Action support larger bounded inputs, subject to GitHub’s 3,000-file limit for PR file metadata. See the [capability matrix](https://changetrace-3ws.pages.dev/capabilities) and [design specification](docs/changetrace-lld.md) for details.
 
-## Supported languages
+The [sample workspace](https://changetrace-3ws.pages.dev/sample) contains precomputed synthetic scenarios. Live analysis uses actual base and head snapshots and never substitutes a sample.
 
-The current syntax-aware source analysis supports:
+## Get started locally
 
-- **Java**
-- **TypeScript and TSX**
-- **JavaScript**
-
-The parser uses bounded Tree-sitter grammars. This does not provide complete compiler type resolution, framework dependency-injection or reflection semantics, or runtime call graphs. Other languages and file types may be reported as unsupported or ignored; they are not silently treated as analyzed. OpenAPI support is a bounded 3.0/3.1 subset. AsyncAPI semantics and database-migration compatibility are disclosed as deferred/limited areas.
-
-## Run locally
-
-Requirements: Node.js `>=24 <25`, pnpm `10.34.9` (pinned in the workspace), and Git for local repository analysis.
+Use Node.js **>=24 <25**, pnpm **10.34.9**, and Git for local repository comparison.
 
 ```sh
 corepack enable
@@ -88,9 +133,44 @@ pnpm install --frozen-lockfile
 pnpm --filter @changetrace/web dev
 ```
 
-The Vite URL printed in the terminal opens the local app. The offline sample works without the archive proxy. To use live browser PR analysis locally, set `VITE_ARCHIVE_PROXY_URL` to a compatible archive Worker before starting/building the web app. The production endpoint and deployment instructions are in the [deployment guide](docs/deployment-guide.md).
+Open the Vite URL printed in the terminal. The local sample works without an archive Worker. Live browser analysis requires `VITE_ARCHIVE_PROXY_URL` to point to a compatible archive Worker. See the [deployment guide](docs/deployment-guide.md) for the documented configuration.
 
-Workspace checks and build commands:
+### CLI
+
+Build the CLI, then inspect its capabilities or analyze a public PR.
+
+```sh
+pnpm --filter @changetrace/cli build
+node packages/cli/dist/changetrace.cjs capabilities
+node packages/cli/dist/changetrace.cjs analyze --repo https://github.com/spring-petclinic/spring-petclinic-rest --pr 356 --format json,md --out ./changetrace-report
+```
+
+To compare commits in a local Git repository, use immutable revisions without checking out or running its code.
+
+```sh
+node packages/cli/dist/changetrace.cjs analyze --local . --base origin/main --head HEAD --format json,md --out ./changetrace-local-report
+node packages/cli/dist/changetrace.cjs config validate --file docs/changetrace.example.yml
+```
+
+The output prefix receives `.json` and `.md` extensions. Choose a new prefix when reports already exist. The [example configuration](docs/changetrace.example.yml) and [schema](docs/changetrace.schema.json) show the declarative settings.
+
+### GitHub Action
+
+The [Action metadata](action/action.yml) documents inputs and outputs. Add this step to a pull-request workflow to use the released [v0.1.0](https://github.com/Debarshi-Gupta/change-trace/releases/tag/v0.1.0) revision.
+
+```yaml
+- name: Analyze pull request
+  uses: Debarshi-Gupta/change-trace/action@a7f977fc79df6dc1c834c09116cded0e3ed6e293
+  with:
+    repository: ${{ github.repository }}
+    pull-number: ${{ github.event.pull_request.number }}
+    format: json,md
+    fail-on: never
+```
+
+The Action writes report files and a step summary. Set `fail-on` to `high` or `critical` if your workflow should fail at that finding threshold.
+
+## Development and project status
 
 ```sh
 pnpm lint
@@ -101,96 +181,24 @@ pnpm build
 pnpm verify
 ```
 
-`pnpm verify` includes lint, typecheck, unit tests and the Action distribution freshness check; `pnpm test:e2e` runs the browser suite separately.
+`pnpm verify` runs lint, type checking, unit tests, and the Action distribution freshness check. Browser E2E runs separately.
 
-## CLI and GitHub Action
+The [23 December 2026 verification record](docs/codex-evidence-pack/04-validation-ledger.md) reports matching normalized browser and CLI output for the same public PR and a successful hosted Action run. Independent comparison of the Action JSON remains pending. The [acceptance audit](docs/implementation-audit.md) records **63 of 65** strict cases passing, with two partial cases for screen-reader evidence and three-runtime report parity. The [implementation status](docs/implementation-status.md) explains the scoring and its limits.
 
-Build the CLI and inspect its capability report:
+## Project resources
 
-```sh
-pnpm --filter @changetrace/cli build
-node packages/cli/dist/changetrace.cjs capabilities
-```
-
-Analyze a public PR:
-
-```sh
-node packages/cli/dist/changetrace.cjs analyze \
-  --repo https://github.com/owner/repo --pr 142 \
-  --format json,md --out ./changetrace-report
-```
-
-Analyze two local Git commits without changing the worktree or running repository commands:
-
-```sh
-node packages/cli/dist/changetrace.cjs analyze \
-  --local . --base origin/main --head HEAD \
-  --format json,md --out ./changetrace-local-report
-```
-
-The [Action metadata](action/action.yml) documents the inputs and outputs. The example below is intentionally a template: pin `uses:` to the full commit SHA of a ChangeTrace Action revision you have reviewed and made available to your workflow.
-
-```yaml
-name: Pull request impact review
-on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-permissions:
-  contents: read
-  pull-requests: read
-jobs:
-  changetrace:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - name: Analyze pull request
-        uses: Debarshi-Gupta/change-trace/action@a7f977fc79df6dc1c834c09116cded0e3ed6e293
-        with:
-          repository: ${{ github.repository }}
-          pull-number: ${{ github.event.pull_request.number }}
-          format: json,md
-          fail-on: never
-```
-
-The GitHub Action is published as [v0.1.0](https://github.com/Debarshi-Gupta/change-trace/releases/tag/v0.1.0). The example pins the reviewed release commit by full SHA. A hosted smoke run succeeded for `spring-projects/spring-petclinic#2759`; the run includes JSON/Markdown artifacts and a step summary. Same-PR browser and CLI reports match, but independent readback and normalized comparison of the Action JSON remain pending. The `action` package remains private and is not published to npm. Do not use `pull_request_target` for untrusted pull-request code.
-
-## Deployment
-
-### Current hosted services
-
-| Component | Live address | Role |
-|---|---|---|
-| Cloudflare Pages | [changetrace-3ws.pages.dev](https://changetrace-3ws.pages.dev/) (project name: `changetrace`) | Static web app |
-| Archive Worker | [changetrace-archive.debarshigupta47.workers.dev/health](https://changetrace-archive.debarshigupta47.workers.dev/health) | Restricted public GitHub archive proxy; health returns `status: ok` |
-| Sample report | [orders-contract](https://changetrace-3ws.pages.dev/sample/orders-contract) | Synthetic precomputed demo, not live analysis |
-
-The production site and Worker health endpoint were checked on **15 December 2026**; the current Pages JavaScript bundle references the Worker URL above. This is a read-only endpoint check, not a full live-PR end-to-end verification. Deployments are performed manually with Wrangler; the repository's deployment workflows are not a configured automatic release pipeline.
-
-See **[Free deployment guide](docs/deployment-guide.md)** for account prerequisites, exact Windows PowerShell commands, build variables, project/domain naming, CORS, smoke checks, rollback and provider limits. The expected setup uses Cloudflare's free services without a payment method, subject to provider plan changes and account-specific terms. No custom domain or hosted analysis backend is required.
-
-## Project status
-
-| Area | Current evidence-backed status |
-|---|---|
-| LLD acceptance | 63/65 strict Pass (96.9%); two cases Partial (manual screen-reader evidence and hosted Action/live-browser report parity) |
-| Weighted implementation estimate | ≈87.8% complete / ≈12.2% pending under the fixed A–I rubric in the implementation plan; a separate measure from strict CT acceptance |
-| Local verification | 18 Dec `pnpm verify` passed (291 tests / 11 packages), `pnpm build` passed, and Chromium E2E exited cleanly with 14/14 passing on Node 24.24.0. |
-| Hosted GitHub CI | Commit #26 (`d285a545d217ae33d01b16267acdb21b8c13abe9`) and the Action workflow lint fix (`a7f977fc79df6dc1c834c09116cded0e3ed6e293`) passed hosted CI; run URLs are in the evidence-pack validation ledger. |
-| Web deployment | Pages and Worker are live; endpoint checks on 15 Dec 2026 were read-only and limited. On 18 Dec, deployed-browser reports matched normalized CLI reports for three public PRs. Manual deployment and the full production checklist remain pending. |
-| Release and packages | GitHub Action `v0.1.0` is published and the example pins reviewed commit `a7f977fc79df6dc1c834c09116cded0e3ed6e293`. The hosted Action run succeeded; same-PR normalized Action report parity remains pending. The npm/CLI package remains private and unpublished. |
-
-See the [implementation status](docs/implementation-status.md), [acceptance audit](docs/implementation-audit.md), and [evidence pack](docs/codex-evidence-pack/README.md) for detail and evidence qualifications. The figures above are not a 100% or production-readiness claim.
-
-## Contributing
-
-Start with the [LLD](docs/changetrace-lld.md), [implementation plan](docs/implementation-plan.md), and [architecture decision records](docs/adr/). Keep analysis bounded and deterministic; preserve provenance and confidence; never execute the repository being analyzed. For setup, testing, and deployment procedures, follow the [deployment guide](docs/deployment-guide.md) and the workspace commands above.
+- [Low-level design](docs/changetrace-lld.md) and [implementation plan](docs/implementation-plan.md)
+- [Architecture decision records](docs/adr/) and [evidence pack](docs/codex-evidence-pack/README.md)
+- [Deployment guide](docs/deployment-guide.md) and [performance evidence](docs/performance-benchmark.md)
 
 ## License and attribution
 
-ChangeTrace's original project materials are offered under the custom terms in [`license.md`](license.md). **Commercial use requires prior explicit written approval from Debarshi Gupta.** Third-party components retain their own licenses. ChangeTrace™ · Independent software · **By Debarshi Gupta**.
+ChangeTrace’s original project materials use the custom terms in [license.md](license.md). **Commercial use requires prior explicit written approval from Debarshi Gupta.** Third-party components retain their own licenses.
 
 <div align="center">
 
-**[Try the sample](https://changetrace-3ws.pages.dev/sample/orders-contract) · [Open the live app](https://changetrace-3ws.pages.dev/) · [Read the deployment runbook](docs/deployment-guide.md)**
+**ChangeTrace™ · Independent software · By Debarshi Gupta**
+
+[Open ChangeTrace](https://changetrace-3ws.pages.dev/) · [Explore a sample](https://changetrace-3ws.pages.dev/sample/orders-contract)
 
 </div>
