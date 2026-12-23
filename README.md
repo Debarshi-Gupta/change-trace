@@ -19,14 +19,14 @@ Trace changes through code, contracts, and candidate tests with evidence you can
 
 See a public pull request move from its GitHub URL to an evidence-backed review workspace.
 
-[![Watch the ChangeTrace live demonstration](docs/media/changetrace/demo-poster.jpg)](docs/media/changetrace/live-demonstration.mp4)
+[![Watch the ChangeTrace live demonstration](docs/media/changetrace/demo-poster.jpg)](https://github.com/user-attachments/assets/9c8c32a1-f470-457e-927f-ffd4590df57a)
 
-**[Watch or download the full demonstration · MP4 · 3:26](docs/media/changetrace/live-demonstration.mp4)**
+**[Watch or download the full demonstration · MP4 · 3:26](https://github.com/user-attachments/assets/9c8c32a1-f470-457e-927f-ffd4590df57a)**
 
 <details>
 <summary>Inline player for compatible Markdown viewers</summary>
 
-<video controls preload="none" width="100%" src="docs/media/changetrace/live-demonstration.mp4"></video>
+<video controls preload="none" width="100%" src="https://github.com/user-attachments/assets/9c8c32a1-f470-457e-927f-ffd4590df57a"></video>
 
 [Open the MP4 directly](docs/media/changetrace/live-demonstration.mp4)
 
