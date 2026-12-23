@@ -14,10 +14,11 @@ The lifecycle is reconstructed from repository commits, preserved user prompts, 
 | 22 | Re-verified the three deployed public-PR reports against fresh CLI JSON; resolved the local Playwright shutdown observation as sandbox process-control behavior; refreshed validation and consolidated this evidence pack. | Current local validation; downloaded reports outside the repository; validation ledger |
 | 23 | Corrected prompt provenance throughout the pack, applied a shared template to the 20 prompts then archived, and refreshed the integrity manifest. | Prompt archive; catalogue; commit-history summaries; manifest |
 | 24 | Replaced Prompt 8–21 bodies with the supplied source text, aligned metadata dates and environment fields to their associated commits, and corrected sequential commit references. | Supplied prompt attachments; prompt archive; Commits #1–#20; manifest |
+| Documentation updates | Refreshed prompt provenance and added the supplied OpenTelemetry export with structural and hash checks; the Commit #26 hosted CI run passed. These documentation and evidence updates did not change analyzer source. | Commits #24–#26; `evidence/opentelemetry_changetrace.jsonl`; [validation ledger](04-validation-ledger.md) |
 
 ## How to read the history
 
 - Commit history and patches establish which files changed and when; they do not by themselves establish the exact prompt or the tool used for every edit.
 - Every file in the prompt archive uses the shared template. Patch-derived summaries in the commit history describe repository changes and are not prompts.
 - Earlier repetitive response summaries were consolidated into this timeline and commit review. The latest prompt-source correction is reflected in the prompt archive; the [validation ledger](./04-validation-ledger.md) remains the index of completed product checks.
-- The reviewed source baseline is commit `27fe7e061b8bd76d86b3a873b5af1977edaf5aa9` (#23). Local evidence-pack updates after that source baseline are recorded in Sessions 23–24.
+- The source-code baseline used by the 18 Dec validation is commit `963a9dda5769d884ed26c2d8b1ee21f835803042` (#22). The evidence-pack/documentation HEAD is commit `d285a545d217ae33d01b16267acdb21b8c13abe9` (#26); commits #23–#26 added evidence-pack, prompt-provenance, and telemetry updates without changing analyzer source. The hosted CI record for #26 is linked from the validation ledger.

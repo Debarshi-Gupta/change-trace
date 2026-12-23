@@ -1,11 +1,13 @@
 {
   "project": "ChangeTrace",
   "repository": "https://github.com/Debarshi-Gupta/change-trace",
-  "evidence_period": "2026-12-05/2026-12-19",
+  "evidence_period": "2026-12-05/2026-12-22",
   "reviewed_baseline": {
     "branch": "main",
-    "commit": "27fe7e061b8bd76d86b3a873b5af1977edaf5aa9",
-    "commit_number": 23
+    "source_code_commit": "963a9dda5769d884ed26c2d8b1ee21f835803042",
+    "source_code_commit_number": 22,
+    "documentation_head_at_reconciliation_start": "d285a545d217ae33d01b16267acdb21b8c13abe9",
+    "documentation_commit_number_at_reconciliation_start": 26
   },
   "implementation_attribution": {
     "model": "OpenAI GPT-6 Luna",
@@ -19,6 +21,8 @@
     "attribution_source": "Included OpenTelemetry export, prompt archive, and commit history",
     "telemetry_export_claimed": true,
     "telemetry_export_validated": true,
+    "telemetry_hash_verifies_supplied_copy": true,
+    "telemetry_source_independently_authenticated": false,
     "telemetry_file": "docs/codex-evidence-pack/evidence/opentelemetry_changetrace.jsonl",
     "telemetry_sha256": "d057082c05b79180aada3546efb734787f190bb1851ed888446b54cbd86339e9",
     "conversation_starts": 21,
@@ -39,6 +43,14 @@
     "verify": "passed: lint, workflow invariants, typecheck across 11 projects, 291 tests, Action distribution freshness",
     "build": "passed",
     "e2e": "passed: 14/14 Chromium tests, clean exit"
+  },
+  "hosted_ci": {
+    "commit": "d285a545d217ae33d01b16267acdb21b8c13abe9",
+    "run_id": 50891884701,
+    "url": "https://github.com/Debarshi-Gupta/change-trace/actions/runs/50891884701",
+    "status": "success",
+    "workflow": "CI",
+    "warning": "GitHub emitted a Node.js 20 deprecation warning for existing setup actions."
   },
   "browser_cli_parity": [
     {
@@ -76,6 +88,6 @@
     "validation_ledger": "docs/codex-evidence-pack/04-validation-ledger.md",
     "telemetry_export": "docs/codex-evidence-pack/evidence/opentelemetry_changetrace.jsonl",
     "model_and_reasoning_analysis": "docs/codex-evidence-pack/model-and-reasoning-effort-analysis.md",
-    "telemetry_validation": "Included JSONL parses; counts 21 conversation starts and 23 user-prompt events; model/effort fields reconciled."
+    "telemetry_validation": "Included JSONL parses; counts 21 conversation starts and 23 user-prompt events; model/effort fields reconciled. SHA-256 verifies integrity relative to the supplied source copy, not independent source authentication."
   }
 }

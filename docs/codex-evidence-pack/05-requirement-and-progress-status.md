@@ -16,7 +16,7 @@ This page summarizes implemented and evidenced behavior. It is not a release app
 
 ## Current code and validation baseline
 
-The reviewed source baseline is commit `963a9dda5769d884ed26c2d8b1ee21f835803042` (#22). The 18 December local verification passed lint, workflow invariants, typecheck, 291 unit/integration tests, Action distribution freshness, production builds, and all 14 Chromium E2E tests with a clean process exit. The [validation ledger](./04-validation-ledger.md) records the three public-PR browser/CLI parity results and exact normalized hashes.
+The 18 December source-code validation baseline is commit `963a9dda5769d884ed26c2d8b1ee21f835803042` (#22). At the start of this reconciliation, the evidence-pack/documentation HEAD was Commit #26, `d285a545d217ae33d01b16267acdb21b8c13abe9`; commits #23–#26 updated documentation, prompt provenance, and telemetry, not analyzer source. The 18 December local verification passed lint, workflow invariants, typecheck, 291 unit/integration tests, Action distribution freshness, production builds, and all 14 Chromium E2E tests with a clean process exit. The [validation ledger](./04-validation-ledger.md) records the three public-PR browser/CLI parity results and exact normalized hashes, plus the successful Commit #26 hosted CI run.
 
 ## Evidence interpretation
 

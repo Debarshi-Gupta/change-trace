@@ -1,8 +1,8 @@
 # 09 — Main-branch commit history and implementation summaries
 
-**Review date:** 19 December 2026
+**Review date:** 23 December 2026
 **Branch:** `main`
-**Reviewed HEAD:** `27fe7e061b8bd76d86b3a873b5af1977edaf5aa9` (#23)
+**Reviewed HEAD at the start of this reconciliation:** `d285a545d217ae33d01b16267acdb21b8c13abe9` (#26)
 **Method:** Read-only review of each commit's metadata, changed paths and patch content, cross-checked against the current tree and the existing evidence-pack records.
 
 ## Evidence labels and limits
@@ -162,9 +162,25 @@ The repository initialization commit and commits #1–#23 are all ancestors of t
 - **Implementation significance:** Replaced repetitive historical response summaries with a concise evidence pack; verification results are indexed in the validation ledger.
 - **Prompt association:** Prompt 24 by the confirmed sequential mapping; its source text was not included in the supplied attachments.
 
+### Commit #24 — `3c42b6498e7fc1b6ff4ab57e0517840d7f95f3d4` (19 Dec 2026)
+
+- **Patch-derived scope:** Refreshed project/evidence documentation and replaced reconstructed prompt bodies with supplied prompt text, including updates to the audit, implementation plan, status, performance, and remediation records. No analyzer source changed.
+- **Prompt association:** Prompt 25 by sequential mapping; the prompt body is not present in the archive.
+
+### Commit #25 — `6da305d858db2501e9644b253a76f011de81a866` (20 Dec 2026)
+
+- **Patch-derived scope:** Corrected the archived Prompt 5 text to the supplied accurate source. No product source changed.
+- **Prompt association:** Prompt 26 by sequential mapping; no corresponding original conversation prompt was supplied.
+
+### Commit #26 — `d285a545d217ae33d01b16267acdb21b8c13abe9` (22 Dec 2026)
+
+- **Patch-derived scope:** Added the supplied OpenTelemetry JSONL export, model/effort analysis, and associated validation, provenance, timeline, and integrity-manifest updates. No analyzer source changed.
+- **Validation:** Hosted CI passed for this exact commit; the run URL and checked job status are recorded in the validation ledger.
+- **Prompt association:** Prompt 27 by sequential mapping; no corresponding original conversation prompt was supplied.
+
 ## Prompt-to-commit mapping
 
-The confirmed mapping is the repository initialization commit to Prompt 1, then Commit #N to Prompt N+1. The archive contains supplied prompt text through Prompt 21, corresponding to Commit #20. Commit #21, #22 and #23 therefore map to Prompts 22, 23 and 24; those prompt bodies were not included in the supplied attachments and are not inferred in this record.
+The confirmed mapping is the repository initialization commit to Prompt 1, then Commit #N to Prompt N+1. The archive contains supplied prompt text through Prompt 21, corresponding to Commit #20. Commits #21–#26 therefore map sequentially to Prompts 22–27; prompt bodies not included in the supplied attachments are not inferred in this record.
 
 ## Implementation and validation evidence index
 

@@ -1,7 +1,8 @@
 # ChangeTrace — Codex Engineering Evidence
 
-**Evidence period:** 5–19 December 2026
-**Repository baseline:** `main`, commit `27fe7e061b8bd76d86b3a873b5af1977edaf5aa9`
+**Evidence period:** 5–22 December 2026
+**Source-code baseline:** `main`, last code-bearing commit #22, `963a9dda5769d884ed26c2d8b1ee21f835803042`
+**Documentation/telemetry HEAD at the start of this reconciliation:** Commit #26, `d285a545d217ae33d01b16267acdb21b8c13abe9`; commits #23–#26 update evidence, docs, prompt provenance, or telemetry, not analyzer source. This refresh adds later workflow and evidence commits.
 **Implementation-tool attribution:** OpenAI GPT-6 Luna (`gpt-6-luna` in telemetry); the included telemetry export records High, Medium, and Low effort.
 **Scope:** implementation history, engineering decisions, completed validation, and prompt provenance.
 
@@ -31,8 +32,8 @@ ChangeTrace is a deterministic pull-request impact analysis tool. It resolves im
 
 On 18 December 2026, Node `v24.24.0` and pnpm `10.34.9` were used. `pnpm verify` passed, including lint, workflow invariants, typecheck across 11 projects, 291 tests, and the Action distribution freshness check. `pnpm build` passed. The Chromium E2E suite exited cleanly with **14/14 passed** when run with normal Windows process-control permissions; the sandboxed run could not terminate Playwright’s Vite child process.
 
-The three deployed-browser reports were compared with fresh CLI JSON reports using the project’s semantic normalizer (generated timestamp, correlation ID, and diagnostic durations excluded). Each normalized report matched exactly; hashes and the immutable SHAs are in the validation ledger. These are read-only public-PR checks. No deployment, push, hosted workflow trigger, publication, or release was performed during this evidence update.
+The three deployed-browser reports were compared with fresh CLI JSON reports using the project’s semantic normalizer (generated timestamp, correlation ID, and diagnostic durations excluded). Each normalized report matched exactly; hashes and immutable SHAs are in the validation ledger. These are read-only public-PR checks. Commit #26 has a successful hosted CI run, linked in the ledger. The hosted Action smoke run, its artifact and summary, and the first Action release are tracked separately in the distribution record.
 
 ## Telemetry provenance
 
-The supplied OpenTelemetry JSONL is included unchanged at [evidence/opentelemetry_changetrace.jsonl](./evidence/opentelemetry_changetrace.jsonl). Its SHA-256 is `d057082c05b79180aada3546efb734787f190bb1851ed888446b54cbd86339e9`. It contains 21 conversation-start records and 23 user-prompt events. Telemetry availability is **claimed and validated: true**; this means the supplied file is present, parses as JSONL, and contains the checked session, prompt-event, model, and reasoning-effort fields. It does not mean every telemetry event independently verifies product correctness or that prompt text maps one-to-one to sessions.
+The supplied OpenTelemetry JSONL is included unchanged at [evidence/opentelemetry_changetrace.jsonl](./evidence/opentelemetry_changetrace.jsonl). Its SHA-256 is `d057082c05b79180aada3546efb734787f190bb1851ed888446b54cbd86339e9`. It contains 21 conversation-start records and 23 user-prompt events. The hash comparison and structural checks establish byte integrity relative to the supplied source copy and validate its JSONL fields; they do not independently authenticate who produced the source export or its collection chain. Telemetry does not independently establish product correctness, and prompt events do not map one-to-one to sessions.

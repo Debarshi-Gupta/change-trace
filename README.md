@@ -152,7 +152,7 @@ jobs:
           fail-on: never
 ```
 
-The Action is not published as a versioned release in this repository yet. The example pins the repository snapshot reviewed for this documentation and should be updated to a reviewed full commit SHA when adopting a newer Action. Do not use `pull_request_target` for untrusted pull-request code.
+The GitHub Action release and reviewed full-SHA pin are pending the hosted smoke run and parity evidence. The `action` package remains private and is not published to npm. Do not use `pull_request_target` for untrusted pull-request code.
 
 ## Deployment
 
@@ -174,10 +174,10 @@ See **[Free deployment guide](docs/deployment-guide.md)** for account prerequisi
 |---|---|
 | LLD acceptance | Re-audit (16 Dec 2026): 63/65 strict Pass (96.9%); two cases Partial (manual screen-reader evidence and hosted Action/live-browser parity) |
 | Weighted implementation estimate | ≈87.8% complete / ≈12.2% pending under the fixed A–I rubric in the implementation plan; a separate measure from strict CT acceptance |
-| Local verification | Session 21 `pnpm verify` passed (291 tests / 11 packages) and `pnpm build` passed on Node 24.24.0. All 14 Chromium test bodies passed, but Playwright hung during shutdown; no clean E2E suite pass is claimed. |
-| Hosted GitHub CI | The commit history includes several CI fixes. A successful hosted run after the latest fixes has not been captured in this working session. Check [Actions](https://github.com/Debarshi-Gupta/change-trace/actions) for current run status. |
-| Web deployment | Pages and Worker are live and endpoints responded during the 15 Dec 2026 read-only check. The deployed browser showed stale behavior for tsup and Petclinic PR cases; updated deployed parity has not been verified. |
-| Release and packages | npm/Action versioned publication and formal release remain pending. |
+| Local verification | 18 Dec `pnpm verify` passed (291 tests / 11 packages), `pnpm build` passed, and Chromium E2E exited cleanly with 14/14 passing on Node 24.24.0. |
+| Hosted GitHub CI | Commit #26 (`d285a545d217ae33d01b16267acdb21b8c13abe9`) passed the hosted CI workflow; its run URL and job result are recorded in the evidence-pack validation ledger. |
+| Web deployment | Pages and Worker are live; endpoint checks on 15 Dec 2026 were read-only and limited. On 18 Dec, deployed-browser reports matched normalized CLI reports for three public PRs. Manual deployment and the full production checklist remain pending. |
+| Release and packages | GitHub Action versioned release `v0.1.0` and the example’s reviewed full-SHA pin are pending hosted Action and parity verification. The npm/CLI package remains private and unpublished. |
 
 See the [implementation status](docs/implementation-status.md), [acceptance audit](docs/implementation-audit.md), and [evidence pack](docs/codex-evidence-pack/README.md) for detail and evidence qualifications. The figures above are not a 100% or production-readiness claim.
 

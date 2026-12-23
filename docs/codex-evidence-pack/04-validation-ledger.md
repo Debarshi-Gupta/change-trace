@@ -1,5 +1,13 @@
 # Completed Validation Ledger
 
+## Hosted GitHub CI — Commit #26
+
+| Commit | Hosted run | Result | Notes |
+|---|---|---|---|
+| `d285a545d217ae33d01b16267acdb21b8c13abe9` (#26) | [CI run #28](https://github.com/Debarshi-Gupta/change-trace/actions/runs/50891884701) | **Success**, 1m 29s | `push` on `main`; the `verify` job completed successfully. GitHub emitted a Node.js 20 deprecation warning for existing setup actions, but the run passed. |
+
+This run verifies hosted CI for Commit #26. It does not establish Action artifact/step-summary behavior; that requires the separate manual smoke workflow below.
+
 ## Local workspace validation — 18 December 2026
 
 Environment: Windows, Node `v24.24.0`, pnpm `10.34.9` (the exact versions declared by the project).
@@ -38,15 +46,15 @@ The supplied file `C:\Users\Fallen Angel\Downloads\opentelemetry_changetrace.jso
 
 | Check | Result |
 |---|---|
-| Source and copied artifact SHA-256 comparison | Passed; both are `d057082c05b79180aada3546efb734787f190bb1851ed888446b54cbd86339e9`. |
+| Supplied source and copied artifact SHA-256 comparison | Passed; both are `d057082c05b79180aada3546efb734787f190bb1851ed888446b54cbd86339e9`. This verifies byte integrity relative to the supplied source copy, not independent source authentication or the export collection chain. |
 | JSONL parse, one JSON object per line | Passed. |
 | `codex.conversation_starts` count | 21. |
 | `codex.user_prompt` count | 23; one conversation contains three prompt events. |
 | Model and effort records | All conversation starts identify `gpt-6-luna`; completed responses have recorded reasoning-effort values. |
 | Prompt/session matrix | Reconciled by conversation-start order to the 21 archived prompt records; first completed-response effort is authoritative, with subsequent changes separately documented. |
 
-Commands used for this artifact check: `Copy-Item -LiteralPath ... -Destination ... -Force`, `Get-FileHash -Algorithm SHA256 ...`, and a read-only Python JSONL parse/count/reconciliation script. The source and destination hash comparison, parse, counts, and field reconciliation passed. These checks validate telemetry presence and structure, not product implementation correctness. Product tests and builds were not rerun for this documentation-only update.
+Commands used for this artifact check: `Copy-Item -LiteralPath ... -Destination ... -Force`, `Get-FileHash -Algorithm SHA256 ...`, and a read-only Python JSONL parse/count/reconciliation script. The supplied-source and destination hash comparison, parse, counts, and field reconciliation passed. These checks validate the copy’s integrity and telemetry structure, not independent source authentication or product implementation correctness. Product tests and builds were not rerun for this documentation-only update.
 
 ## Decision and conclusion traceability
 
-The [decision log](./03-decision-log.md) records choices visible in the architecture and implementation history, with ADR links for material architectural decisions. The [commit review](./09-commit-history-and-implementation-summaries.md) provides patch-derived conclusions for individual changes. This ledger records the resulting validation evidence: aggregate local verification and browser/CLI parity above, plus telemetry artifact integrity here. Telemetry commands and outputs are retained as historical event attributes, not silently substituted for these validation records. Hosted CI after the specifically documented runs remains unverified.
+The [decision log](./03-decision-log.md) records choices visible in the architecture and implementation history, with ADR links for material architectural decisions. The [commit review](./09-commit-history-and-implementation-summaries.md) provides patch-derived conclusions for individual changes. This ledger records aggregate local verification, browser/CLI parity, telemetry artifact integrity, and hosted CI results. Telemetry commands and outputs are retained as historical event attributes, not silently substituted for validation records. Commit #26 hosted CI is verified; the separate hosted Action report/artifact/summary and three-runtime parity evidence remains pending until its smoke run is recorded here.
