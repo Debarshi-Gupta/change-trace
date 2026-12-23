@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Analyze public pull request
-        uses: ./action
+        uses: Debarshi-Gupta/change-trace/action@d24ab3a6c474329343108784c8a10f666581983d
         with:
           repository: ${{ inputs.repository }}
           pull-number: ${{ inputs.pull-number }}
@@ -35,7 +35,7 @@ jobs:
         run: |
           test -s changetrace-report.json
           test -s changetrace-report.md
-          node -e 'const fs=require("node:fs");const r=JSON.parse(fs.readFileSync("changetrace-report.json","utf8"));const expected=process.env.EXPECTED_REPOSITORY.toLowerCase().replace(/^https:\/\/github.com\//,"" ).replace(/\/$/,"");const actual=`${r.repository.owner}/${r.repository.name}`.toLowerCase();if(actual!==expected||r.pullRequest.number!==Number(process.env.EXPECTED_PULL_NUMBER))throw new Error("Report identity does not match the dispatch inputs");if(!/^[0-9a-f]{40}$/i.test(r.pullRequest.baseSha)||!/^[0-9a-f]{40}$/i.test(r.pullRequest.headSha))throw new Error("Report must include immutable base and head SHAs");console.log(JSON.stringify({repository:actual,pullNumber:r.pullRequest.number,baseSha:r.pullRequest.baseSha,headSha:r.pullRequest.headSha,completeness:r.completeness.status}));'
+          node -e 'const fs=require("node:fs");const r=JSON.parse(fs.readFileSync("changetrace-report.json","utf8"));const expected=process.env.EXPECTED_REPOSITORY.toLowerCase().replace(/^https:\/\/github.com\//,"" ).replace(/\/$/,"");const actual=(r.repository.owner+"/"+r.repository.name).toLowerCase();if(actual!==expected||r.pullRequest.number!==Number(process.env.EXPECTED_PULL_NUMBER))throw new Error("Report identity does not match the dispatch inputs");if(!/^[0-9a-f]{40}$/i.test(r.pullRequest.baseSha)||!/^[0-9a-f]{40}$/i.test(r.pullRequest.headSha))throw new Error("Report must include immutable base and head SHAs");console.log(JSON.stringify({repository:actual,pullNumber:r.pullRequest.number,baseSha:r.pullRequest.baseSha,headSha:r.pullRequest.headSha,completeness:r.completeness.status}));'
       - name: Upload JSON and Markdown reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
