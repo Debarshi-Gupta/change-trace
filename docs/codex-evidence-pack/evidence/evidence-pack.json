@@ -1,7 +1,7 @@
 {
   "project": "ChangeTrace",
   "repository": "https://github.com/Debarshi-Gupta/change-trace",
-  "evidence_period": "2026-12-05/2026-12-22",
+  "evidence_period": "2026-12-05/2026-12-23",
   "reviewed_baseline": {
     "branch": "main",
     "source_code_commit": "963a9dda5769d884ed26c2d8b1ee21f835803042",
@@ -51,6 +51,49 @@
     "status": "success",
     "workflow": "CI",
     "warning": "GitHub emitted a Node.js 20 deprecation warning for existing setup actions."
+  },
+  "hosted_action_ci": {
+    "commit": "a7f977fc79df6dc1c834c09116cded0e3ed6e293",
+    "run_id": 51279670984,
+    "url": "https://github.com/Debarshi-Gupta/change-trace/actions/runs/51279670984",
+    "status": "success",
+    "workflow": "CI",
+    "purpose": "Verify actionlint and ShellCheck fixes to the smoke workflow."
+  },
+  "hosted_action_smoke": {
+    "run_id": 51280709348,
+    "url": "https://github.com/Debarshi-Gupta/change-trace/actions/runs/51280709348",
+    "status": "success",
+    "workflow_commit": "a7f977fc79df6dc1c834c09116cded0e3ed6e293",
+    "repository": "spring-projects/spring-petclinic",
+    "pull_request": 2759,
+    "base_sha": "1a87d2987d2cb7bd4247859db286b068cad1c40c",
+    "head_sha": "9b8232ad8a956361a106857410630ac19ed69e21",
+    "artifact_id": 17639503113,
+    "artifact_name": "changetrace-action-pr-2759-51280709348",
+    "artifact_size": "148 KB",
+    "artifact_sha256": "f0016aacfa52d84626b82d38a1fa8b046135d7070dfbafe143fa149da2a033c2",
+    "artifact_files": ["changetrace-report.json", "changetrace-report.md"],
+    "summary": "Run summary identifies repository, PR, exact SHAs, engine/schema, completeness, recommendation, and overview.",
+    "artifact_readback": "Not completed: browser policy blocked independent local download. Workflow verified non-empty files and parsed JSON identity/SHA fields before successful upload.",
+    "normalized_three_runtime_parity": "pending"
+  },
+  "action_release": {
+    "tag": "v0.1.0",
+    "url": "https://github.com/Debarshi-Gupta/change-trace/releases/tag/v0.1.0",
+    "target_commit": "a7f977fc79df6dc1c834c09116cded0e3ed6e293",
+    "published": true,
+    "npm_cli_package_published": false
+  },
+  "fresh_browser_cli_parity": {
+    "date": "2026-12-23",
+    "repository": "spring-projects/spring-petclinic",
+    "pull_request": 2759,
+    "base_sha": "1a87d2987d2cb7bd4247859db286b068cad1c40c",
+    "head_sha": "9b8232ad8a956361a106857410630ac19ed69e21",
+    "normalized_reports_match": true,
+    "normalized_sha256": "c543aa997a431d6313d492b7de906c8cd2ff6ba515b3d1957cd93d5d49ef144f",
+    "normalization": "generatedAt fixed; diagnostics.correlationId omitted; diagnostics.durationsMs emptied; canonical key ordering"
   },
   "browser_cli_parity": [
     {

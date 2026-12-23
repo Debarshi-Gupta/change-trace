@@ -1,6 +1,6 @@
 # ChangeTrace — Codex Engineering Evidence
 
-**Evidence period:** 5–22 December 2026
+**Evidence period:** 5–23 December 2026
 **Source-code baseline:** `main`, last code-bearing commit #22, `963a9dda5769d884ed26c2d8b1ee21f835803042`
 **Documentation/telemetry HEAD at the start of this reconciliation:** Commit #26, `d285a545d217ae33d01b16267acdb21b8c13abe9`; commits #23–#26 update evidence, docs, prompt provenance, or telemetry, not analyzer source. This refresh adds later workflow and evidence commits.
 **Implementation-tool attribution:** OpenAI GPT-6 Luna (`gpt-6-luna` in telemetry); the included telemetry export records High, Medium, and Low effort.
@@ -32,7 +32,7 @@ ChangeTrace is a deterministic pull-request impact analysis tool. It resolves im
 
 On 18 December 2026, Node `v24.24.0` and pnpm `10.34.9` were used. `pnpm verify` passed, including lint, workflow invariants, typecheck across 11 projects, 291 tests, and the Action distribution freshness check. `pnpm build` passed. The Chromium E2E suite exited cleanly with **14/14 passed** when run with normal Windows process-control permissions; the sandboxed run could not terminate Playwright’s Vite child process.
 
-The three deployed-browser reports were compared with fresh CLI JSON reports using the project’s semantic normalizer (generated timestamp, correlation ID, and diagnostic durations excluded). Each normalized report matched exactly; hashes and immutable SHAs are in the validation ledger. These are read-only public-PR checks. Commit #26 has a successful hosted CI run, linked in the ledger. The hosted Action smoke run, its artifact and summary, and the first Action release are tracked separately in the distribution record.
+The three deployed-browser reports were compared with fresh CLI JSON reports on 18 December. A fresh 23 December browser/CLI run for Petclinic#2759 also matched exactly after normalizing generated timestamp, correlation ID, and diagnostic durations; see the ledger for exact SHAs and hash. Commit #26 and the later Action workflow CI run passed. Hosted Action run #1 succeeded, uploaded JSON/Markdown, and produced its summary; its artifact digest and release `v0.1.0` are linked in the ledger. The downloaded Action JSON could not be independently read back in this environment, so CT-065 remains Partial pending normalized three-runtime parity. Deployment checks remain limited/manual, and npm/CLI package publication remains pending.
 
 ## Telemetry provenance
 

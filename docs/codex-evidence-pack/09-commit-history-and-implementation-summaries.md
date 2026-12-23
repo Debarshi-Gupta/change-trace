@@ -178,6 +178,16 @@ The repository initialization commit and commits #1–#23 are all ancestors of t
 - **Validation:** Hosted CI passed for this exact commit; the run URL and checked job status are recorded in the validation ledger.
 - **Prompt association:** Prompt 27 by sequential mapping; no corresponding original conversation prompt was supplied.
 
+### Commit #27 — `d24ab3a6c474329343108784c8a10f666581983d` (23 Dec 2026)
+
+- **Patch-derived scope:** Added a manually dispatched, least-privilege Action smoke workflow with repository/PR inputs, Action analysis, report identity/SHA validation, JSON/Markdown artifact upload, and the Action-generated job summary. No analyzer source changed.
+- **Prompt association:** Current task; a prompt archive entry was not added because this is an evidence update, not a source implementation prompt.
+
+### Commit #28 — `a7f977fc79df6dc1c834c09116cded0e3ed6e293` (23 Dec 2026)
+
+- **Patch-derived scope:** Fixed actionlint and ShellCheck findings in the smoke workflow. Hosted CI passed for this exact commit. The same reviewed Action revision is the target of release v0.1.0.
+- **Hosted distribution evidence:** Smoke run #1 on `spring-projects/spring-petclinic#2759` succeeded and uploaded the report artifact and summary. The release and same-PR browser/CLI comparison are recorded in the validation ledger; Action report parity remains pending independent payload readback.
+
 ## Prompt-to-commit mapping
 
 The confirmed mapping is the repository initialization commit to Prompt 1, then Commit #N to Prompt N+1. The archive contains supplied prompt text through Prompt 21, corresponding to Commit #20. Commits #21–#26 therefore map sequentially to Prompts 22–27; prompt bodies not included in the supplied attachments are not inferred in this record.

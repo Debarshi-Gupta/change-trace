@@ -8,6 +8,27 @@
 
 This run verifies hosted CI for Commit #26. It does not establish Action artifact/step-summary behavior; that requires the separate manual smoke workflow below.
 
+## Hosted GitHub CI — Action smoke workflow correction
+
+| Commit | Hosted run | Result | Notes |
+|---|---|---|---|
+| `a7f977fc79df6dc1c834c09116cded0e3ed6e293` (#28) | [CI run #30](https://github.com/Debarshi-Gupta/change-trace/actions/runs/51279670984) | **Success**, 1m 50s | Corrected actionlint's handling of a local Node 24 Action reference and a ShellCheck single-quote warning. The run validated the checked-in workflow. |
+
+## Hosted GitHub Action — controlled public PR
+
+| Item | Evidence |
+|---|---|
+| Workflow run | [GitHub Action smoke #1](https://github.com/Debarshi-Gupta/change-trace/actions/runs/51280709348), **Success**, 12 seconds; workflow commit `a7f977fc79df6dc1c834c09116cded0e3ed6e293`. |
+| Analyzed PR | [`spring-projects/spring-petclinic#2759`](https://github.com/spring-projects/spring-petclinic/pull/2759). The user-supplied `Debarshi-Gupta/spring-petclinic-rest` repository had no PR, so the run used this existing public PR and made no change to the analyzed repository. |
+| Immutable inputs | Base `1a87d2987d2cb7bd4247859db286b068cad1c40c`; head `9b8232ad8a956361a106857410630ac19ed69e21`. |
+| Action result | Engine `0.1.0`, schema `1.0`, `INSUFFICIENT`, recommendation `INSUFFICIENT_EVIDENCE`; 3 changed files, 2 changed symbols, 2 candidate tests, 0 tests executed. This is the report's evidence grade, not a workflow failure. |
+| Step summary | Run summary includes repository, PR title/number, exact base/head SHAs, config fingerprint, engine/schema versions, completeness, recommendation, and report overview. |
+| Artifact | [Artifact download page](https://github.com/Debarshi-Gupta/change-trace/actions/runs/51280709348/artifacts/17639503113), `changetrace-action-pr-2759-51280709348`, 148 KB, GitHub SHA-256 digest `f0016aacfa52d84626b82d38a1fa8b046135d7070dfbafe143fa149da2a033c2`. The workflow required non-empty `changetrace-report.json` and `changetrace-report.md`, parsed the JSON, checked repository/PR identity and both 40-character SHAs, then uploaded both files. GitHub shows the artifact as downloadable; browser policy prevented independent local ZIP readback in this session. |
+| Three-runtime parity | Fresh browser and CLI reports for the same PR inputs match after fixing `generatedAt`, omitting `diagnostics.correlationId`, and emptying `diagnostics.durationsMs`, as in `normalizeReportForComparison`. Canonically sorted normalized JSON SHA-256: `c543aa997a431d6313d492b7de906c8cd2ff6ba515b3d1957cd93d5d49ef144f`. The Action artifact JSON could not be independently read back here, so Action-to-browser/CLI normalized parity is still **pending** and CT-065 remains Partial. |
+| Versioned release | [GitHub Release `v0.1.0`](https://github.com/Debarshi-Gupta/change-trace/releases/tag/v0.1.0), published 23 Dec 2026 and verified to target reviewed commit `a7f977fc79df6dc1c834c09116cded0e3ed6e293`. The README example pins this exact full SHA. npm/CLI publication remains pending. |
+
+The run used least-privilege `contents: read` and `pull-requests: read`, checked out only the ChangeTrace repository, and analyzed downloaded snapshots without executing the target repository. Report payloads were not added to this repository.
+
 ## Local workspace validation — 18 December 2026
 
 Environment: Windows, Node `v24.24.0`, pnpm `10.34.9` (the exact versions declared by the project).
@@ -57,4 +78,4 @@ Commands used for this artifact check: `Copy-Item -LiteralPath ... -Destination 
 
 ## Decision and conclusion traceability
 
-The [decision log](./03-decision-log.md) records choices visible in the architecture and implementation history, with ADR links for material architectural decisions. The [commit review](./09-commit-history-and-implementation-summaries.md) provides patch-derived conclusions for individual changes. This ledger records aggregate local verification, browser/CLI parity, telemetry artifact integrity, and hosted CI results. Telemetry commands and outputs are retained as historical event attributes, not silently substituted for validation records. Commit #26 hosted CI is verified; the separate hosted Action report/artifact/summary and three-runtime parity evidence remains pending until its smoke run is recorded here.
+The [decision log](./03-decision-log.md) records choices visible in the architecture and implementation history, with ADR links for material architectural decisions. The [commit review](./09-commit-history-and-implementation-summaries.md) provides patch-derived conclusions for individual changes. This ledger records aggregate local verification, browser/CLI parity, telemetry artifact integrity, hosted CI, and Action distribution. Telemetry commands and outputs are retained as historical event attributes, not silently substituted for validation records. The hosted Action run, artifact, step summary, and v0.1.0 release are verified; normalized three-runtime parity remains pending as described above.

@@ -18,7 +18,7 @@ The scored snapshot below reflects the code and validation evidence from 13 Dece
 
 The scoring basis is fixed in [`implementation-plan.md`](implementation-plan.md) §0 and repeated in [`implementation-audit.md`](implementation-audit.md). Two numbers are always reported separately: this implementation estimate (**≈87.8%**) and the strict CT pass rate. The current strict rate is **63/65 = 96.9%**; earlier rows below remain dated history.
 
-> **Current verification (18 Dec 2026):** strict CT status is **63/65 Pass (96.9%), 2 Partial, 0 Unverified**. Local `pnpm verify`, build, and 14/14 Chromium E2E passed; deployed browser reports matched normalized CLI reports for all three public PRs. The separate 87.8% weighted implementation estimate is the 13 Dec rubric snapshot, not a contest score or current test result. See the ChangeTrace evidence-pack validation ledger. No release-readiness claim is made.
+> **Current verification (23 Dec 2026):** strict CT status is **63/65 Pass (96.9%), 2 Partial, 0 Unverified**. The 18 Dec local `pnpm verify`, build, and 14/14 Chromium E2E passed. On 23 Dec the deployed browser and fresh CLI reports matched for spring-petclinic#2759 on exact base/head SHAs. Hosted Action run #1 succeeded and published the requested artifact and summary; the Action JSON comparison is not yet verified, so CT-065 remains Partial alongside CT-048 screen-reader evidence. The separate 87.8% weighted implementation estimate remains the 13 Dec rubric snapshot. See the ChangeTrace evidence-pack validation ledger; these results do not establish production readiness.
 
 | ID | Workstream | Weight | Complete | Pending |
 |---|---|---:|---:|---|

@@ -144,7 +144,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Analyze pull request
-        uses: Debarshi-Gupta/change-trace/action@960b8f1639a6de99d416763213460215cc74233c
+        uses: Debarshi-Gupta/change-trace/action@a7f977fc79df6dc1c834c09116cded0e3ed6e293
         with:
           repository: ${{ github.repository }}
           pull-number: ${{ github.event.pull_request.number }}
@@ -152,7 +152,7 @@ jobs:
           fail-on: never
 ```
 
-The GitHub Action release and reviewed full-SHA pin are pending the hosted smoke run and parity evidence. The `action` package remains private and is not published to npm. Do not use `pull_request_target` for untrusted pull-request code.
+The GitHub Action is published as [v0.1.0](https://github.com/Debarshi-Gupta/change-trace/releases/tag/v0.1.0). The example pins the reviewed release commit by full SHA. A hosted smoke run succeeded for `spring-projects/spring-petclinic#2759`; the run includes JSON/Markdown artifacts and a step summary. Same-PR browser and CLI reports match, but independent readback and normalized comparison of the Action JSON remain pending. The `action` package remains private and is not published to npm. Do not use `pull_request_target` for untrusted pull-request code.
 
 ## Deployment
 
@@ -172,12 +172,12 @@ See **[Free deployment guide](docs/deployment-guide.md)** for account prerequisi
 
 | Area | Current evidence-backed status |
 |---|---|
-| LLD acceptance | Re-audit (16 Dec 2026): 63/65 strict Pass (96.9%); two cases Partial (manual screen-reader evidence and hosted Action/live-browser parity) |
+| LLD acceptance | 63/65 strict Pass (96.9%); two cases Partial (manual screen-reader evidence and hosted Action/live-browser report parity) |
 | Weighted implementation estimate | ≈87.8% complete / ≈12.2% pending under the fixed A–I rubric in the implementation plan; a separate measure from strict CT acceptance |
 | Local verification | 18 Dec `pnpm verify` passed (291 tests / 11 packages), `pnpm build` passed, and Chromium E2E exited cleanly with 14/14 passing on Node 24.24.0. |
-| Hosted GitHub CI | Commit #26 (`d285a545d217ae33d01b16267acdb21b8c13abe9`) passed the hosted CI workflow; its run URL and job result are recorded in the evidence-pack validation ledger. |
+| Hosted GitHub CI | Commit #26 (`d285a545d217ae33d01b16267acdb21b8c13abe9`) and the Action workflow lint fix (`a7f977fc79df6dc1c834c09116cded0e3ed6e293`) passed hosted CI; run URLs are in the evidence-pack validation ledger. |
 | Web deployment | Pages and Worker are live; endpoint checks on 15 Dec 2026 were read-only and limited. On 18 Dec, deployed-browser reports matched normalized CLI reports for three public PRs. Manual deployment and the full production checklist remain pending. |
-| Release and packages | GitHub Action versioned release `v0.1.0` and the example’s reviewed full-SHA pin are pending hosted Action and parity verification. The npm/CLI package remains private and unpublished. |
+| Release and packages | GitHub Action `v0.1.0` is published and the example pins reviewed commit `a7f977fc79df6dc1c834c09116cded0e3ed6e293`. The hosted Action run succeeded; same-PR normalized Action report parity remains pending. The npm/CLI package remains private and unpublished. |
 
 See the [implementation status](docs/implementation-status.md), [acceptance audit](docs/implementation-audit.md), and [evidence pack](docs/codex-evidence-pack/README.md) for detail and evidence qualifications. The figures above are not a 100% or production-readiness claim.
 
