@@ -25,6 +25,7 @@ ChangeTrace is a deterministic pull-request impact analysis tool. It resolves im
 | How did the work progress? | [Lifecycle timeline](./02-session-timeline.md), [commit review](./09-commit-history-and-implementation-summaries.md), and [validation ledger](./04-validation-ledger.md) |
 | What validation completed? | [Validation ledger](./04-validation-ledger.md) |
 | What model and effort settings were recorded? | [Model and reasoning-effort analysis](./model-and-reasoning-effort-analysis.md) and the [included OpenTelemetry export](./evidence/opentelemetry_changetrace.jsonl) |
+| How were available Codex resources used? | [Resource-aware development strategy](./model-and-reasoning-effort-analysis.md#resource-aware-development-strategy) explains the participant's constraints, prompting practices and effort allocation. |
 | What does the evidence establish? | [Verified capability map](./05-requirement-and-progress-status.md), [integrity and provenance](./06-integrity-and-provenance.md), [product boundaries](./07-limitations-and-next-steps.md) |
 | What was Codex asked to do? | [User prompt archive](./prompts/README.md) and patch-derived implementation summaries in the [commit history](./09-commit-history-and-implementation-summaries.md) |
 

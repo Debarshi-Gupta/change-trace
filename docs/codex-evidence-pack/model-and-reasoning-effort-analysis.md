@@ -6,6 +6,51 @@ The 21 recorded sessions used `gpt-6-luna` (rendered here as OpenAI GPT-6 Luna).
 
 Effort is a task-level resource choice. Tasks involving multiple packages, security boundaries, evidence provenance, parser limits, graph semantics, API compatibility, and integration across browser, CLI, and Action surfaces require broader constraint tracking and cross-file reasoning. Focused repairs and documentation updates can be handled with less deliberation when the intended change and acceptance check are narrow. This is a rationale consistent with the prompt and repository evidence, not a causal claim that a particular effort setting produced a particular result.
 
+## Resource-aware development strategy
+
+### Development constraints
+
+The participant reports developing ChangeTrace using the Codex Free plan. In the plan and environment the participant used, model choices, reasoning-effort settings and overall usage were constrained. Astra, Sol and Extra High were unavailable to the participant. These constraints reflect the participant account. The supplied telemetry records model and effort fields, and does not establish subscription entitlements or quota amounts.
+
+The participant focused on getting engineering value from the available interactions by specifying work carefully, choosing effort proportionately and checking the resulting changes. The available model remained in use throughout the documented sessions. The records contain no benchmark of unavailable alternatives and do not establish how they would have performed.
+
+### Prompt engineering and continuity
+
+The participant used detailed prompts to give each interaction a concrete engineering context and a reviewable outcome. The archive shows different combinations of these practices across tasks.
+
+- **Context and authority.** [Prompt 01](./prompts/01-master-implementation-prompt.md) identified the LLD as authoritative, the deployment plan as informational and the workspace as the starting point. [Prompt 02](./prompts/02-first-remaining-scope-prompt.md) added existing capabilities and gaps to verify before extending the implementation.
+- **Architectural boundaries.** Prompt 01 specified shared packages and runtime responsibilities. [Prompt 08](./prompts/08-p0-p1-continued-implementation.md) described the path from contract changes through source consumers, graph relationships and reporting while preserving the existing architecture.
+- **Acceptance criteria.** [Prompt 09](./prompts/09-analysis-foundations-continuation.md) specified revision-aware coverage evidence and consistent reporting. [Prompt 16](./prompts/16-test-reliability.md) narrowed the expected test corrections to controlled environment values and bounded snapshot selection.
+- **Task decomposition.** The initial broad specification was followed by targeted continuation prompts. Prompt 08 focused on consumer mapping and compatibility; Prompt 09 addressed coverage and related evidence gaps. Each had a distinct patch to review.
+- **Evidence-driven iteration.** Prompt 16 identified environment-dependent test assumptions and requested focused corrections. [Prompt 21](./prompts/21-latest-commit-history-update.md) requested inspection of actual patches and validation records for the history refresh.
+- **Repository continuity.** Prompt 02 directed inspection of `AGENTS.md`, the README, status documents, manifests and relevant source and tests. [Prompt 03](./prompts/03-existing-repository-continuation-prompt.md) required preserving the working tree and existing implementation. Repository instructions and recorded decisions carried context across sessions.
+- **Scope discipline.** Prompt 01 prohibited deployment and required documenting material deviations. Prompt 16 constrained changes to tests and required preserving production behavior and analysis limits. Prompt 21 restricted the work to documentation.
+
+The participant used these specifications to direct and evaluate implementation work. Detailed prompting supported focused engineering judgment and independent validation. Its length alone does not establish quality or measurable savings.
+
+### Representative tasks
+
+Effort below is the first completed-response setting for the associated session. Complexity and the link between prompt scope and effort are qualitative interpretations. Commit associations follow the [prompt register](./prompts/README.md) and [patch review](./09-commit-history-and-implementation-summaries.md).
+
+| Prompt and task | Complexity | Recorded effort | Prompt technique | Resulting repository evidence |
+|---|---|---|---|---|
+| [01](./prompts/01-master-implementation-prompt.md) Initial architecture | Very high | High | Specification precedence, package responsibilities and acceptance expectations | Initialization `ddd936e` established the workspace, shared packages, runtime surfaces and initial tests. |
+| [02](./prompts/02-first-remaining-scope-prompt.md) Parser implementation | High | High | Existing-state inventory and language/architecture constraints | Commit #1 `9fbb2c1` added bounded Tree-sitter adapters, grammar assets, graph foundations and tests. |
+| [03](./prompts/03-existing-repository-continuation-prompt.md) Graph evidence retention | High | High | Preserve the existing workspace and trace source evidence through reporting | Commit #2 `566e6dd` corrected graph construction and evidence retention. |
+| [08](./prompts/08-p0-p1-continued-implementation.md) OpenAPI consumer mapping | High | High | Specify the consumer-to-graph workflow and related acceptance gaps | Commit #7 `5205def` expanded consumer mapping, compatibility checks, reporting and regression tests. |
+| [09](./prompts/09-analysis-foundations-continuation.md) Coverage ingestion | High | High | Define revision-qualified evidence and its reporting path | Commit #8 `9ce7b0a` added bounded LCOV/JaCoCo ingestion, revision gating and tests. |
+| [16](./prompts/16-test-reliability.md) Test reliability | Medium | Medium | Isolate environment assumptions and specify bounded test inputs | Commit #15 `6df3103` updated environment stubs, local-Git test limits and a cache-test timeout. |
+| [14](./prompts/14-ownership-licensing-branding.md) Branding and licensing | Low–medium | Low | Name the deliverables and restrict the change surface | Commit #13 `db71bed` added attribution, branding and licensing documentation. |
+| [21](./prompts/21-latest-commit-history-update.md) Evidence-pack maintenance | Low–medium | Low | Require patch-based history review within a documentation-only scope | Commit #20 `8c39abe` refreshed the evidence pack and history records. |
+
+The [validation ledger](./04-validation-ledger.md) records workspace-level checks, including the 18 December verification, build and E2E results, and public-PR parity comparisons. These later checks cannot be attributed to individual prompts or effort settings.
+
+### Proportional effort and review
+
+Broader reasoning effort aligned with foundational architecture, parsing, dependency resolution, graph construction and cross-package API/report integration, which required reconciling multiple constraints. Medium effort fit localized debugging, test reliability, CI corrections and UI changes with bounded but nontrivial interactions. Low effort fit the bounded branding and evidence-maintenance requests. The broader frontend work in Prompt 12 recorded High effort, reflecting a wider task scope than the focused UI fixes. The matrix below records the actual settings, while these explanations are interpretations of task scope.
+
+The participant treated generated changes as work to inspect against the specification and validate through appropriate checks. Focused prompts, repository continuity and iterative review were intended to keep each interaction useful within the available usage. The records do not establish that a setting caused an outcome, or quantify time or cost savings. See [integrity and provenance](./06-integrity-and-provenance.md) for the limits of the supplied export and historical records.
+
 ## Section B — Task-level selection matrix
 
 The matrix maps the 21 conversation-start records to the 21 numbered archived prompts by session order. “Actual effort” is the `model_reasoning_effort` value on the first `response.completed` event in that session. The session-start setting and subsequent completed-response values are preserved in the adaptive-change section. Session 12 contains three `codex.user_prompt` events; it is still one conversation/session and one numbered matrix row. The archived prompt number is therefore a session association, not a claim that every session has exactly one user-prompt event.
