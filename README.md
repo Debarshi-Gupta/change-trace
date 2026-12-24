@@ -159,13 +159,28 @@ The output prefix receives `.json` and `.md` extensions. Choose a new prefix whe
 The [Action metadata](action/action.yml) documents inputs and outputs. Add this step to a pull-request workflow to use the released [v0.1.0](https://github.com/Debarshi-Gupta/change-trace/releases/tag/v0.1.0) revision.
 
 ```yaml
-- name: Analyze pull request
-  uses: Debarshi-Gupta/change-trace/action@a7f977fc79df6dc1c834c09116cded0e3ed6e293
-  with:
-    repository: ${{ github.repository }}
-    pull-number: ${{ github.event.pull_request.number }}
-    format: json,md
-    fail-on: never
+name: ChangeTrace Pull Request Analysis
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Analyze pull request
+        uses: Debarshi-Gupta/change-trace/action@a7f977fc79df6dc1c834c09116cded0e3ed6e293
+        with:
+          repository: ${{ github.repository }}
+          pull-number: ${{ github.event.pull_request.number }}
+          format: json,md
+          fail-on: never
 ```
 
 The Action writes report files and a step summary. Set `fail-on` to `high` or `critical` if your workflow should fail at that finding threshold.
