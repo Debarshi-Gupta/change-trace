@@ -29,4 +29,4 @@ The code and commit history show a progression from shared workspace and Tree-si
 
 ## Attribution
 
-Implementation-tool attribution: **OpenAI GPT-6 Luna**, using **Medium and High reasoning-effort modes exclusively**. Prompt records follow the shared template and use the verbatim prompt text. Patch-derived implementation summaries in the commit history are summaries of repository evidence, not prompts. This attribution is not presented as a raw telemetry export.
+Implementation-tool attribution: **OpenAI GPT-6 Luna**, using **Low, Medium, and High reasoning-effort modes**. Prompt records follow the shared template and use the verbatim prompt text. Patch-derived implementation summaries in the commit history are summaries of repository evidence, not prompts. This attribution is not presented as a raw telemetry export.

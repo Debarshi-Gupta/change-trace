@@ -1,5 +1,8 @@
 # ChangeTrace remediation and production-readiness plan
 
+> **Current acceptance closeout:** 65/65 Pass (100%), 0 Partial, 0 Unverified. The developer reports manual completion of CT-048 and CT-065. The dated task ledger below retains historical scores and separate deployment gates. See [the acceptance audit](implementation-audit.md) and [validation ledger](codex-evidence-pack/04-validation-ledger.md).
+
+
 **Plan version:** 2.0
 **Authored:** 10 December 2026
 **Baseline audit:** fresh re-derivation from `docs/changetrace-lld.md` and working tree `HEAD 448a2527fa18719dd1d3912f4629658939931f18`
@@ -429,8 +432,8 @@ After UI tasks also run `pnpm test:e2e`. After packaging tasks verify `git diff 
 | 11.4 | CT-062: AsyncAPI fixture with producer/consumer change; assert explicit unsupported disclosure and no invented result | Fixture | Automated test | 1 | DONE |
 | 11.5 | CT-063: IndexedDB cache isolation by repo/revision/engine version; clear removes report and index metadata; no source stored; add `fake-indexeddb` for real cache tests | `apps/web` tests | Cache test with populated store | 1.5 | DONE |
 | 11.6 | CT-064: capabilities screen assertions (Java/TS supported, Python/AsyncAPI unsupported with reason/version) | WP-8.3 | Playwright test | 0.5 | DONE |
-| 11.7 | CT-065: same controlled public PR through Worker, CLI and Action; compare canonical findings/graph/risk; Action artifact + step summary exist | Controlled repo + Action | Three-surface parity record | 2 | **BLOCKED** on repository |
-| 11.8 | CT-048 manual screen-reader audit with recorded steps and findings | WP-8.5 | Signed checklist in evidence pack | 1 | BLOCKED |
+| 11.7 | CT-065: same controlled public PR through Worker, CLI and Action; compare canonical findings/graph/risk; Action artifact + step summary exist | Controlled repo + Action | Three-surface parity record | 2 | **DONE** (developer-reported) |
+| 11.8 | CT-048 manual screen-reader audit with recorded steps and findings | WP-8.5 | Signed checklist in evidence pack | 1 | DONE (developer-reported) |
 | 11.9 | Adversarial ZIP/source fuzz: traversal, symlink, bomb ratio, entry cap, deep syntax, truncated streams; ensure bounded time and no writes | Existing + new fixtures | Fuzz/property suite green | 1.5 | DONE |
 | 11.10 | Re-run the full CT suite and produce the final `n/65` tally with per-case evidence links | All prior WPs | Audit table + green gate | 1 | DONE |
 
@@ -562,14 +565,14 @@ Rollback: every WP is a separate change set. Revert order is WP-4 -> WP-3 -> WP-
 
 | CT | Current | Closed by | Evidence |
 |---|---|---|---|
-| CT-048 | Partial | WP-8.5, WP-8.10, WP-11.8 | Automated keyboard test + manual screen-reader record |
+| CT-048 | Pass | WP-8.5, WP-8.10, WP-11.8 | Automated keyboard test + developer-reported manual screen-reader completion |
 | CT-052 | Pass | WP-11.1 | Real public PR `sindresorhus/slugify#78`; `COMPLETE`; 438 nodes / 434 edges / 1 impact path; hashes recorded; no fixture identifier |
 | CT-058 | Partial | WP-7.1, WP-11.2 | Dispatch negative test + workflow run |
 | CT-060 | Pass | WP-11.3 | Malicious-source E2E asserting escaped rendering, bounded parsing and no execution |
 | CT-062 | Pass | WP-8.13, WP-11.4 | AsyncAPI fixture + explicit unsupported disclosure |
 | CT-063 | Pass | WP-11.5 | Engine-version isolation + clear + no source stored |
 | CT-064 | Pass | WP-8.3, WP-11.6 | Capabilities Playwright test |
-| CT-065 | Partial | WP-7.7, WP-11.7 | Local shipped-bundle Action/CLI parity on the real PR; hosted Actions artifact/step-summary URL still missing |
+| CT-065 | Pass | WP-7.7, WP-11.7 | Developer-reported three-runtime parity completion; hosted Action artifact and summary in validation ledger |
 
 ### 8.3 Release gate map
 

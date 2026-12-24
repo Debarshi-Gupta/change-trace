@@ -183,7 +183,7 @@ pnpm verify
 
 `pnpm verify` runs lint, type checking, unit tests, and the Action distribution freshness check. Browser E2E runs separately.
 
-The [23 December 2026 verification record](docs/codex-evidence-pack/04-validation-ledger.md) reports matching normalized browser and CLI output for the same public PR and a successful hosted Action run. Independent comparison of the Action JSON remains pending. The [acceptance audit](docs/implementation-audit.md) records **63 of 65** strict cases passing, with two partial cases for screen-reader evidence and three-runtime report parity. The [implementation status](docs/implementation-status.md) explains the scoring and its limits.
+The [acceptance audit](docs/implementation-audit.md) records **65 of 65** strict cases passing, including developer-reported manual completion of screen-reader validation and three-runtime parity. The [validation ledger](docs/codex-evidence-pack/04-validation-ledger.md) distinguishes earlier automated evidence. The [implementation status](docs/implementation-status.md) explains the scoring and its limits.
 
 ## Project resources
 
