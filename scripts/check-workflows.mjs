@@ -20,7 +20,7 @@ for (const entry of (await readdir(workflowsDirectory)).filter((name) => name.en
 }
 
 const readme = await readFile(join(root, "README.md"), "utf8");
-for (const match of readme.matchAll(/^\s*uses:\s*([^\s#]+)/gm)) {
+for (const match of readme.matchAll(/^[ \t]*(?:-[ \t]*)?uses:[ \t]*([^\s#]+)/gm)) {
   const reference = match[1];
   if (reference.startsWith("actions/") && /@v\d+$/.test(reference)) continue;
   if (!/@[0-9a-f]{40}$/.test(reference)) fail(`README.md: sample workflow reference ${reference} must be pinned to a full 40-character commit SHA.`);
@@ -29,9 +29,9 @@ for (const match of readme.matchAll(/^\s*uses:\s*([^\s#]+)/gm)) {
 // The Action cannot declare permissions in action.yml, so the documented usage example must carry
 // the least-privilege contract. A missing block is a lint failure, not documentation drift.
 let readmeWorkflowSamples = 0;
-for (const block of readme.matchAll(/```ya?ml\n([\s\S]*?)```/g)) {
+for (const block of readme.matchAll(/```ya?ml\r?\n([\s\S]*?)```/g)) {
   const sample = block[1];
-  if (!/^\s*uses:\s*\S+/m.test(sample)) continue;
+  if (!/^[ \t]*(?:-[ \t]*)?uses:[ \t]*\S+/m.test(sample)) continue;
   readmeWorkflowSamples += 1;
   if (/pull_request_target/.test(sample)) fail("README.md: sample workflow must not use pull_request_target.");
   const permissions = /^permissions:\s*$\n((?:[ \t]+.*\n?)+)/m.exec(sample)?.[1] ?? "";
